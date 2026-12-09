@@ -1,0 +1,138 @@
+/* The sprite stage is imperative DOM so animation never rerenders the composer. */
+.composer-pet {
+  position: absolute;
+  width: 64px;
+  height: calc(64px * 208 / 192);
+  pointer-events: none;
+  transform-origin: 50% var(--pet-origin);
+}
+
+.composer-pet-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.composer-pet-button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+.composer-pet[data-motion="drag"] .composer-pet-button {
+  cursor: grabbing;
+}
+
+.composer-pet-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% var(--pet-origin);
+}
+
+.composer-pet-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  transform: scale(var(--pet-scale));
+  transform-origin: 50% var(--pet-origin);
+  transition: scale 300ms ease-out;
+}
+
+.composer-pet-sprite[data-sprite="true"] {
+  background-size: 800% 1100%;
+}
+
+.composer-pet-sign,
+.composer-pet-overflow {
+  position: absolute;
+  display: block;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--foreground) 10%, transparent);
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.composer-pet-sign {
+  left: 45px;
+  bottom: 52px;
+  color: var(--primary);
+}
+.composer-pet-sign[data-needs="review"] {
+  color: var(--warning);
+}
+.composer-pet-overflow {
+  bottom: 10px;
+}
+.composer-pet-overflow:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+.composer-pet-sign[hidden],
+.composer-pet-overflow[hidden] {
+  display: none;
+}
+.composer-pet-sign:focus-visible,
+.composer-pet-overflow:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+.composer-pet[data-effect]::after {
+  content: "✦";
+  position: absolute;
+  top: -8px;
+  left: 24px;
+  color: var(--primary);
+  font-size: 19px;
+  pointer-events: none;
+  animation: composer-pet-spark 800ms ease-out both;
+}
+
+.composer-pet[data-effect="bump"]::after {
+  content: "!";
+  color: var(--warning);
+}
+
+@keyframes composer-pet-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-9px) scale(1.2);
+  }
+}
+
+[data-calm="true"] .composer-pet-sprite {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-pet-sprite {
+    transition: none;
+  }
+  .composer-pet[data-effect]::after {
+    animation: none;
+  }
+}

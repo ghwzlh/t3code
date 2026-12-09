@@ -1,0 +1,37 @@
+[data-effort-slider]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: transparent;
+}
+
+[data-effort-slider]::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-inline: 0;
+  margin-block: 2px;
+  border: 2px solid #a5a0ff;
+  border-radius: 50%;
+  background: #fafaff;
+  box-shadow:
+    0 0 0 2px #7565cd80,
+    0 0 14px #9565f080;
+}
+
+[data-effort-slider]::-moz-range-track {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+[data-effort-slider]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #a5a0ff;
+  border-radius: 50%;
+  background: #fafaff;
+  box-shadow:
+    0 0 0 2px #7565cd80,
+    0 0 14px #9565f080;
+}

@@ -6,7 +6,9 @@ import {
 } from "@t3tools/contracts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
+import * as Settings from "../../hooks/useSettings";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
@@ -14,6 +16,9 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import { ComposerEffortColumn, describeComposerEffort } from "./ComposerModelEffort";
 import type { TraitsSelectionInput } from "./TraitsPicker";
+
+vi.mock(import("../../env"), async (original) => ({ ...(await original()), isElectron: true }));
+vi.mock(import("../../hooks/useSettings"), { spy: true });
 
 // Shaped like Devin over ACP: its session mode comes first, and its reasoning id is its own.
 const models: ReadonlyArray<ServerProviderModel> = [
@@ -123,4 +128,23 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
     .element(screen.getByRole("button", { name: "Session Mode: Plan" }))
     .toBeInTheDocument();
   await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
+});
+
+it("changes only the reasoning option when a slider arrow is pressed inside the picker", async () => {
+  using _settings = vi.spyOn(Settings, "useClientSettings").mockImplementation((selector) => {
+    const value = { ...DEFAULT_CLIENT_SETTINGS, effortSliderEnabled: true };
+    return selector ? selector(value) : value;
+  });
+  await using screen = await render(<Column />, { router: false }); // no routes involved
+  const slider = screen.getByRole("slider", { name: "Thinking" });
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Medium");
+  await userEvent.tab();
+  await expect.element(slider).toHaveFocus();
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
+  await expect
+    .element(screen.getByRole("button", { name: "Session Mode: Bypass Permissions" }))
+    .toBeInTheDocument();
+  await userEvent.keyboard("{Home}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
 });

@@ -4105,6 +4105,10 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
+                                petContextUsedPercentage={
+                                  activeContextWindow?.usedPercentage ?? null
+                                }
+                                petCompacting={isCompacting}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}

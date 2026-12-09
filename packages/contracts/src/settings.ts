@@ -423,6 +423,21 @@ export const VoiceTranscriptionDestination = Schema.Union([
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
 export const ClientSettingsSchema = Schema.Struct({
+  effortSliderEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  effortSliderStars: Schema.Literals(["level", "static", "off"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("level" as const)),
+  ),
+  desktopTraySort: Schema.Literals(["status", "recent"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("status" as const)),
+  ),
+  desktopTrayHiddenEnvironments: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  desktopTrayEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  desktopCloseToTray: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  rhineLabCursorsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  rhineLabDecorationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  rhineLabMotionEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
@@ -1230,6 +1245,8 @@ export const WorktreeCleanup = Schema.NullOr(
 export type WorktreeCleanup = typeof WorktreeCleanup.Type;
 
 export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
+  "edgeGlowEnabled",
+  "desktopPetsEnabled",
   "worktreeCleanup",
   "defaultModelSelection",
   "defaultRuntimeMode",
@@ -1270,6 +1287,8 @@ export type ProjectProviderInstanceOverride = typeof ProjectProviderInstanceOver
 /** Absent keys inherit; null is a value for nullable settings.
  * providerInstances overrides fields per instance; other keys replace the whole setting. */
 export const ProjectSettingsOverrides = Schema.Struct({
+  edgeGlowEnabled: Schema.optionalKey(Schema.Boolean),
+  desktopPetsEnabled: Schema.optionalKey(Schema.Boolean),
   worktreeCleanup: Schema.optionalKey(WorktreeCleanup),
   defaultModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   defaultRuntimeMode: Schema.optionalKey(RuntimeMode),
@@ -1434,6 +1453,8 @@ export const CloudSpeechCredentials = Schema.Struct({
 });
 
 export const ServerSettings = Schema.Struct({
+  edgeGlowEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  desktopPetsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
@@ -1896,6 +1917,8 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  edgeGlowEnabled: Schema.optionalKey(Schema.Boolean),
+  desktopPetsEnabled: Schema.optionalKey(Schema.Boolean),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
@@ -2178,6 +2201,15 @@ export function requiredScopesForProjectMutation(
 }
 
 export const ClientSettingsPatch = Schema.Struct({
+  effortSliderEnabled: Schema.optionalKey(Schema.Boolean),
+  effortSliderStars: Schema.optionalKey(Schema.Literals(["level", "static", "off"])),
+  desktopTraySort: Schema.optionalKey(Schema.Literals(["status", "recent"])),
+  desktopTrayHiddenEnvironments: Schema.optionalKey(Schema.Array(Schema.String)),
+  desktopTrayEnabled: Schema.optionalKey(Schema.Boolean),
+  desktopCloseToTray: Schema.optionalKey(Schema.Boolean),
+  rhineLabCursorsEnabled: Schema.optionalKey(Schema.Boolean),
+  rhineLabDecorationsEnabled: Schema.optionalKey(Schema.Boolean),
+  rhineLabMotionEnabled: Schema.optionalKey(Schema.Boolean),
   notificationMode: Schema.optionalKey(NotificationMode),
   inAppNotificationsEnabled: Schema.optionalKey(Schema.Boolean),
   diffColorScheme: Schema.optionalKey(DiffColorScheme),

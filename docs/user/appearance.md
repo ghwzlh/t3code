@@ -14,6 +14,22 @@ Customize T3 Code's theme, light/dark appearance, math rendering, motion, and cu
 
 Git-backed projects show branch and worktree controls below the composer before the first message. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep those controls visible after the thread starts.
 
+## Desktop companions and reminders
+
+In the desktop app, enable **Reasoning effort slider** or **Tray sessions** under **Settings → Appearance → Desktop enhancements**. The slider uses the selected model's supported reasoning levels. Tray sessions show activity, latest replies, quotas, and usage across your visible environments. Enable **Close to tray** to keep the app running after closing its window; use **Quit T3 Code** in the tray menu to exit.
+
+Enable **Window edge reminders** and **Desktop pets** under **Settings → Threads → Desktop enhancements**, for an environment or a project override. Edge reminders highlight approvals, questions, errors, and new completions. Pets stand above the composer. Choose Codex, Clawd, Moffy, or Dafeiyu in the pet's menu, or import your own.
+
+Hover to wave, click to jump, or drag each pet along the composer's upper edge. Drop one near another to make them bump heads. An idle pet occasionally wanders and looks toward the pointer. Subagent pets arrive to work, then take turns saying goodbye with a high five or a wave; failed tasks leave with a droop. Select an approval or question sign to open that subagent's thread. The **+N** badge shows pets that do not fit; when it has an alert, select it to open the first subagent waiting for you.
+
+Right-click a pet or use its **Pet settings** button to change its appearance, maximum subagent count, and motion. With the pet focused, Enter jumps, arrow keys reposition it, and Shift+F10 opens settings. **Quiet mode** and the system's reduced-motion preference keep pets still. Animations pause while the window is hidden, and queued completions play when you return.
+
+Import a pet image from your device, or enter a PNG, WebP, or JPEG path from the conversation's project. Project imports also work with remote environments and require filesystem read permission. Up to ten pets are stored on this device. To create an original image, choose **Create a pet with your agent**, describe your request, then review and send the draft with a provider that supports image generation. Attach references and request revisions in the conversation; import the finished image by its project path.
+
+## Rhine Lab
+
+Choose **Rhine Lab** in the theme picker for its light or dark palette and workspace decoration. Its appearance settings let you disable custom cursors, background decoration, or looping animations. The folded logo rotates and unfolds in the conversation background; working conversations pulse in the sidebar and show a three-color scan in the timeline. Motion pauses when the app is in the background or a settings page is open, and respects the system's reduced-motion preference. You can also play the folded-logo preview once.
+
 ## Math
 
 Turn on **Settings → Appearance → Render math** (per device) to render LaTeX in messages and Markdown previews on web, desktop, and mobile.

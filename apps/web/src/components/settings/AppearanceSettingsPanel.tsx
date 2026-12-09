@@ -39,6 +39,8 @@ import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
+import { DesktopEnhancementSettings } from "./DesktopEnhancementSettings";
+import { RhineLabSettings } from "./RhineLabSettings";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   artwork: msg("Artwork"),
@@ -157,6 +159,8 @@ export function AppearanceSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      <DesktopEnhancementSettings />
+      <RhineLabSettings />
       <SettingsSection id="appearance" title={gt`Colors & themes`} variant="plain" hideTitle>
         <div id={searchableSetting("theme").id}>
           <ThemeLibrary

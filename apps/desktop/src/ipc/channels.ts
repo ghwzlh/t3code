@@ -157,3 +157,7 @@ export const COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL = "desktop:complete-legacy-lo
 export const RESTART_AUDIO_SERVICE_CHANNEL = "desktop:restart-audio-service";
 
 export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
+export const SET_TRAY_SESSIONS_CHANNEL = "desktop:set-tray-sessions";
+export const TRAY_PANEL_ACTION_CHANNEL = "desktop:tray-panel-action";
+export const TRAY_PANEL_STATE_CHANNEL = "desktop:tray-panel-state";
+export const TRAY_ACTION_CHANNEL = "desktop:tray-action";

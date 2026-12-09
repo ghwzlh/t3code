@@ -136,6 +136,7 @@ import {
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
+import { ComposerPet } from "../desktop/ComposerPet";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
 import {
@@ -439,6 +440,8 @@ export interface ChatComposerProps {
   readPromptHistory: () => ComposerPromptHistory;
   forceExpandedOnMobile: boolean;
   projectSelectionRequired: boolean;
+  petContextUsedPercentage?: number | null;
+  petCompacting?: boolean;
 
   phase: SessionPhase;
   canInterrupt: boolean;
@@ -3931,6 +3934,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
     },
   );
+  function preparePetRequest(request: string) {
+    useComposerDraftStore
+      .getState()
+      .setPrompt(composerDraftTarget, prompt ? prompt + "\n\n" + request : request);
+  }
+  const preparePetRequestStable = useStableCallback(preparePetRequest);
   return (
     <form
       ref={composerFormRef}
@@ -3996,6 +4005,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       data-chat-composer-form="true"
       {...threadContextDropTargetProps()}
     >
+      <ComposerPet
+        threadRef={routeThreadRef}
+        projectId={activeProjectId}
+        workspaceCwd={gitCwd}
+        contextUsedPercentage={props.petContextUsedPercentage ?? null}
+        compacting={props.petCompacting ?? false}
+        providerInstanceId={selectedInstanceId}
+        onGenerate={preparePetRequestStable}
+      />
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />

@@ -104,6 +104,13 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 }
 
 contextBridge.exposeInMainWorld("desktopBridge", {
+  setTraySessions: (snapshot) =>
+    ipcRenderer.invoke(IpcChannels.SET_TRAY_SESSIONS_CHANNEL, snapshot),
+  onTrayAction: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, action: string) => listener(action);
+    ipcRenderer.on(IpcChannels.TRAY_ACTION_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.TRAY_ACTION_CHANNEL, handler);
+  },
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
   getAppBranding: () => {
