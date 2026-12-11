@@ -8,6 +8,10 @@ import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
+import { isElectron } from "../env";
+import { WindowEdgeReminder } from "../components/desktop/WindowEdgeReminder";
+import { TraySessionCoordinator } from "../components/desktop/TraySessionCoordinator";
+import { RhineLabPreferences } from "../components/settings/RhineLabSettings";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
@@ -26,6 +30,9 @@ function ChatRouteLayout() {
       )}
       {modalOpen ? <Outlet /> : null}
       <GlobalVoiceInputIndicator hidden={modalOpen} />
+      {isElectron ? <WindowEdgeReminder /> : null}
+      {isElectron ? <TraySessionCoordinator /> : null}
+      <RhineLabPreferences visible={!modalOpen} />
     </>
   );
 }

@@ -437,6 +437,21 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("reasoning effort thinking bars graph word label level composer")],
   },
   {
+    id: "desktop-enhancements",
+    title: msg("Desktop enhancements"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    searchTerms: [msg("reasoning effort slider tray sessions Rhine Lab")],
+  },
+  {
+    id: "desktop-session-enhancements",
+    title: msg("Desktop session reminders and pets"),
+    to: "/settings/threads",
+    scope: "project-defaults",
+    desktopOnly: true,
+    searchTerms: [msg("edge glow pets subagents window reminders")],
+  },
+  {
     id: "math-rendering",
     title: msg("Render math"),
     to: "/settings/appearance",

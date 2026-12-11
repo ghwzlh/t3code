@@ -163,3 +163,7 @@ export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
 export const IS_CUSTOM_FRONTEND_CHANNEL = "desktop:is-custom-frontend";
 export const RESTORE_BUNDLED_FRONTEND_CHANNEL = "desktop:restore-bundled-frontend";
 export const CHOOSE_CUSTOM_FRONTEND_CHANNEL = "desktop:choose-custom-frontend";
+export const SET_TRAY_SESSIONS_CHANNEL = "desktop:set-tray-sessions";
+export const TRAY_PANEL_ACTION_CHANNEL = "desktop:tray-panel-action";
+export const TRAY_PANEL_STATE_CHANNEL = "desktop:tray-panel-state";
+export const TRAY_ACTION_CHANNEL = "desktop:tray-action";

@@ -2021,11 +2021,11 @@ function windowsVswherePrerequisiteScript(arch: typeof BuildArch.Type): string {
   return [
     "$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\\Installer\\vswhere.exe'",
     "if (!(Test-Path $vswhere)) { exit 1 }",
-    `$install = & $vswhere -latest -products * -requires ${toolComponents.join(" ")} -property installationPath`,
+    `$install = & $vswhere -latest -prerelease -products * -requires ${toolComponents.join(" ")} -property installationPath`,
     "if (!$install) { exit 1 }",
     "$kitsRoot = Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Microsoft\\Windows Kits\\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue",
     "if (!$kitsRoot -or !(Test-Path (Join-Path $kitsRoot 'Lib'))) { exit 1 }",
-    "$msvcToolset = Get-ChildItem (Join-Path $install 'VC\\Tools\\MSVC') -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1",
+    "$msvcToolset = if ($env:VCToolsInstallDir) { Get-Item -LiteralPath $env:VCToolsInstallDir } else { Get-ChildItem (Join-Path $install 'VC\\Tools\\MSVC') -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1 }",
     "if (!$msvcToolset) { exit 1 }",
     `if (!(Test-Path (Join-Path $msvcToolset.FullName 'lib\\spectre\\${spectreArch}'))) { exit 1 }`,
   ].join("; ");
@@ -3266,6 +3266,8 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
   const path = yield* Path.Path;
   const pendingDirectories = [root];
   let count = 0;
+  let preparedCacheFiles = 0;
+  const preparedCacheDir = path.join(root, "resources", "server-compile-cache");
 
   while (pendingDirectories.length > 0) {
     const directory = pendingDirectories.pop();
@@ -3278,11 +3280,13 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
         pendingDirectories.push(entryPath);
       } else if (stat.type === "File") {
         count += 1;
+        if (directory === preparedCacheDir && /^(?:manifest\.json|[a-f0-9]{8})$/.test(entry))
+          preparedCacheFiles += 1;
       }
     }
   }
 
-  return count;
+  return { count, preparedCacheFiles };
 });
 
 export const verifyWindowsPrimaryFffNativeLoad = Effect.fn(
@@ -3592,13 +3596,15 @@ export const validateWindowsPackagedPayload = Effect.fn(
     }
   }
 
-  const fileCount = yield* countPayloadFiles(packagedAppDir);
-  if (fileCount > fileLimit) {
+  const { count: fileCount, preparedCacheFiles } = yield* countPayloadFiles(packagedAppDir);
+  // Native-host builds prepare one cache file per server chunk; cross-builds do not.
+  const payloadFileLimit = fileLimit + Math.min(preparedCacheFiles, 65);
+  if (fileCount > payloadFileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "file-limit-exceeded",
       packagedAppDir,
       fileCount,
-      fileLimit,
+      fileLimit: payloadFileLimit,
     });
   }
 
@@ -4261,7 +4267,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     "never",
   ];
   const builderCommand = yield* resolveSpawnCommand("vp", builderArgs, { env: buildEnv });
-  yield* runCommand(
+  const packageApp = runCommand(
     ChildProcess.make(builderCommand.command, builderCommand.args, {
       cwd: repoRoot,
       env: buildEnv,
@@ -4271,6 +4277,22 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       label: `vp exec --filter @t3tools/desktop -- electron-builder --projectDir ${stageAppDir} ${platformConfig.cliFlag} --${options.arch} --publish never`,
       verbose: options.verbose,
     },
+  );
+  yield* packageApp.pipe(
+    Effect.catchIf(
+      (error) =>
+        hostPlatform === "win32" &&
+        options.platform === "win" &&
+        error._tag === "BuildCommandFailedError" &&
+        [error.stdoutTail, error.stderrTail].some((output) =>
+          output?.includes("EBUSY: resource busy or locked"),
+        ),
+      // Windows can briefly lock the freshly executed engine; retry only this staged packaging step.
+      () =>
+        Effect.logWarning(
+          "[desktop-artifact] Windows packaging encountered EBUSY; retrying once after 2 seconds.",
+        ).pipe(Effect.andThen(Effect.sleep("2 seconds")), Effect.andThen(packageApp)),
+    ),
   );
 
   const stageDistDir = path.join(stageAppDir, "dist");

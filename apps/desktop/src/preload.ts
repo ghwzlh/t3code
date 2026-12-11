@@ -113,6 +113,13 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
+  setTraySessions: (snapshot) =>
+    ipcRenderer.invoke(IpcChannels.SET_TRAY_SESSIONS_CHANNEL, snapshot),
+  onTrayAction: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, action: string) => listener(action);
+    ipcRenderer.on(IpcChannels.TRAY_ACTION_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.TRAY_ACTION_CHANNEL, handler);
+  },
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
   getAppBranding: () => {

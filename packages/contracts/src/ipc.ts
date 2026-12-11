@@ -1123,6 +1123,58 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopTraySnapshot = Schema.Struct({
+  enabled: Schema.Boolean,
+  dark: Schema.Boolean,
+  colors: Schema.NullOr(
+    Schema.Struct({
+      background: Schema.String.check(Schema.isMaxLength(100)),
+      foreground: Schema.String.check(Schema.isMaxLength(100)),
+      border: Schema.String.check(Schema.isMaxLength(100)),
+      accent: Schema.String.check(Schema.isMaxLength(100)),
+    }),
+  ),
+  closeToTray: Schema.Boolean,
+  emptyLabel: Schema.String.check(Schema.isMaxLength(200)),
+  previewLabel: Schema.String.check(Schema.isMaxLength(200)),
+  quitLabel: Schema.String.check(Schema.isMaxLength(200)),
+  preview: Schema.NullOr(
+    Schema.Struct({
+      key: Schema.String.check(Schema.isMaxLength(500)),
+      text: Schema.String.check(Schema.isMaxLength(8000)),
+    }),
+  ),
+  summary: Schema.Array(Schema.String.check(Schema.isMaxLength(500))).check(Schema.isMaxLength(10)),
+  trend: Schema.NullOr(
+    Schema.Struct({
+      label: Schema.String.check(Schema.isMaxLength(200)),
+      costLabel: Schema.String.check(Schema.isMaxLength(100)),
+      tokensLabel: Schema.String.check(Schema.isMaxLength(100)),
+      points: Schema.Array(
+        Schema.Struct({
+          day: Schema.String.check(Schema.isMaxLength(20)),
+          costUsd: Schema.Number.check(Schema.isGreaterThanOrEqualTo(0)),
+          totalTokens: Schema.Number.check(Schema.isGreaterThanOrEqualTo(0)),
+        }),
+      ).check(Schema.isMaxLength(7)),
+    }),
+  ),
+  title: Schema.String.check(Schema.isMaxLength(200)),
+  usageLabel: Schema.String.check(Schema.isMaxLength(200)),
+  sessions: Schema.Array(
+    Schema.Struct({
+      key: Schema.String.check(Schema.isMaxLength(500)),
+      title: Schema.String.check(Schema.isMaxLength(500)),
+      detail: Schema.String.check(Schema.isMaxLength(500)),
+      status: Schema.String.check(Schema.isMaxLength(100)),
+      urgent: Schema.Boolean,
+      activity: Schema.Literals(["idle", "working", "attention", "completed"]),
+    }),
+  ).check(Schema.isMaxLength(100)),
+  usage: Schema.Array(Schema.String.check(Schema.isMaxLength(500))).check(Schema.isMaxLength(100)),
+});
+export type DesktopTraySnapshot = typeof DesktopTraySnapshot.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1132,6 +1184,8 @@ export interface DesktopBridge {
     readonly clerkJwtTemplate: string;
     readonly relayUrl: string;
   } | null;
+  setTraySessions?: (snapshot: DesktopTraySnapshot) => Promise<void>;
+  onTrayAction?: (listener: (action: string) => void) => () => void;
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
   /** `null` until the desktop host has read the login shell's environment; ask again later. */

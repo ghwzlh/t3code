@@ -13,6 +13,10 @@ import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react
 
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
+import { useClientSettings } from "~/hooks/useSettings";
+import { isElectron } from "~/env";
+import { EffortStars } from "../desktop/EffortStars";
+import "../desktop/effortSlider.css";
 import {
   Menu,
   MenuPopup,
@@ -244,6 +248,7 @@ function ColumnRow(props: {
 }
 
 function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
+  if (event.target instanceof HTMLInputElement && event.target.type === "range") return;
   const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
   if (
     !arrow &&
@@ -329,6 +334,7 @@ type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 
 function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
   const gt = useGT();
+  const sliderEnabled = useClientSettings((settings) => settings.effortSliderEnabled);
   const messages = useMessages();
   const { control, traits } = props;
   const { descriptor } = control;
@@ -354,6 +360,74 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const choices = selectableProviderOptionChoices(control.descriptor);
   // An "Ultrathink:" prefix selects a level the column does not offer.
   const shown = choices.some((option) => option.id === value);
+  if (isElectron && sliderEnabled && shown && !locked && choices.length > 1) {
+    return (
+      <div
+        className="relative grid flex-1 grid-cols-[2rem_minmax(0,1fr)] gap-3 px-1 py-2"
+        style={{ minHeight: Math.max(224, choices.length * 44) }}
+        role="radiogroup"
+        aria-label={descriptor.label}
+      >
+        <div className="relative isolate rounded-full bg-foreground/[0.07]">
+          <EffortStars
+            level={choices.findIndex((option) => option.id === value) / (choices.length - 1)}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 inset-y-3.5 flex flex-col-reverse items-center justify-between"
+          >
+            {choices.map((option) => (
+              <span key={option.id} className="size-1 rounded-full bg-foreground/25" />
+            ))}
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={choices.length - 1}
+            step={1}
+            value={choices.findIndex((option) => option.id === value)}
+            aria-label={descriptor.label}
+            aria-valuetext={traits.currentLabel(descriptor)}
+            aria-orientation="vertical"
+            data-effort-slider
+            className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer appearance-none rounded-full bg-transparent [direction:rtl] [writing-mode:vertical-lr] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-effort"
+            onKeyDown={(event) => {
+              if (
+                [
+                  "ArrowUp",
+                  "ArrowDown",
+                  "ArrowLeft",
+                  "ArrowRight",
+                  "Home",
+                  "End",
+                  "PageUp",
+                  "PageDown",
+                ].includes(event.key)
+              )
+                event.stopPropagation();
+            }}
+            onChange={(event) => {
+              const option = choices[Number(event.currentTarget.value)];
+              if (option) traits.changeSelect(control.descriptor, option.id);
+            }}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col-reverse justify-between gap-1 [&_[aria-checked=true]]:bg-effort/15 [&_[aria-checked=true]]:ring-1 [&_[aria-checked=true]]:ring-effort/40 [&_[aria-checked=true]]:ring-inset">
+          {choices.map((option) => (
+            <ColumnRow
+              key={option.id}
+              label={option.label}
+              selected={option.id === value}
+              tabStop={false}
+              description={option.description}
+              isDefault={option.isDefault}
+              onPick={() => traits.changeSelect(control.descriptor, option.id)}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
       {locked ? (
