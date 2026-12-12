@@ -16,6 +16,7 @@ import {
 } from "../channels.ts";
 
 const mock = vi.hoisted(() => ({ electron: {} as Record<string, unknown> }));
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- Electron's tray APIs have no in-memory implementation; this test drives the real IPC handlers against a stubbed electron module.
 vi.mock("electron", () => ({
   get BrowserWindow() {
     return mock.electron.BrowserWindow;
@@ -144,6 +145,7 @@ it.effect("isolates tray actions and releases windows, listeners, and close inte
             ),
         ),
       ),
+      // oxlint-disable-next-line t3code/no-mock-soup-in-tests -- ElectronApp wraps the native Electron lifecycle, which no in-memory layer can provide here.
       Layer.mock(ElectronApp.ElectronApp, {
         on: (name, listener) =>
           Effect.sync(() => {

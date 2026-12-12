@@ -17,7 +17,9 @@ import { render } from "../../../test/render";
 import { ComposerEffortColumn, describeComposerEffort } from "./ComposerModelEffort";
 import type { TraitsSelectionInput } from "./TraitsPicker";
 
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- The component reads the Electron flag at module load; the browser test has no other way to exercise the desktop layout.
 vi.mock(import("../../env"), async (original) => ({ ...(await original()), isElectron: true }));
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- The settings hook is a module boundary backed by the real settings store; this browser test only needs its values.
 vi.mock(import("../../hooks/useSettings"), { spy: true });
 
 // Shaped like Devin over ACP: its session mode comes first, and its reasoning id is its own.

@@ -1,4 +1,3 @@
-// @effect-diagnostics globalTimers:off -- The sandboxed DOM preload has no Effect runtime; this cancellable hover delay belongs to its event lifecycle.
 import type { DesktopTraySnapshot } from "@t3tools/contracts";
 import { ipcRenderer } from "electron";
 import { TRAY_PANEL_ACTION_CHANNEL, TRAY_PANEL_STATE_CHANNEL } from "./ipc/channels.ts";
@@ -125,6 +124,7 @@ window.addEventListener("DOMContentLoaded", () => {
       };
       row.onmouseenter = () => {
         cancelHover();
+        // oxlint-disable-next-line effecttsgo/global-timers -- The sandboxed DOM preload has no Effect runtime; this cancellable hover delay belongs to its event lifecycle.
         hoverTimer = setTimeout(select, 500);
       };
       row.onmouseleave = cancelHover;
