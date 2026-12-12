@@ -123,15 +123,22 @@ export function installSidebarTree(root: HTMLElement) {
         target = rows.at(-1);
         break;
       case "ArrowRight":
-        if (row.getAttribute("aria-expanded") === "false") row.click();
-        else
+        if (row.getAttribute("aria-expanded") === "false") {
+          // A delegation row owns a toggle beside its title; other expandable rows toggle on click.
+          const toggle = row.querySelector<HTMLElement>("[data-sidebar-tree-toggle]");
+          if (toggle) toggle.click();
+          else row.click();
+        } else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarParent === row.dataset.sidebarRow,
           );
         break;
       case "ArrowLeft":
-        if (row.getAttribute("aria-expanded") === "true") row.click();
-        else
+        if (row.getAttribute("aria-expanded") === "true") {
+          const toggle = row.querySelector<HTMLElement>("[data-sidebar-tree-toggle]");
+          if (toggle) toggle.click();
+          else row.click();
+        } else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarRow === row.dataset.sidebarParent,
           );

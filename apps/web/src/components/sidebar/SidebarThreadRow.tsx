@@ -46,6 +46,7 @@ import {
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
+  ChevronRightIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -618,6 +619,46 @@ export function SortableThreadRow(
   // Keyed by variant so a card/slim switch remounts the row.
   return <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />;
 }
+
+/** A delegated child row: the same row, with no sortable handle of its own. */
+export function NestedThreadRow(props: Omit<SidebarThreadRowProps, "sortable">) {
+  const liveThread = useThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id));
+  const thread =
+    liveThread === null
+      ? props.thread
+      : props.thread.runtime !== null
+        ? asLaunchingThread(liveThread)
+        : liveThread;
+  return <SidebarThreadRow key={props.variant} {...props} thread={thread} />;
+}
+
+function DelegationTreeToggle(props: { expanded: boolean; onToggle: () => void }) {
+  const gt = useGT();
+  const label = props.expanded ? gt`Hide delegated threads` : gt`Show delegated threads`;
+  return (
+    <button
+      type="button"
+      data-sidebar-tree-toggle
+      data-testid="sidebar-delegation-toggle"
+      aria-expanded={props.expanded}
+      aria-label={label}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        props.onToggle();
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-icon-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <ChevronRightIcon
+        aria-hidden
+        className={cn("size-3.5 transition-transform", props.expanded && "rotate-90")}
+      />
+    </button>
+  );
+}
+
 export type SidebarSweepAction = "settle" | "unsettle" | "unsnooze";
 const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   pin: (
@@ -687,6 +728,12 @@ type SidebarThreadRowProps = {
   activeGroup?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
+  /** Delegated children listed under this row; zero draws the usual row. */
+  treeChildCount?: number | undefined;
+  treeExpanded?: boolean | undefined;
+  /** How deep the row sits under its delegation parent; the first level is 1. */
+  treeDepth?: number | undefined;
+  onToggleTree?: ((threadKey: string) => void) | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
   variantAction: SidebarSweepAction;
@@ -1213,6 +1260,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ...sortable.listeners,
       }
     : { style: undefined };
+  const { style: sortableStyle, ...sortableRootRest } = sortableRootProps;
   const destinationVerb = sortable?.isDragging
     ? props.dropVerb
     : props.sweepAction === "unsnooze"
@@ -1766,7 +1814,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         data-thread-item={threadKey}
         data-sidebar-section={props.section}
         data-thread-status={status}
-        {...sortableRootProps}
+        {...sortableRootRest}
+        style={{
+          ...sortableStyle,
+          ...(props.treeDepth ? { paddingInlineStart: `${props.treeDepth * 14}px` } : undefined),
+        }}
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
@@ -1808,6 +1860,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               data-sidebar-parent={props.navigationParent}
               aria-label={accessibility.label}
               aria-current={accessibility.current}
+              aria-expanded={props.treeChildCount ? props.treeExpanded : undefined}
               data-testid={
                 outline
                   ? "sidebar-row-outline"
@@ -1837,6 +1890,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+            {props.treeChildCount ? (
+              <DelegationTreeToggle
+                expanded={props.treeExpanded === true}
+                onToggle={() => props.onToggleTree?.(threadKey)}
+              />
+            ) : props.treeDepth ? (
+              <span aria-hidden className="size-4 shrink-0" />
+            ) : null}
             {inFolder ? null : (
               <span
                 className={cn(
@@ -2064,7 +2125,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}
-      style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${cardHeight}` }}
+      style={{
+        ...sortableRootProps.style,
+        containIntrinsicSize: `auto ${cardHeight}`,
+        ...(props.treeDepth ? { paddingInlineStart: `${props.treeDepth * 14}px` } : undefined),
+      }}
     >
       <ThreadHoverCardTrigger
         card={detailsTooltip}
@@ -2078,6 +2143,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             data-sidebar-parent={props.navigationParent}
             aria-label={accessibility.label}
             aria-current={accessibility.current}
+            aria-expanded={props.treeChildCount ? props.treeExpanded : undefined}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
             className={rowSurfaceClassName}
@@ -2114,6 +2180,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 LINE_BADGE_ROOM_CLASS_NAME,
               )}
             >
+              {props.treeChildCount ? (
+                <DelegationTreeToggle
+                  expanded={props.treeExpanded === true}
+                  onToggle={() => props.onToggleTree?.(threadKey)}
+                />
+              ) : props.treeDepth ? (
+                <span aria-hidden className="size-4 shrink-0" />
+              ) : null}
               {draftIndicator}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the

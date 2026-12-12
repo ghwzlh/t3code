@@ -40,6 +40,7 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
+        <SidebarDelegationTreeRow />
         <ThreadGroupsRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -79,6 +80,29 @@ function BoringSidebarRow() {
         </div>
       ) : null}
     </SettingsRow>
+  );
+}
+
+function SidebarDelegationTreeRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("sidebar-delegation-tree")}
+      devicePreference
+      description={gt`List each thread's delegated subagents under it in the sidebar, with the agent that ran each one. Expanding a parent loads its older delegated threads too.`}
+      control={
+        <Switch
+          checked={settings.sidebarDelegationTreeEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ sidebarDelegationTreeEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Delegation tree in the sidebar`}
+        />
+      }
+    />
   );
 }
 

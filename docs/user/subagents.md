@@ -19,3 +19,13 @@ T3 Code supports running parallel agents—either spawned natively by a provider
 - **Permissions**: A delegated subagent can never exceed its parent thread's [permission mode](./permission-modes.md).
 - **PR watching**: Subagents cannot watch pull requests—the parent thread watches PRs instead.
 - **Linked machines**: Delegating to a linked machine runs a regular thread on that host and wakes the parent when done; you can watch it live (read-only) without pairing directly ([Read a linked machine's threads](./remote-access.md#read-a-linked-machines-threads)).
+
+## Delegation tree in the sidebar
+
+Turn on **Settings → Labs → Delegation tree in the sidebar** (per device, web and desktop) to list each thread's delegated subagents under it. The chevron before a parent's title expands or collapses its children; expanding also loads older delegated threads that are no longer in the live list. Each child keeps its own agent icon, so you can see at a glance which provider ran it.
+
+- The tree nests T3-delegated subagents and tasks delegated from a linked environment. Side chats, workflow steps, and provider-run subagents stay in their own views.
+- Pinned, snoozed, and settled parents keep their section; their children follow them.
+- Delegated rows are not sortable. Arrowing right or left on a parent expands or collapses it.
+- Opening a delegated thread from elsewhere expands its ancestors and marks the child as the active row.
+- Mobile keeps its existing thread lists; this setting applies to web and desktop.

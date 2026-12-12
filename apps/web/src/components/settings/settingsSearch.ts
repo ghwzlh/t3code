@@ -574,6 +574,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
   {
+    id: "sidebar-delegation-tree",
+    title: msg("Delegation tree in the sidebar"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta subagents delegated children nested tree sidebar agent icon")],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/labs",

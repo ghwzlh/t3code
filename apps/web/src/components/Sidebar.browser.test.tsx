@@ -230,6 +230,59 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
+describe("sidebar delegation tree", () => {
+  it("nests a delegated thread under its parent and toggles from the row", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarDelegationTreeEnabled: true,
+    });
+    vi.mocked(useNowMinute).mockReturnValue("2026-01-01T00:00");
+    const web = project("web");
+    const parent = threadShell(web.id, 0);
+    const child = makeThreadFixture({
+      environmentId: web.environmentId,
+      id: ThreadId.make("thread-delegated-child"),
+      projectId: web.id,
+      title: "Delegated child",
+      lineage: {
+        parentThreadId: parent.id,
+        relationshipToParent: "subagent",
+        rootThreadId: parent.id,
+      },
+    });
+    vi.mocked(useProjects).mockReturnValue([web]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([parent, child]);
+    const parentRef = scopeThreadRef(parent.environmentId, parent.id);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: parentRef });
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn(),
+      routeDraftId: null,
+      routeThreadRef: parentRef,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+    await expect.element(screen.getByText("Delegated child")).not.toBeInTheDocument();
+    const toggle = screen.getByTestId("sidebar-delegation-toggle");
+    (toggle.element() as HTMLElement).click();
+    await expect.element(screen.getByText("Delegated child")).toBeVisible();
+    (toggle.element() as HTMLElement).click();
+    await expect.element(screen.getByText("Delegated child")).not.toBeInTheDocument();
+  });
+});
+
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {
