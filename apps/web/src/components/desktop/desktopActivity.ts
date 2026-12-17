@@ -14,6 +14,7 @@ export function desktopActivity(thread: EnvironmentThreadShell) {
 const PRIORITY = [
   "approval",
   "input",
+  "action",
   "request",
   "failed",
   "limited",
@@ -42,6 +43,9 @@ export function isDesktopSessionVisible(thread: EnvironmentThreadShell, now: num
 const LABELS = {
   approval: msg("Waiting for approval"),
   input: msg("Waiting for your answer"),
+  action: msg({
+    context: "thread status: the agent waits until the user does something outside the thread",
+  })`Needs you`,
   request: msg("Subagent request"),
   failed: msg("Run failed"),
   limited: msg("Usage limit reached"),

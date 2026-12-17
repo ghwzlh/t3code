@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
 import * as Settings from "../../hooks/useSettings";
@@ -13,7 +14,9 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
-import { render } from "../../../test/render";
+import { act, render } from "../../../test/render";
+import { OwnerWindowContext } from "../../lib/ownerWindow";
+import { PortalContainerContext } from "../ui/portal-container";
 import { ComposerEffortColumn, describeComposerEffort } from "./ComposerModelEffort";
 import type { TraitsSelectionInput } from "./TraitsPicker";
 
@@ -149,4 +152,45 @@ it("changes only the reasoning option when a slider arrow is pressed inside the 
     .toBeInTheDocument();
   await userEvent.keyboard("{Home}");
   await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
+});
+
+it("moves between effort and option rows with arrow keys in a thread pop-out", async () => {
+  const popoutWindow = window.open("about:blank", "", "popup,width=480,height=320");
+  if (popoutWindow === null) throw new Error("expected pop-out window to open");
+  using _popout = { [Symbol.dispose]: () => popoutWindow.close() };
+  await using _screen = await render(
+    createPortal(
+      <OwnerWindowContext value={popoutWindow}>
+        <PortalContainerContext value={popoutWindow.document.body}>
+          <Column />
+        </PortalContainerContext>
+      </OwnerWindowContext>,
+      popoutWindow.document.body,
+    ),
+    { router: false },
+  );
+
+  const medium = popoutWindow.document.querySelector<HTMLButtonElement>(
+    '[role="radio"][aria-checked="true"]',
+  );
+  if (medium === null) throw new Error("expected checked Medium radio");
+  medium.focus();
+  expect(popoutWindow.document.activeElement).toBe(medium);
+
+  const press = (key: string) =>
+    act(async () => {
+      const PopoutKeyboardEvent = (popoutWindow as typeof window).KeyboardEvent;
+      popoutWindow.document.activeElement?.dispatchEvent(
+        new PopoutKeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
+
+  await press("ArrowDown");
+  expect(popoutWindow.document.activeElement?.textContent).toContain("High");
+
+  await press("ArrowDown");
+  expect(popoutWindow.document.activeElement?.textContent).toContain("Session Mode");
+
+  await press("ArrowUp");
+  expect(popoutWindow.document.activeElement?.textContent).toContain("High");
 });

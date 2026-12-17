@@ -12,7 +12,9 @@ import { useQuietThreadShell } from "../../state/entities";
 import { readUsagePagePreferences } from "../usage/usagePagePreferences";
 import { useThreadProjection } from "../../state/entities";
 import { useEnvironmentThread } from "../../state/threads";
-import { mergeAnsweredUsage, useUsage } from "../../state/usage";
+import { mergeAnsweredUsage } from "@t3tools/client-runtime/state/usage-selection";
+import { threadErrorText } from "@t3tools/client-runtime/state/threads";
+import { useUsage } from "../../state/usage";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useEnvironments, useEnvironmentProviders } from "../../state/environments";
@@ -213,6 +215,7 @@ function TrayReply({
   onChange: (key: string, text: string) => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const ref = parseThreadKey(sessionKey);
   const shell = useQuietThreadShell(ref);
   const detail = useEnvironmentThread(ref?.environmentId ?? null, ref?.threadId ?? null);
@@ -228,7 +231,9 @@ function TrayReply({
       ? item.text.slice(-8000)
       : thread
         ? (shell?.runtime?.lastError ?? gt`No reply yet.`)
-        : (Option.getOrNull(detail.error) ?? gt`Loading reply…`);
+        : Option.isSome(detail.error)
+          ? threadErrorText(detail.error.value, messages)
+          : gt`Loading reply…`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forwards only the selected detail stream to the native panel
   useEffect(() => {
     onChange(sessionKey, text.slice(-8000));
