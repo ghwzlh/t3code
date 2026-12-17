@@ -48,8 +48,9 @@ export function RoomStorageSection({
   const run = async (input: Action) => {
     if (disabled) return;
     setPending(true);
+    const lifecycle = input.action === "archive" || input.action === "restore";
     try {
-      if (input.action === "archive" || input.action === "restore") {
+      if (lifecycle) {
         const result = await control({ environmentId, input });
         setFailed(result._tag !== "Success");
         refresh();
@@ -59,9 +60,8 @@ export function RoomStorageSection({
       }
     } catch {
       setFailed(true);
-    } finally {
-      setPending(false);
     }
+    setPending(false);
   };
   const footer =
     failed || state._tag === "Failure"
