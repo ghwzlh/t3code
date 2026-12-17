@@ -248,6 +248,7 @@ import { ThreadFeed, type ThreadFeedHistoryControls } from "./ThreadFeed";
 import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
 import { useThreadHasSubagents, useThreadTurnSubagents } from "./ThreadAgentsSheet";
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
+import { RoomMemberThreadBanner } from "../rooms/RoomMemberThreadBanner";
 import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
 import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
@@ -1841,6 +1842,10 @@ function ThreadDetailBody(
               />
             )}
           >
+            <RoomMemberThreadBanner
+              environmentId={props.environmentId}
+              threadId={props.selectedThread.id}
+            />
             <WorkspaceMutationIdProvider threadRef={props.selectedThreadDetailRef}>
               <ColumnWidth width={columnWidth}>
                 <McpServerIconsProvider environmentId={props.environmentId}>

@@ -530,6 +530,76 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import {
+  ROOM_WS_METHODS,
+  Room,
+  RoomId,
+  RoomCreateInput,
+  RoomError,
+  RoomFrame,
+  RoomGetInput,
+  RoomLifecycleInput,
+  RoomDeleteInput,
+  RoomStorageReport,
+  RoomStorageAction,
+  RoomListInput,
+  RoomListResult,
+  RoomMemberActionInput,
+  RoomMemberAddInput,
+  RoomMemoryUpdateInput,
+  RoomPostInput,
+  RoomScheduleInput,
+  RoomRole,
+  RoomRoleDeleteInput,
+  RoomRoleListResult,
+  RoomRoleSaveInput,
+  RoomUpdateInput,
+} from "./rooms.ts";
+import {
+  BOT_WS_METHODS,
+  Bot,
+  BotChatSendInput,
+  BotChatSendResult,
+  BotConnector,
+  BotConnectorAuthorizeInput,
+  BotConnectorAuthorizeResult,
+  BotConnectorCreateInput,
+  BotConnectorDeleteInput,
+  BotConnectorListInput,
+  BotConnectorListResult,
+  BotConnectorSetTargetsInput,
+  BotCreateInput,
+  BotDeleteInput,
+  BotError,
+  BotEventTriggerDeleteInput,
+  BotEventTriggerSaveInput,
+  BotFrame,
+  BotGetInput,
+  BotItem,
+  BotItemAnswerInput,
+  BotItemListInput,
+  BotItemListResult,
+  BotItemSaveInput,
+  BotListInput,
+  BotListResult,
+  BotMaintenanceRunInput,
+  BotMaintenanceRunResult,
+  BotMemory,
+  BotMemoryGetInput,
+  BotMemoryHistoryInput,
+  BotMemoryHistoryResult,
+  BotMemoryUndoInput,
+  BotMemoryUpdateInput,
+  BotSuggestionActionInput,
+  BotSuggestionListInput,
+  BotSuggestionListResult,
+  BotTemplateListResult,
+  BotTriggerListInput,
+  BotTriggerListResult,
+  BotTriggerSetEnabledInput,
+  BotTriggerSummary,
+  BotUpdateInput,
+} from "./bots.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -2746,6 +2816,271 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
   { error: EnvironmentAuthorizationError },
 ) {}
 
+const WsRoomsListRpc = Rpc.make(ROOM_WS_METHODS.list, {
+  payload: RoomListInput,
+  success: RoomListResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsGetRpc = Rpc.make(ROOM_WS_METHODS.get, {
+  payload: RoomGetInput,
+  success: Room,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsSubscribeRpc = Rpc.make(ROOM_WS_METHODS.subscribe, {
+  payload: RoomGetInput,
+  success: RoomFrame,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const RoomWriteResult = Schema.Struct({ id: RoomId });
+const WsRoomsCreateRpc = Rpc.make(ROOM_WS_METHODS.create, {
+  payload: RoomCreateInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsScheduleRpc = Rpc.make(ROOM_WS_METHODS.schedule, {
+  payload: RoomScheduleInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsPostRpc = Rpc.make(ROOM_WS_METHODS.post, {
+  payload: RoomPostInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsUpdateRpc = Rpc.make(ROOM_WS_METHODS.update, {
+  payload: RoomUpdateInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsLifecycleRpc = Rpc.make(ROOM_WS_METHODS.lifecycle, {
+  payload: RoomLifecycleInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsStorageRpc = Rpc.make(ROOM_WS_METHODS.storage, {
+  payload: Schema.Struct({}),
+  success: RoomStorageReport,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+const WsRoomsManageStorageRpc = Rpc.make(ROOM_WS_METHODS.manageStorage, {
+  payload: RoomStorageAction,
+  success: Schema.Void,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+const WsRoomsDeleteRpc = Rpc.make(ROOM_WS_METHODS.delete, {
+  payload: RoomDeleteInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsMemberAddRpc = Rpc.make(ROOM_WS_METHODS.memberAdd, {
+  payload: RoomMemberAddInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsMemberActionRpc = Rpc.make(ROOM_WS_METHODS.memberAction, {
+  payload: RoomMemberActionInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsMemoryUpdateRpc = Rpc.make(ROOM_WS_METHODS.memoryUpdate, {
+  payload: RoomMemoryUpdateInput,
+  success: RoomWriteResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsRoleListRpc = Rpc.make(ROOM_WS_METHODS.roleList, {
+  payload: Schema.Struct({}),
+  success: RoomRoleListResult,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsRoleSaveRpc = Rpc.make(ROOM_WS_METHODS.roleSave, {
+  payload: RoomRoleSaveInput,
+  success: RoomRole,
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsRoomsRoleDeleteRpc = Rpc.make(ROOM_WS_METHODS.roleDelete, {
+  payload: RoomRoleDeleteInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([RoomError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsListRpc = Rpc.make(BOT_WS_METHODS.list, {
+  payload: BotListInput,
+  success: BotListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsGetRpc = Rpc.make(BOT_WS_METHODS.get, {
+  payload: BotGetInput,
+  success: Bot,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsSubscribeRpc = Rpc.make(BOT_WS_METHODS.subscribe, {
+  payload: BotGetInput,
+  success: BotFrame,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsBotsTemplatesRpc = Rpc.make(BOT_WS_METHODS.templates, {
+  payload: Schema.Struct({}),
+  success: BotTemplateListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsCreateRpc = Rpc.make(BOT_WS_METHODS.create, {
+  payload: BotCreateInput,
+  success: Bot,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsUpdateRpc = Rpc.make(BOT_WS_METHODS.update, {
+  payload: BotUpdateInput,
+  success: Bot,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsDeleteRpc = Rpc.make(BOT_WS_METHODS.delete, {
+  payload: BotDeleteInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsChatSendRpc = Rpc.make(BOT_WS_METHODS.chatSend, {
+  payload: BotChatSendInput,
+  success: BotChatSendResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsItemsListRpc = Rpc.make(BOT_WS_METHODS.itemsList, {
+  payload: BotItemListInput,
+  success: BotItemListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsItemSaveRpc = Rpc.make(BOT_WS_METHODS.itemSave, {
+  payload: BotItemSaveInput,
+  success: BotItem,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsItemAnswerRpc = Rpc.make(BOT_WS_METHODS.itemAnswer, {
+  payload: BotItemAnswerInput,
+  success: BotItem,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsTriggersListRpc = Rpc.make(BOT_WS_METHODS.triggersList, {
+  payload: BotTriggerListInput,
+  success: BotTriggerListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsTriggerSetEnabledRpc = Rpc.make(BOT_WS_METHODS.triggerSetEnabled, {
+  payload: BotTriggerSetEnabledInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsEventTriggerSaveRpc = Rpc.make(BOT_WS_METHODS.eventTriggerSave, {
+  payload: BotEventTriggerSaveInput,
+  success: BotTriggerSummary,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsEventTriggerDeleteRpc = Rpc.make(BOT_WS_METHODS.eventTriggerDelete, {
+  payload: BotEventTriggerDeleteInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorsListRpc = Rpc.make(BOT_WS_METHODS.connectorsList, {
+  payload: BotConnectorListInput,
+  success: BotConnectorListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorCreateRpc = Rpc.make(BOT_WS_METHODS.connectorCreate, {
+  payload: BotConnectorCreateInput,
+  success: BotConnector,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorDeleteRpc = Rpc.make(BOT_WS_METHODS.connectorDelete, {
+  payload: BotConnectorDeleteInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorAuthorizeRpc = Rpc.make(BOT_WS_METHODS.connectorAuthorize, {
+  payload: BotConnectorAuthorizeInput,
+  success: BotConnectorAuthorizeResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsConnectorSetTargetsRpc = Rpc.make(BOT_WS_METHODS.connectorSetTargets, {
+  payload: BotConnectorSetTargetsInput,
+  success: BotConnector,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryGetRpc = Rpc.make(BOT_WS_METHODS.memoryGet, {
+  payload: BotMemoryGetInput,
+  success: BotMemory,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryUpdateRpc = Rpc.make(BOT_WS_METHODS.memoryUpdate, {
+  payload: BotMemoryUpdateInput,
+  success: BotMemory,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryHistoryRpc = Rpc.make(BOT_WS_METHODS.memoryHistory, {
+  payload: BotMemoryHistoryInput,
+  success: BotMemoryHistoryResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryUndoRpc = Rpc.make(BOT_WS_METHODS.memoryUndo, {
+  payload: BotMemoryUndoInput,
+  success: BotMemory,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsSuggestionsListRpc = Rpc.make(BOT_WS_METHODS.suggestionsList, {
+  payload: BotSuggestionListInput,
+  success: BotSuggestionListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsSuggestionActionRpc = Rpc.make(BOT_WS_METHODS.suggestionAction, {
+  payload: BotSuggestionActionInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMaintenanceRunRpc = Rpc.make(BOT_WS_METHODS.maintenanceRun, {
+  payload: BotMaintenanceRunInput,
+  success: BotMaintenanceRunResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
 export const WsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesSummariesRpc,
@@ -3026,4 +3361,48 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeThreadRpc,
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
+  WsRoomsListRpc,
+  WsRoomsGetRpc,
+  WsRoomsSubscribeRpc,
+  WsRoomsCreateRpc,
+  WsRoomsPostRpc,
+  WsRoomsScheduleRpc,
+  WsRoomsUpdateRpc,
+  WsRoomsLifecycleRpc,
+  WsRoomsStorageRpc,
+  WsRoomsManageStorageRpc,
+  WsRoomsDeleteRpc,
+  WsRoomsMemberAddRpc,
+  WsRoomsMemberActionRpc,
+  WsRoomsMemoryUpdateRpc,
+  WsRoomsRoleListRpc,
+  WsRoomsRoleSaveRpc,
+  WsRoomsRoleDeleteRpc,
+  WsBotsListRpc,
+  WsBotsGetRpc,
+  WsBotsSubscribeRpc,
+  WsBotsTemplatesRpc,
+  WsBotsCreateRpc,
+  WsBotsUpdateRpc,
+  WsBotsDeleteRpc,
+  WsBotsChatSendRpc,
+  WsBotsItemsListRpc,
+  WsBotsItemSaveRpc,
+  WsBotsItemAnswerRpc,
+  WsBotsTriggersListRpc,
+  WsBotsTriggerSetEnabledRpc,
+  WsBotsEventTriggerSaveRpc,
+  WsBotsEventTriggerDeleteRpc,
+  WsBotsConnectorsListRpc,
+  WsBotsConnectorCreateRpc,
+  WsBotsConnectorDeleteRpc,
+  WsBotsConnectorAuthorizeRpc,
+  WsBotsConnectorSetTargetsRpc,
+  WsBotsMemoryGetRpc,
+  WsBotsMemoryUpdateRpc,
+  WsBotsMemoryHistoryRpc,
+  WsBotsMemoryUndoRpc,
+  WsBotsSuggestionsListRpc,
+  WsBotsSuggestionActionRpc,
+  WsBotsMaintenanceRunRpc,
 ).middleware(RpcScopeAuthorization);

@@ -1,3 +1,9 @@
+import { RoomCreateScreen } from "./features/rooms/RoomCreateScreen";
+import { RoomRouteScreen } from "./features/rooms/RoomRouteScreen";
+import { RoomsRouteScreen } from "./features/rooms/RoomsRouteScreen";
+import { BotsRouteScreen } from "./features/bots/BotsRouteScreen";
+import { SettingsRoleEditorScreen } from "./features/rooms/SettingsRoleEditorScreen";
+import { SettingsRolesRouteScreen } from "./features/rooms/SettingsRolesRouteScreen";
 import { isDraftThreadRoute } from "./features/threads/thread-route-state";
 import { ComponentCatalogScreen } from "./features/development/ComponentCatalogScreen";
 import { PullRequestGuideStopScreen } from "./features/pull-requests/guide/PullRequestGuideScreen";
@@ -209,6 +215,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsVoiceAdvanced: msg("Advanced"),
   SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
   SettingsScheduledTasks: msg("Scheduled tasks"),
+  SettingsRooms: msg("Agent rooms"),
+  SettingsBots: msg("Bots"),
   SettingsScheduledTaskNew: msg("New scheduled task"),
   SettingsScheduledTaskEdit: msg("Edit scheduled task"),
   SettingsScheduledTaskBranch: msg("Base branch"),
@@ -404,6 +412,25 @@ const SETTINGS_SCREENS = {
       ...settingsPage(),
       headerTitleStyle: { fontSize: 16, fontWeight: "800" },
     },
+  }),
+  SettingsRooms: createNativeStackScreen({
+    screen: RoomsRouteScreen,
+    linking: "settings/rooms",
+    options: settingsPage(),
+  }),
+  SettingsBots: createNativeStackScreen({
+    screen: BotsRouteScreen,
+    linking: "settings/bots",
+    options: settingsPage(),
+  }),
+  SettingsRoles: createNativeStackScreen({
+    screen: SettingsRolesRouteScreen,
+    linking: "settings/roles",
+    options: settingsPage(),
+  }),
+  SettingsRoleEditor: createNativeStackScreen({
+    screen: SettingsRoleEditorScreen,
+    options: sheetRoute({ detent: 0.9, android: "fullScreen" }),
   }),
   SettingsScheduledTaskNew: createNativeStackScreen({
     screen: SettingsScheduledTaskNewRouteScreen,
@@ -681,6 +708,15 @@ const RootStackConfig = createWorkspaceStackNavigator({
     IssueFilterSearch: createNativeStackScreen({
       screen: IssueFilterSearchScreen,
       options: SEARCH_SHEET_ROUTE,
+    }),
+    Room: createNativeStackScreen({
+      screen: RoomRouteScreen,
+      linking: "rooms/:environmentId/:roomId",
+      options: pageRoute({ duoMinimize: "never" }),
+    }),
+    RoomCreate: createNativeStackScreen({
+      screen: RoomCreateScreen,
+      options: sheetRoute({ detent: 0.9, android: "fullScreen" }),
     }),
     Thread: createNativeStackScreen({
       screen: ThreadRouteScreen,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { isSameSchedule, nextScheduledRunAt } from "./Schedule.ts";
+import { isSameSchedule, nextScheduledRunAt, parseCronExpression } from "./Schedule.ts";
 
 describe("scheduled task schedule calculation", () => {
   it("skips to the next matching fixed-time weekday", () => {
@@ -118,6 +118,80 @@ describe("scheduled task schedule calculation", () => {
       isSameSchedule(
         { type: "interval", everyMs: 60_000 },
         { type: "fixed_time", timeOfDay: "09:00" },
+      ),
+    ).toBe(false);
+  });
+
+  it("calculates cron schedules like Orca's template defaults", () => {
+    const zoned = (parts: {
+      year: number;
+      month: number;
+      day: number;
+      hour: number;
+      minute: number;
+    }) =>
+      DateTime.makeZonedUnsafe(
+        { ...parts, second: 0, millisecond: 0 },
+        { timeZone: "America/Los_Angeles", adjustForTimeZone: true },
+      );
+    const next = (expression: string, from: ReturnType<typeof zoned>) =>
+      nextScheduledRunAt({ type: "cron", expression }, from);
+
+    const monday = next("0 9 * * 1", zoned({ year: 2026, month: 7, day: 3, hour: 10, minute: 0 }));
+    expect(monday ? DateTime.toParts(monday) : null).toMatchObject({
+      month: 7,
+      day: 6,
+      weekDay: 1,
+      hour: 9,
+      minute: 0,
+    });
+
+    const twoHourly = next(
+      "0 9-17/2 * * 1-5",
+      zoned({ year: 2026, month: 7, day: 6, hour: 10, minute: 0 }),
+    );
+    expect(twoHourly ? DateTime.toParts(twoHourly) : null).toMatchObject({
+      day: 6,
+      hour: 11,
+      minute: 0,
+    });
+
+    const monthly = next("0 9 1 * *", zoned({ year: 2026, month: 7, day: 3, hour: 10, minute: 0 }));
+    expect(monthly ? DateTime.toParts(monthly) : null).toMatchObject({
+      month: 8,
+      day: 1,
+      hour: 9,
+      minute: 0,
+    });
+
+    const weekdayAfternoon = next(
+      "0 14 * * 1-5",
+      zoned({ year: 2026, month: 7, day: 3, hour: 15, minute: 0 }),
+    );
+    expect(weekdayAfternoon ? DateTime.toParts(weekdayAfternoon) : null).toMatchObject({
+      day: 6,
+      hour: 14,
+      minute: 0,
+    });
+
+    expect(
+      nextScheduledRunAt(
+        { type: "cron", expression: "not cron" },
+        zoned({ year: 2026, month: 7, day: 3, hour: 10, minute: 0 }),
+      ),
+    ).toBeNull();
+    expect(parseCronExpression("0 9-17/2 * * 1-5")).not.toBeNull();
+    expect(parseCronExpression("61 9 * * *")).toBeNull();
+    expect(
+      isSameSchedule(
+        { type: "cron", expression: "0 9 * * 1" },
+        { type: "cron", expression: " 0 9 * * 1 " },
+      ),
+    ).toBe(true);
+    expect(
+      isSameSchedule(
+        { type: "cron", expression: "0 9 * * 1" },
+        { type: "fixed_time", timeOfDay: "09:00", weekdays: [1] },
       ),
     ).toBe(false);
   });

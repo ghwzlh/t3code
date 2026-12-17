@@ -472,6 +472,25 @@ describe("MessagesTimeline work rows", () => {
     },
   );
 
+  it("names the external agent behind a cospan send", async () => {
+    setup();
+    const projectedItem = v2Item("dynamic_tool", {
+      runId: null,
+      toolName: "mcp__plugin_cospan_cospan__cospan_send",
+      input: { to: "codex", prompt: "Review the parser" },
+      output: { job_id: "job-1" },
+      updatedAt: DateTime.makeUnsafe(CREATED_AT),
+    });
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [projectedItem],
+      optimisticMessages: [],
+    });
+    await using screen = await render(
+      <MessagesTimeline {...baseProps()} timelineEntries={entries} />,
+    );
+    await expect.element(screen.getByText("Delegated to Codex")).toBeVisible();
+  });
+
   it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
     const props = { ...baseProps(), isWorking: true };
     const runId = RunId.make("live-run");

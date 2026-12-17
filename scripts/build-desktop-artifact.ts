@@ -3375,7 +3375,7 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
         pendingDirectories.push(entryPath);
       } else if (kind === "File") {
         count += 1;
-        if (directory === preparedCacheDir && /^(?:manifest\.json|[a-f0-9]{8})$/.test(entry))
+        if (directory === preparedCacheDir && /^(?:manifest\.json|[a-f0-9]{8})$/.test(name))
           preparedCacheFiles += 1;
       }
     }

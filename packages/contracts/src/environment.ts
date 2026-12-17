@@ -112,6 +112,11 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   issues: Schema.optionalKey(Schema.Boolean),
   /** Side chats: hidden `lineage.sideChat` forks. Older servers ignore the fork flag. */
   sideChats: Schema.optionalKey(Schema.Boolean),
+  /** Agent rooms: persistent multi-agent conversations and reusable roles. */
+  rooms: Schema.optionalKey(Schema.Boolean),
+  roomStorage: Schema.optionalKey(Schema.Boolean),
+  /** Bots: persistent personas with home folders, triggers, items and templates. */
+  bots: Schema.optionalKey(Schema.Boolean),
   vcsBranchStatus: Schema.optionalKey(Schema.Boolean),
   /** Every protocol-2 server sends this; older mobile builds still read it. */
   inlineMessageContext: Schema.optionalKey(Schema.Boolean),

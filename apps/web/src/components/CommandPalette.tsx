@@ -84,6 +84,7 @@ import {
   PinIcon,
   PinOffIcon,
   PlugIcon,
+  PlusIcon,
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
@@ -93,6 +94,7 @@ import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
+import { openCreateRoomDialog } from "./rooms/createRoomDialogBus";
 import {
   useDeferredValue,
   useEffect,
@@ -130,6 +132,7 @@ import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentQuery } from "../state/query";
+import { roomOverviewAtom } from "../state/rooms";
 import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
@@ -475,6 +478,7 @@ function OpenCommandPaletteDialog(props: {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
+  const roomOverview = useAtomValue(roomOverviewAtom);
   const setEnvironmentPinned = useSetEnvironmentPinned();
   const [workspaceFolder] = useState(() =>
     props.openIntent?.kind === "change-workspace-folder" ? props.openIntent.target : null,
@@ -2101,6 +2105,59 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: direction === 1 ? "workspace.focusNext" : "workspace.focusPrevious",
       run: async () => {
         queueWorkspaceFocusFromPalette(direction);
+      },
+    });
+  }
+
+  if (roomOverview.supported) {
+    const createEnvironmentId =
+      roomOverview.entries[0]?.environmentId ?? environments[0]?.environmentId;
+    if (createEnvironmentId !== undefined) {
+      actionItems.push({
+        kind: "action",
+        value: "action:new-room",
+        searchTerms: ["new room", "create room", "rooms", "group chat"],
+        title: gt`New room`,
+        icon: <PlusIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          setOpen(false);
+          openCreateRoomDialog();
+        },
+      });
+    }
+    actionItems.push({
+      kind: "action",
+      value: "action:rooms",
+      searchTerms: ["rooms", "group chat", "members", "agents"],
+      title: gt`Open rooms`,
+      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/rooms" });
+      },
+    });
+    for (const entry of roomOverview.entries) {
+      actionItems.push({
+        kind: "action",
+        value: `action:room:${entry.environmentId}:${entry.summary.id}`,
+        searchTerms: ["room", entry.summary.title],
+        title: gt`Open room: ${{ title: entry.summary.title }}`,
+        icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          await navigate({
+            to: "/$environmentId/rooms/$roomId",
+            params: { environmentId: entry.environmentId, roomId: entry.summary.id },
+          });
+        },
+      });
+    }
+    actionItems.push({
+      kind: "action",
+      value: "action:agent-roles",
+      searchTerms: ["agent roles", "roles", "personas", "members"],
+      title: gt`Open agent roles`,
+      icon: <BotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/settings/roles" });
       },
     });
   }

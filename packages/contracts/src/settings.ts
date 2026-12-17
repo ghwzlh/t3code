@@ -1496,6 +1496,20 @@ export type CodexMcpToolApproval = typeof CodexMcpToolApproval.Type;
 export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string {
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
+const BotConnectorClientId = Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("")));
+const BotConnectorSecret = SettingsSecretValue.pipe(Schema.withDecodingDefault(Effect.succeed("")));
+/** OAuth application credentials for Bot connectors; secrets live in the server secret store. */
+export const BotConnectorOAuthSettings = Schema.Struct({
+  publicBaseUrl: BotConnectorClientId,
+  slackClientId: BotConnectorClientId,
+  slackClientSecret: BotConnectorSecret,
+  slackSigningSecret: BotConnectorSecret,
+  slackAppId: BotConnectorClientId,
+  slackAppConfigToken: BotConnectorSecret,
+  googleClientId: BotConnectorClientId,
+  googleClientSecret: BotConnectorSecret,
+});
+export type BotConnectorOAuthSettings = typeof BotConnectorOAuthSettings.Type;
 
 export const ServerSettings = Schema.Struct({
   edgeGlowEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -1542,6 +1556,9 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(
       Effect.succeed({ openai: "", xai: "", openrouter: "", elevenlabs: "" }),
     ),
+  ),
+  botConnectors: BotConnectorOAuthSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(Schema.decodeSync(BotConnectorOAuthSettings)({}))),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -1822,6 +1839,7 @@ const SPARSE_NESTED_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "storageCleanup",
   "agentFeedback",
   "cloudSpeechCredentials",
+  "botConnectors",
   "observability",
   "sourceControlWritingStyle",
 ]);
@@ -2359,6 +2377,7 @@ export const ServerSettingsPatch = Schema.Struct({
       elevenlabs: Schema.optionalKey(SettingsSecretValue),
     }),
   ),
+  botConnectors: Schema.optionalKey(BotConnectorOAuthSettings),
   speechModelId: Schema.optionalKey(Schema.String),
   speechAcceleration: Schema.optionalKey(SpeechAcceleration),
   speechModelUnloadTimeout: Schema.optionalKey(SpeechModelUnloadTimeout),

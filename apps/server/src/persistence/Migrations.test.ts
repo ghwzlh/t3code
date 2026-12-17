@@ -39,6 +39,26 @@ const v2TableCount = Effect.gen(function* () {
 });
 
 describe("runMigrations", () => {
+  it.effect("preserves local room data when upstream takes the original room migration ids", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 135 });
+      const rooms = yield* Effect.promise(() => import("./Migrations/155_Rooms.ts"));
+      yield* rooms.default;
+      yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (136, 'Rooms')`;
+      yield* sql`INSERT INTO room_roles (role_id, name, handle, description, instructions, accent_color,
+        provider_instance_id, model_selection_json, runtime_mode, interaction_mode, created_at, updated_at)
+        VALUES ('old', 'Role', 'role', '', '', '', 'local', '{}', 'default', 'default', 'a', 'b')`;
+      yield* runMigrations();
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      const [role] = yield* sql`SELECT role_id, avatar FROM room_roles WHERE role_id = 'old'`;
+      assert.strictEqual(role?.role_id, "old");
+      assert.isNull(role?.avatar);
+      yield* sql`SELECT bot_id, send_mode FROM scheduled_tasks LIMIT 0`;
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
   it.effect("refuses to start when another migration took a V2 id", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

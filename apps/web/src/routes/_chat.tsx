@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
+import { BackToRoomBanner } from "../components/rooms/BackToRoomBanner";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
@@ -28,6 +29,12 @@ function ChatRouteLayout() {
       ) : (
         <Outlet />
       )}
+      {shownTarget?.kind === "server" && !modalOpen ? (
+        <BackToRoomBanner
+          environmentId={shownTarget.threadRef.environmentId}
+          threadId={shownTarget.threadRef.threadId}
+        />
+      ) : null}
       {modalOpen ? <Outlet /> : null}
       <GlobalVoiceInputIndicator hidden={modalOpen} />
       {isElectron ? <WindowEdgeReminder /> : null}

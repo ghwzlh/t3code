@@ -283,6 +283,79 @@ describe("sidebar delegation tree", () => {
     (toggle.element() as HTMLElement).click();
     await expect.element(screen.getByText("Delegated child")).not.toBeInTheDocument();
   });
+
+  it("keeps a delegated subtree directly under its parent", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarDelegationTreeEnabled: true,
+    });
+    vi.mocked(useNowMinute).mockReturnValue("2026-01-01T00:00");
+    const web = project("web");
+    const parent = threadShell(web.id, 0);
+    const delegated = (id: string, title: string, parentThreadId: ThreadId) =>
+      makeThreadFixture({
+        environmentId: web.environmentId,
+        id: ThreadId.make(id),
+        projectId: web.id,
+        title,
+        lineage: {
+          parentThreadId,
+          relationshipToParent: "subagent",
+          rootThreadId: parent.id,
+        },
+      });
+    const child = delegated("thread-delegated-child", "Delegated child", parent.id);
+    const secondChild = delegated("thread-second-child", "Second delegated child", parent.id);
+    const grandchild = delegated("thread-delegated-grandchild", "Nested grandchild", child.id);
+    vi.mocked(useProjects).mockReturnValue([web]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([parent, secondChild, grandchild, child]);
+    const parentRef = scopeThreadRef(parent.environmentId, parent.id);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: parentRef });
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn(),
+      routeDraftId: null,
+      routeThreadRef: parentRef,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+    (
+      screen.getByRole("button", { name: "Show delegated threads" }).element() as HTMLElement
+    ).click();
+    await expect.element(screen.getByText("Delegated child")).toBeVisible();
+    (
+      screen.getByRole("button", { name: "Show delegated threads" }).element() as HTMLElement
+    ).click();
+    await expect.element(screen.getByText("Nested grandchild")).toBeVisible();
+
+    const expectedTitles = [
+      "Thread 0",
+      "Delegated child",
+      "Nested grandchild",
+      "Second delegated child",
+    ];
+    const titles = await vi.waitFor(() => {
+      const rows = [...screen.container.querySelectorAll<HTMLElement>("[data-sidebar-row]")];
+      const found = rows
+        .map((row) => row.getAttribute("aria-label")?.split(",")[0] ?? "")
+        .filter((title) => expectedTitles.includes(title));
+      expect(found).toHaveLength(expectedTitles.length);
+      return found;
+    });
+    expect(titles).toEqual(expectedTitles);
+  });
 });
 
 describe("sidebar render isolation", () => {

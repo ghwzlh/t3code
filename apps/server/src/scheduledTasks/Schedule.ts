@@ -10,6 +10,111 @@ export function parseTimeOfDay(value: string): { hour: number; minute: number } 
   return { hour: Number(match[1]), minute: Number(match[2]) };
 }
 
+interface CronSpec {
+  readonly minutes: ReadonlyArray<number>;
+  readonly hours: ReadonlyArray<number>;
+  readonly daysOfMonth: ReadonlySet<number>;
+  readonly months: ReadonlySet<number>;
+  readonly weekdays: ReadonlySet<number>;
+  readonly dayOfMonthRestricted: boolean;
+  readonly weekdayRestricted: boolean;
+}
+
+function parseCronField(
+  field: string,
+  min: number,
+  max: number,
+  normalize?: (value: number) => number,
+): ReadonlySet<number> | null {
+  const values = new Set<number>();
+  for (const part of field.split(",")) {
+    if (part.length === 0) return null;
+    const [base, stepText, extra] = part.split("/");
+    if (extra !== undefined || base === undefined) return null;
+    const step = stepText === undefined ? 1 : Number(stepText);
+    if (!Number.isInteger(step) || step < 1) return null;
+    let start: number;
+    let end: number;
+    if (base === "*") {
+      start = min;
+      end = max;
+    } else if (base.includes("-")) {
+      const [left, right, trailing] = base.split("-");
+      if (trailing !== undefined || left === undefined || right === undefined) return null;
+      start = Number(left);
+      end = Number(right);
+      if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
+    } else {
+      start = Number(base);
+      end = stepText === undefined ? start : max;
+      if (!Number.isInteger(start)) return null;
+    }
+    if (start < min || end > max || start > end) return null;
+    for (let value = start; value <= end; value += step) {
+      values.add(normalize ? normalize(value) : value);
+    }
+  }
+  return values.size === 0 ? null : values;
+}
+
+/** Parses a 5-field cron expression (minute hour day-of-month month weekday). */
+export function parseCronExpression(expression: string): CronSpec | null {
+  const fields = expression.trim().split(/\s+/u);
+  if (fields.length !== 5) return null;
+  const [minuteField, hourField, dayField, monthField, weekdayField] = fields as [
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const minutes = parseCronField(minuteField, 0, 59);
+  const hours = parseCronField(hourField, 0, 23);
+  const daysOfMonth = parseCronField(dayField, 1, 31);
+  const months = parseCronField(monthField, 1, 12);
+  const weekdays = parseCronField(weekdayField, 0, 7, (value) => (value === 7 ? 0 : value));
+  if (!minutes || !hours || !daysOfMonth || !months || !weekdays) return null;
+  return {
+    minutes: [...minutes].toSorted((a, b) => a - b),
+    hours: [...hours].toSorted((a, b) => a - b),
+    daysOfMonth,
+    months,
+    weekdays,
+    dayOfMonthRestricted: dayField.trim() !== "*",
+    weekdayRestricted: weekdayField.trim() !== "*",
+  };
+}
+
+const CRON_SEARCH_DAYS = 366 * 8;
+
+function nextCronRunAt(expression: string, from: DateTime.DateTime): DateTime.DateTime | null {
+  const spec = parseCronExpression(expression);
+  if (spec === null) return null;
+  for (let offset = 0; offset < CRON_SEARCH_DAYS; offset += 1) {
+    const day = DateTime.add(from, { days: offset });
+    const parts = DateTime.toParts(day);
+    if (!spec.months.has(parts.month)) continue;
+    const dayMatches =
+      spec.dayOfMonthRestricted || spec.weekdayRestricted
+        ? spec.dayOfMonthRestricted && spec.weekdayRestricted
+          ? spec.daysOfMonth.has(parts.day) || spec.weekdays.has(parts.weekDay)
+          : spec.dayOfMonthRestricted
+            ? spec.daysOfMonth.has(parts.day)
+            : spec.weekdays.has(parts.weekDay)
+        : true;
+    if (!dayMatches) continue;
+    for (const hour of spec.hours) {
+      for (const minute of spec.minutes) {
+        const candidate = DateTime.mutate(day, (date) => date.setUTCHours(hour, minute, 0, 0));
+        if (DateTime.toEpochMillis(candidate) > DateTime.toEpochMillis(from)) {
+          return candidate;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function effectiveIntervalMs(everyMs: number): number {
   return Math.max(everyMs, MIN_SCHEDULED_TASK_INTERVAL_MS);
 }
@@ -36,6 +141,9 @@ export function nextScheduledRunAt(
     const elapsed = DateTime.toEpochMillis(from) - DateTime.toEpochMillis(intervalDueAt);
     if (elapsed < 0) return intervalDueAt;
     return DateTime.addDuration(from, interval - (elapsed % interval));
+  }
+  if (schedule.type === "cron") {
+    return nextCronRunAt(schedule.expression, from);
   }
 
   const time = parseTimeOfDay(schedule.timeOfDay);
@@ -72,6 +180,9 @@ export function isSameSchedule(a: ScheduledTaskSchedule, b: ScheduledTaskSchedul
   }
   if (a.type === "webhook") return b.type === "webhook";
   if (a.type === "once") return b.type === "once" && Date.parse(a.runAt) === Date.parse(b.runAt);
+  if (a.type === "cron") {
+    return b.type === "cron" && a.expression.trim() === b.expression.trim();
+  }
   if (b.type !== "fixed_time") return false;
   // Compare parsed times so padded-hour edits do not reschedule pending runs.
   const aTime = parseTimeOfDay(a.timeOfDay);
@@ -92,7 +203,7 @@ export function isMissedFixedTimeRun(
   dueAt: DateTime.DateTime,
   now: DateTime.DateTime,
 ): boolean {
-  if (schedule.type !== "fixed_time") return false;
+  if (schedule.type !== "fixed_time" && schedule.type !== "cron") return false;
   return DateTime.toEpochMillis(now) - DateTime.toEpochMillis(dueAt) > MISSED_FIXED_TIME_GRACE_MS;
 }
 
@@ -104,7 +215,7 @@ export function currentFixedTimeSlot(
   schedule: ScheduledTaskSchedule,
   now: DateTime.DateTime,
 ): DateTime.DateTime | null {
-  if (schedule.type !== "fixed_time") return null;
+  if (schedule.type !== "fixed_time" && schedule.type !== "cron") return null;
   // The search starts after `from`, so start just before the earliest slot still on time.
   const slot = nextScheduledRunAt(
     schedule,

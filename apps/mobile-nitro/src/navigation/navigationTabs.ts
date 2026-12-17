@@ -1,6 +1,12 @@
 import { msg, type Msg } from "gt-i18n";
 
-export const NAVIGATION_TAB_ORDER = ["threads", "pullRequests", "usage", "issues"] as const;
+export const NAVIGATION_TAB_ORDER = [
+  "threads",
+  "rooms",
+  "pullRequests",
+  "usage",
+  "issues",
+] as const;
 export type NavigationTab = (typeof NAVIGATION_TAB_ORDER)[number];
 
 /** Maximum customizable tabs shown in the bottom bar beside Settings (total 4 tabs + compose). */
@@ -8,6 +14,7 @@ export const DEFAULT_NAVIGATION_TAB_CAPACITY = 3;
 
 export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string | Msg>> = {
   threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
+  rooms: msg({ context: "navigation tab, list of group chat rooms" })`Rooms`,
   pullRequests: msg({ context: "navigation tab, pull requests" })`PRs`,
   issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
   usage: msg({ context: "navigation tab, provider usage limits" })`Usage`,
@@ -15,10 +22,19 @@ export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string | Msg>
 
 export const NAVIGATION_TAB_SETTINGS_LABELS: Readonly<Record<NavigationTab, string | Msg>> = {
   threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
+  rooms: msg({ context: "navigation tab, list of group chat rooms" })`Rooms`,
   pullRequests: msg("Pull requests"),
   issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
   usage: msg({ context: "navigation tab, provider usage limits" })`Usage`,
 };
+
+/** Rooms render only for a connected environment that advertises the capability. */
+export function withNavigationTabCapabilities<T extends NavigationTab>(
+  tabs: readonly T[],
+  roomsAvailable: boolean,
+): readonly T[] {
+  return roomsAvailable ? tabs : tabs.filter((tab) => tab !== ("rooms" as NavigationTab));
+}
 
 export function isNavigationTab(value: unknown): value is NavigationTab {
   return NAVIGATION_TAB_ORDER.some((tab) => tab === value);

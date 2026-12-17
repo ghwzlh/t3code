@@ -33,6 +33,8 @@ import { PullRequestReviewersScreen } from "../features/pull-requests/PullReques
 import { PullRequestReviewScreen } from "../features/pull-requests/PullRequestReviewScreen.tsx";
 import { PullRequestScreen } from "../features/pull-requests/PullRequestScreen.tsx";
 import { ReviewCommentScreen } from "../features/review/ReviewCommentScreen.tsx";
+import { RoomCreateScreen } from "../features/rooms/RoomCreateScreen.tsx";
+import { RoomScreen } from "../features/rooms/RoomScreen.tsx";
 import { ThreadReviewScreen } from "../features/review/ThreadReviewScreen.tsx";
 import { TerminalOutputScreen } from "../features/terminal/TerminalOutputScreen.tsx";
 import { ThreadTerminalScreen } from "../features/terminal/ThreadTerminalScreen.tsx";
@@ -386,6 +388,17 @@ export function detailScreens(m: MessageResolver) {
           title:
             route.params.kind === "labels" ? m(msg("Filter by label")) : m(msg("Filter by author")),
         })}
+      />
+      <DetailStack.Screen
+        name="Room"
+        component={RoomScreen}
+        getId={({ params }) => `${params.environmentId}:${params.roomId}`}
+        options={{ title: m(msg("Room")) }}
+      />
+      <DetailStack.Screen
+        name="RoomCreate"
+        component={RoomCreateScreen}
+        options={{ title: m(msg("New room")) }}
       />
     </>
   );

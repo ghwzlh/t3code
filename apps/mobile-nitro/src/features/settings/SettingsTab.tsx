@@ -15,6 +15,9 @@ import { IssuesScreen } from "../issues/IssuesScreen.tsx";
 import { PullRequestsScreen } from "../pull-requests/PullRequestsScreen.tsx";
 import { UsageAccountScreen } from "../usage/UsageAccountScreen.tsx";
 import { UsageScreen } from "../usage/UsageScreen.tsx";
+import { RoomsListScreen } from "../rooms/RoomsListScreen.tsx";
+import { RoleEditorScreen } from "../rooms/RoleEditorScreen.tsx";
+import { RolesScreen } from "../rooms/RolesScreen.tsx";
 import {
   AboutScreen,
   ClientStorageScreen,
@@ -35,6 +38,8 @@ import { NotificationsScreen } from "./NotificationsScreen.tsx";
 import { ChatScreen, GeneralScreen, KeyboardScreen, LanguageScreen } from "./PreferencePages.tsx";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen.tsx";
 import { ProvidersScreen } from "./ProvidersScreen.tsx";
+import { RoomsScreen } from "../rooms/RoomsScreen.tsx";
+import { BotsScreen } from "../bots/BotsScreen.tsx";
 import { ScheduledTaskBranchScreen, ScheduledTaskThreadScreen } from "./ScheduledTaskPickers.tsx";
 import { ScheduledTaskScreen, ScheduledTasksScreen } from "./ScheduledTasksScreen.tsx";
 import { HomeWidgetsScreen } from "./HomeWidgetsScreen.tsx";
@@ -83,6 +88,9 @@ const StandardSourceControlProviderScreen = standardSettings(SourceControlProvid
 const StandardIssueTrackerScreen = standardSettings(IssueTrackerScreen);
 const StandardScheduledTasksScreen = standardSettings(ScheduledTasksScreen);
 const StandardHomeWidgetsScreen = standardSettings(HomeWidgetsScreen);
+const StandardRoomsScreen = standardSettings(RoomsScreen);
+const StandardBotsScreen = standardSettings(BotsScreen);
+const StandardRolesScreen = standardSettings(RolesScreen);
 const StandardScheduledTaskScreen = standardSettings(ScheduledTaskScreen);
 const StandardProjectsScreen = standardSettings(ProjectsScreen);
 const StandardProjectScreen = standardSettings(ProjectScreen);
@@ -232,6 +240,29 @@ export function SettingsTab() {
         options={{ title: m(msg("Home Screen widgets")) }}
       />
       <SettingsStack.Screen
+        name="Rooms"
+        component={StandardRoomsScreen}
+        getId={() => "Rooms"}
+        options={{ title: m(msg("Agent rooms")) }}
+      />
+      <SettingsStack.Screen
+        name="Bots"
+        component={StandardBotsScreen}
+        getId={() => "Bots"}
+        options={{ title: m(msg("Bots")) }}
+      />
+      <SettingsStack.Screen
+        name="SettingsRoles"
+        component={StandardRolesScreen}
+        getId={() => "SettingsRoles"}
+        options={{ title: m(msg("Agent roles")) }}
+      />
+      <SettingsStack.Screen
+        name="SettingsRoleEditor"
+        component={RoleEditorScreen}
+        options={{ title: m(msg("Role")) }}
+      />
+      <SettingsStack.Screen
         name="ScheduledTask"
         component={StandardScheduledTaskScreen}
         options={({ route }) => ({
@@ -331,6 +362,12 @@ export function SettingsTab() {
         component={UsageScreen}
         getId={() => "OverflowUsage"}
         options={{ title: m(msg({ context: "navigation tab, provider usage limits" })`Usage`) }}
+      />
+      <SettingsStack.Screen
+        name="OverflowRooms"
+        component={RoomsListScreen}
+        getId={() => "OverflowRooms"}
+        options={{ title: m(msg({ context: "navigation tab, list of group chat rooms" })`Rooms`) }}
       />
       <SettingsStack.Screen
         name="UsageAccount"

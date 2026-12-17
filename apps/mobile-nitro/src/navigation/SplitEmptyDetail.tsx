@@ -16,7 +16,7 @@ import { useTheme } from "../ui/theme.ts";
 import { openNewChatWithDraft } from "./rootNavigation.ts";
 import { useOptionalSplitView } from "./splitView.ts";
 
-export type SplitEmptyDetailKind = "chats" | "forge" | "issues" | "settings";
+export type SplitEmptyDetailKind = "chats" | "forge" | "issues" | "rooms" | "settings";
 
 /**
  * Empty detail column shown beside a split sidebar when no item is selected, matching
@@ -84,7 +84,7 @@ function ForgeEmptyDetail() {
   );
 }
 
-function SimpleEmptyDetail(props: { readonly kind: "issues" | "settings" }) {
+function SimpleEmptyDetail(props: { readonly kind: "issues" | "rooms" | "settings" }) {
   const m = useMessages();
   if (props.kind === "settings") {
     return (
@@ -93,6 +93,16 @@ function SimpleEmptyDetail(props: { readonly kind: "issues" | "settings" }) {
         icon="sidebar.left"
         title={m(msg("Select a setting"))}
         detail={m(msg("Choose a page from the sidebar."))}
+      />
+    );
+  }
+  if (props.kind === "rooms") {
+    return (
+      <EmptyDetailFrame
+        headerTitle={m(msg("Rooms"))}
+        icon="sidebar.left"
+        title={m(msg("Select a room"))}
+        detail={m(msg("Choose a room from the sidebar to read it."))}
       />
     );
   }

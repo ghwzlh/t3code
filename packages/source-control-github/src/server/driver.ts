@@ -5,6 +5,8 @@ import {
   type SourceControlSignIn,
 } from "@t3tools/source-control-core/server/driver";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Layer from "effect/Layer";
 import { HttpClient } from "effect/http";
 
@@ -31,6 +33,7 @@ const services = GitHubPullRequestApi.layer.pipe(
 const makeSignIn = Effect.gen(function* () {
   const appSignIn = yield* GitHubAppSignIn.GitHubAppSignIn;
   const appAccess = yield* GitHubAppAccess.GitHubAppAccess;
+  const rest = yield* GitHubRest.GitHubRest;
   const kind: SourceControlProviderKind = definition.kind;
   return {
     start: appSignIn.start,
@@ -54,6 +57,14 @@ const makeSignIn = Effect.gen(function* () {
       ),
     cancel: appSignIn.cancel,
     access: appAccess.reach,
+    token: (host) =>
+      rest.credential(host).pipe(
+        Effect.map((held) => Redacted.value(held.token)),
+        Effect.catchCause(() =>
+          appSignIn.token(host).pipe(Effect.map((token) => Option.getOrNull(token))),
+        ),
+        Effect.catchCause(() => Effect.succeed(null)),
+      ),
   } satisfies SourceControlSignIn;
 });
 

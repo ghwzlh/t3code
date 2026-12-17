@@ -105,6 +105,7 @@ import {
   markLiveThreadShellSubmitted,
 } from "../../platform/startupTrace.ts";
 import type { DetailRoutes } from "../../routes.ts";
+import { filterRoomMemberThreads } from "../rooms/roomMemberThreads.ts";
 import { beginNewChat, selectNewChatProject } from "../../state/newChat.ts";
 import {
   showMoreOlderSettled,
@@ -113,6 +114,7 @@ import {
 } from "../../state/olderSettledShelf.ts";
 import type { Preferences } from "../../state/preferences.logic.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
+import { roomMemberThreadKeysAtom } from "../../state/rooms.ts";
 import {
   environmentOperateScopesAtom,
   threadShellSyncAtom,
@@ -626,7 +628,16 @@ function ChatsContent() {
     focused,
   );
   const launching = useAtomValueWhileVisible(launchingChatsAtom, focused);
-  const threads = useMemo(() => withLaunchingThreads(shells, launching), [shells, launching]);
+  const memberThreadKeys = useAtomValueWhileVisible(roomMemberThreadKeysAtom, focused);
+  const threads = useMemo(
+    () =>
+      filterRoomMemberThreads(
+        withLaunchingThreads(shells, launching),
+        memberThreadKeys,
+        openSplitThreadKey,
+      ),
+    [shells, launching, memberThreadKeys, openSplitThreadKey],
+  );
   const allPendingTasks = useAtomValueWhileVisible(pendingTasksAtom, focused);
   const pendingOrder = useAtomValue(pendingThreadOrderAtom);
   const projects = useAtomValueWhileVisible(environmentProjects.projectsAtom, focused);

@@ -91,6 +91,8 @@ import {
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
+import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { readCospanDelegation } from "./cospanDelegation";
 
 const NO_TARGET = Atom.make(null);
 const readShellTitle = (shell: { readonly title: string } | null) =>
@@ -449,12 +451,28 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
+  // A Cospan send names the external agent in its arguments; without this, the row reads as a
+  // generic MCP call and the agent doing the work is invisible.
+  const cospanDelegation = workEntry.structuredPayload
+    ? readCospanDelegation(workEntry.structuredPayload)
+    : null;
+  const cospanLabel =
+    cospanDelegation === null
+      ? null
+      : workEntry.toolLifecycleStatus === "inProgress"
+        ? gt`Delegating to ${{ agent: cospanDelegation.agentName }}`
+        : workEntry.toolLifecycleStatus === "stopped"
+          ? gt`Stopped delegating to ${{ agent: cospanDelegation.agentName }}`
+          : workEntry.toolLifecycleStatus !== "completed"
+            ? gt`Failed to delegate to ${{ agent: cospanDelegation.agentName }}`
+            : gt`Delegated to ${{ agent: cospanDelegation.agentName }}`;
   const previewText =
     isReasoning && expanded
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+      : (cospanLabel ??
+        (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m))));
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
@@ -751,12 +769,21 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           role={showFailedIndicator ? "img" : undefined}
           aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
         >
-          <ToolActivityIconView
-            icon={entryToolIcon}
-            fallbackName={entryIconName}
-            className="block size-4 shrink-0 stroke-2"
-            muted
-          />
+          {cospanDelegation === null ? (
+            <ToolActivityIconView
+              icon={entryToolIcon}
+              fallbackName={entryIconName}
+              className="block size-4 shrink-0 stroke-2"
+              muted
+            />
+          ) : (
+            <ProviderInstanceIcon
+              driverKind={cospanDelegation.driverKind}
+              displayName={cospanDelegation.agentName}
+              size="compact"
+              iconClassName="size-4"
+            />
+          )}
         </span>
       }
       label={

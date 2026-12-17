@@ -45,6 +45,7 @@ import { useThreadListShelfPreferences } from "./use-thread-list-shelf-preferenc
 import { useThreadListNow } from "./use-thread-list-now";
 import { usePendingThreadOrder } from "../../state/thread-order";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
+import { roomMemberThreadKeysAtom } from "../../state/rooms";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import {
@@ -375,6 +376,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     olderSettledFailed,
   } = useThreadList({
     threads: launchingThreads,
+    roomMemberThreadKeys: useAtomValue(roomMemberThreadKeysAtom),
     pendingTasks,
     environmentId: options.selectedEnvironmentId,
     projectRefs: selectedProjectScope === null ? null : selectedProjectScope.projectRefs,

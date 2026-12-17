@@ -5,6 +5,7 @@ import {
   revokeToolApprovalWrites,
   supportsSharedSettingsSync,
 } from "@t3tools/client-runtime/state/shared-settings";
+import { RoomStorageSection } from "./RoomStorageSection.tsx";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthSettingsWriteScope,
@@ -964,6 +965,17 @@ function MaintenanceSections(props: {
   const m = useMessages();
   return (
     <>
+      {!props.projectSelected &&
+        props.targets.map(
+          (target) =>
+            target.serverConfig.environment.capabilities.roomStorage && (
+              <RoomStorageSection
+                key={target.environmentId}
+                environmentId={target.environmentId}
+                name={target.label}
+              />
+            ),
+        )}
       {props.projectSelected ? null : (
         <GroupedSection title={m(msg("Manage environments"))}>
           {props.targets.map((target) => (

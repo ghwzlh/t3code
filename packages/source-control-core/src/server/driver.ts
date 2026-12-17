@@ -48,6 +48,8 @@ export interface SourceControlSignIn {
     host: string,
     repository: string,
   ) => Effect.Effect<SourceControlAppAccess["status"]>;
+  /** The server's access token for `host`, when this driver can hand one to server features. */
+  readonly token?: (host: string) => Effect.Effect<string | null>;
 }
 
 export interface SourceControlDriverInstance {

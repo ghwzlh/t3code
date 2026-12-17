@@ -448,6 +448,17 @@ const migrationEntries = [
     "WorkflowRunsByWorkflowIndex",
     () => import("./Migrations/154_WorkflowRunsByWorkflowIndex.ts"),
   ],
+  [155, "Rooms", () => import("./Migrations/155_Rooms.ts")],
+  [156, "RoomRecovery", () => import("./Migrations/156_RoomRecovery.ts")],
+  [157, "RoomRoleAvatar", () => import("./Migrations/157_RoomRoleAvatar.ts")],
+  [158, "Bots", () => import("./Migrations/158_Bots.ts")],
+  [159, "BotConnectorsMemory", () => import("./Migrations/159_BotConnectorsMemory.ts")],
+  [160, "BotItemWaitingCheckBack", () => import("./Migrations/160_BotItemWaitingCheckBack.ts")],
+  [161, "BotConnectorOAuth", () => import("./Migrations/161_BotConnectorOAuth.ts")],
+  [162, "RoomActivities", () => import("./Migrations/162_RoomActivities.ts")],
+  [163, "RoomScheduledMessages", () => import("./Migrations/163_RoomScheduledMessages.ts")],
+  [164, "UnlimitedRoomTurns", () => import("./Migrations/164_UnlimitedRoomTurns.ts")],
+  [165, "RoomStorage", () => import("./Migrations/165_RoomStorage.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -494,7 +505,16 @@ export function checkMigrationHistory(
         "Cannot upgrade V2 preview with unexpected later migrations. Start the build that wrote this database.",
     };
   }
-  const latest = history.at(-1)?.id ?? 0;
+  // Local builds shipped rooms at 136 through 146 before upstream used those ids. Only a complete
+  // prefix can move. A gap or a foreign name still fails the normal history check.
+  const tail = history.filter(({ id }) => id >= 136);
+  const legacyRooms =
+    tail.length > 0 &&
+    tail.length <= 11 &&
+    tail.every(
+      ({ id, name }, index) => id === 136 + index && name === manifestNames.get(155 + index),
+    );
+  const latest = legacyRooms ? 135 : (history.at(-1)?.id ?? 0);
   const names = new Map(history.map(({ id, name }) => [id, name]));
   for (const [id, name] of migrationManifest) {
     if (id < FIRST_V2_MIGRATION_ID || id > latest || id > throughId) continue;
@@ -505,7 +525,12 @@ export function checkMigrationHistory(
       };
     }
   }
-  return { history, latest, preview: history !== recorded };
+  return {
+    history: legacyRooms ? history.slice(0, -tail.length) : history,
+    latest,
+    preview: history !== recorded,
+    legacyRooms,
+  };
 }
 
 export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId?: number) {
@@ -513,7 +538,7 @@ export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId
   const tables = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
-  if (tables.length === 0) return { latest: 0, preview: false };
+  if (tables.length === 0) return { latest: 0, preview: false, legacyRooms: false };
   const recorded = yield* sql<MigrationRow>`
     SELECT migration_id AS id, name FROM effect_sql_migrations ORDER BY migration_id
   `;
@@ -530,7 +555,7 @@ export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId
       "Database migration history diverges from this build; recorded migration ids are skipped, not reconciled by name.",
     ).pipe(Effect.annotateLogs({ divergent }));
   }
-  return { latest: result.latest, preview: result.preview };
+  return { latest: result.latest, preview: result.preview, legacyRooms: result.legacyRooms };
 });
 
 export const isDatabaseBusy = (cause: unknown) =>
@@ -558,6 +583,36 @@ export const checkDatabaseFile = Effect.fn("checkDatabaseFile")(function* (
 
 const run = Migrator.make({});
 
+// Move the recorded room migrations and fill the upstream gap atomically. A restart must
+// never see a high migration id before its preceding schema changes have succeeded.
+const reconcileRoomMigrations = Effect.fn("reconcileRoomMigrations")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  return yield* sql.withTransaction(
+    Effect.gen(function* () {
+      const executed: Array<readonly [number, string]> = [];
+      if (!(yield* checkMigrations()).legacyRooms) return executed;
+      yield* sql`UPDATE effect_sql_migrations SET migration_id = migration_id + 19 WHERE migration_id BETWEEN 136 AND 146`;
+      for (const [id, name, load] of migrationEntries) {
+        if (id < 136 || id > 154) continue;
+        const migration = yield* Effect.promise(load);
+        yield* migration.default.pipe(
+          Effect.mapError(
+            (cause) =>
+              new Migrator.MigrationError({
+                kind: "Failed",
+                cause,
+                message: `Migration ${id}_${name} failed`,
+              }),
+          ),
+        );
+        yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${id}, ${name})`;
+        executed.push([id, name]);
+      }
+      return executed;
+    }),
+  );
+});
+
 export interface RunMigrationsOptions {
   readonly toMigrationInclusive?: number | undefined;
 }
@@ -566,19 +621,28 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   toMigrationInclusive,
 }: RunMigrationsOptions = {}) {
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
-  const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
+  const checked = yield* checkMigrations(toMigrationInclusive);
+  const { preview } = checked;
   // The desktop waits past its readiness budget until the finished line follows this one.
-  if (preview || latestRecordedId < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {
+  if (preview || checked.latest < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {
     yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
   }
   const previewMigrations = preview ? yield* reconcileV2PreviewMigration() : [];
+  const roomMigrations =
+    checked.legacyRooms && (toMigrationInclusive ?? BUILD_MIGRATION_HEAD) > 135
+      ? yield* reconcileRoomMigrations()
+      : [];
+  const latestRecordedId = checked.legacyRooms ? (yield* checkMigrations()).latest : checked.latest;
   const pending = migrationEntries.filter(
     ([id]) =>
       id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
   );
   // One transaction per migration: an index build on a large database can take minutes, and a
   // restart then resumes after the last finished migration instead of rolling all of them back.
-  const executedMigrations: Array<readonly [id: number, name: string]> = [...previewMigrations];
+  const executedMigrations: Array<readonly [id: number, name: string]> = [
+    ...previewMigrations,
+    ...roomMigrations,
+  ];
   yield* Effect.gen(function* () {
     for (const [index, [id, name]] of pending.entries()) {
       const step = {

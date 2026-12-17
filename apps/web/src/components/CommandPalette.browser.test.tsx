@@ -1,4 +1,7 @@
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, RoomId, ThreadId, type RoomSummary } from "@t3tools/contracts";
+import { useAtomSet } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
+import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -7,9 +10,12 @@ import { openCommandPalette } from "../commandPaletteBus";
 import { useCommandPaletteStore } from "../commandPaletteStore";
 import { LAST_USED_PROJECT_STORAGE_KEY } from "../hooks/useHandleNewThread";
 import { removeLocalStorageItem } from "../hooks/useLocalStorage";
+import { roomOverviewAtom } from "../state/rooms";
+import type { RoomOverview } from "../state/roomsOverview";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Project, Thread } from "../types";
 import { CommandPalette } from "./CommandPalette";
+import { isCreateRoomDialogOpen, setCreateRoomDialogOpen } from "./rooms/createRoomDialogBus";
 
 const entities = vi.hoisted(() => ({
   projects: [] as ReadonlyArray<Project>,
@@ -17,6 +23,7 @@ const entities = vi.hoisted(() => ({
   activeThread: undefined as Thread | undefined,
   handleNewThread: vi.fn(async () => undefined),
 }));
+
 vi.mock("../state/server", async (original) => {
   const actual = await original<typeof import("../state/server")>();
   const { Atom } = await import("effect/reactivity");
@@ -48,6 +55,17 @@ vi.mock("../state/entities", async (original) => ({
   usePaletteThreadShells: () => entities.threads,
   readVisibleThreadShells: () => entities.threads,
 }));
+vi.mock("../state/rooms", async (original) => {
+  const actual = await original<typeof import("../state/rooms")>();
+  const { Atom } = await import("effect/reactivity");
+  const empty: RoomOverview = {
+    entries: [],
+    isPending: false,
+    supported: false,
+    failedEnvironmentIds: [],
+  };
+  return { ...actual, roomOverviewAtom: Atom.make<RoomOverview>(empty) };
+});
 
 function setup(state: Partial<typeof entities> = {}) {
   // Earlier browser test files share this origin's localStorage; a remembered project
@@ -58,6 +76,42 @@ function setup(state: Partial<typeof entities> = {}) {
   entities.threads = state.threads ?? [];
   entities.activeThread = state.activeThread;
   entities.handleNewThread.mockClear();
+  setCreateRoomDialogOpen(false);
+}
+
+function renderPalette(overview?: RoomOverview) {
+  const palette = <CommandPalette>{null}</CommandPalette>;
+  return render(
+    overview === undefined ? (
+      palette
+    ) : (
+      <>
+        <SeedRoomsOverview overview={overview} />
+        {palette}
+      </>
+    ),
+  );
+}
+
+function SeedRoomsOverview({ overview }: { readonly overview: RoomOverview }) {
+  const set = useAtomSet(roomOverviewAtom as Atom.Writable<RoomOverview>);
+  useEffect(() => {
+    set(overview);
+  }, [overview, set]);
+  return null;
+}
+
+function makeRoomSummary(title: string): RoomSummary {
+  return {
+    id: RoomId.make(`room-${title.toLowerCase()}`),
+    projectId: "project-1",
+    title,
+    status: "active",
+    turnsUsed: 0,
+    maxTurns: 40,
+    members: [],
+    updatedAt: "2026-03-01T00:00:00.000Z",
+  };
 }
 
 function makeProject(title: string): Project {
@@ -206,5 +260,58 @@ describe("CommandPalette open intents", () => {
     const option = page.getByRole("option", { name: /Scratchpad investigation/ });
     await expect.element(option).toBeVisible();
     await expect.element(option.getByText("Remote")).toBeVisible();
+  });
+
+  it("lists rooms actions for an environment that advertises rooms", async () => {
+    const environmentId = EnvironmentId.make("local");
+    setup();
+    await using screen = await renderPalette({
+      entries: [{ environmentId, summary: makeRoomSummary("Alpha") }],
+      isPending: false,
+      supported: true,
+      failedEnvironmentIds: [],
+    });
+
+    openCommandPalette({ query: "room" });
+
+    await expect.element(page.getByRole("option", { name: /New room/ })).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /Open rooms/ })).toBeVisible();
+    const room = page.getByRole("option", { name: /Open room: Alpha/ });
+    await expect.element(room).toBeVisible();
+
+    await room.click();
+    await vi.waitFor(() =>
+      expect(screen.router?.state.location.pathname).toBe("/local/rooms/room-alpha"),
+    );
+  });
+
+  it("opens the create room dialog from the palette", async () => {
+    setup();
+    await using _screen = await renderPalette({
+      entries: [{ environmentId: EnvironmentId.make("local"), summary: makeRoomSummary("Alpha") }],
+      isPending: false,
+      supported: true,
+      failedEnvironmentIds: [],
+    });
+
+    openCommandPalette({ query: "new room" });
+    await page.getByRole("option", { name: /New room/ }).click();
+
+    await vi.waitFor(() => expect(isCreateRoomDialogOpen()).toBe(true));
+  });
+
+  it("hides rooms actions when no environment advertises rooms", async () => {
+    setup();
+    await using _screen = await renderPalette({
+      entries: [],
+      isPending: false,
+      supported: false,
+      failedEnvironmentIds: [],
+    });
+
+    openCommandPalette({ query: "open rooms" });
+
+    await expect.element(page.getByRole("option", { name: /Open rooms/ })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("option", { name: /New room/ })).not.toBeInTheDocument();
   });
 });

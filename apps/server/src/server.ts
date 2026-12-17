@@ -10,6 +10,14 @@ import * as StorageCleanup from "./storageCleanup.ts";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
+import * as RoomGateway from "./rooms/RoomGateway.ts";
+import * as RoomReactor from "./rooms/RoomReactor.ts";
+import * as RoomRoles from "./rooms/RoomRoles.ts";
+import * as RoomService from "./rooms/RoomService.ts";
+import * as BotGateway from "./bots/BotGateway.ts";
+import * as BotService from "./bots/BotService.ts";
+import * as BotConnectorService from "./bots/BotConnectorService.ts";
+import * as BotReactor from "./bots/BotReactor.ts";
 import * as MilestoneHub from "./milestones/MilestoneHub.ts";
 import * as OrchestrationMilestones from "./milestones/OrchestrationMilestones.ts";
 // Effect wraps this raw Node HTTP server after its startup and write-error guards attach.
@@ -785,6 +793,35 @@ const layerServerRestart = Layer.effect(
   }),
 );
 
+const layerRoomCore = RoomService.layer.pipe(
+  Layer.provideMerge(RoomRoles.layer),
+  Layer.provideMerge(RoomGateway.layer),
+  Layer.provideMerge(PeerMcpClient.layer.pipe(Layer.provideMerge(PeerLinks.layer))),
+);
+
+const layerRooms = Layer.mergeAll(
+  layerRoomCore,
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const reactor = yield* RoomReactor.RoomReactor;
+      yield* reactor.start();
+    }),
+  ).pipe(Layer.provide(RoomReactor.layer), Layer.provide(layerRoomCore)),
+);
+
+const layerBotCore = BotService.layer.pipe(Layer.provideMerge(BotGateway.layer));
+
+const layerBots = Layer.mergeAll(
+  layerBotCore,
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const reactor = yield* BotReactor.BotReactor;
+      yield* reactor.start();
+    }),
+  ).pipe(Layer.provide(BotReactor.layer), Layer.provide(layerBotCore)),
+  BotConnectorService.layer.pipe(Layer.provide(layerBotCore)),
+);
+
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
@@ -799,6 +836,8 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   layerThreadPullRequestWorker,
   KeepAwake.layer,
   DelegatedTaskAnalytics.layer,
+  layerRooms,
+  layerBots,
   Layer.effectDiscard(
     Effect.gen(function* () {
       const service = yield* PullRequestSyncReactor.PullRequestSyncReactor;

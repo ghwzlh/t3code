@@ -1,0 +1,15 @@
+import { EnvironmentId, RoomId } from "@t3tools/contracts";
+import { createFileRoute } from "@tanstack/react-router";
+
+import { RoomView } from "../components/rooms/RoomView";
+
+function RoomRoute() {
+  const { environmentId, roomId } = Route.useParams();
+  return (
+    <RoomView environmentId={EnvironmentId.make(environmentId)} roomId={RoomId.make(roomId)} />
+  );
+}
+
+export const Route = createFileRoute("/_chat/$environmentId/rooms/$roomId")({
+  component: RoomRoute,
+});

@@ -275,6 +275,7 @@ import {
   ComposerPrimaryActions,
   type ComposerStopHandle,
 } from "./ComposerPrimaryActions";
+import { ThreadSendLater } from "./SendLater";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
@@ -844,6 +845,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const isEditingQueuedMessage = editingQueuedAttachments !== null;
   const applyThreadModelPick = useApplyThreadModelPick();
   const composerDraft = useComposerThreadDraft(composerDraftTarget);
+  const scheduledDraft = useComposerDraftStore((store) =>
+    draftId && routeKind === "draft" ? store.getDraftSession(draftId) : null,
+  );
   const composerDraftTargetKeyRef = useRef("");
   const committedComposerDraftTargetRef = useRef(composerDraftTarget);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft target to refs read by async handlers
@@ -5081,6 +5085,61 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   >
                     {composerControls}
                   </div>
+                  {activeProjectId &&
+                  prompt.trim() &&
+                  canOperateThread &&
+                  !isSendBusy &&
+                  !isPreparingWorktree &&
+                  !primaryActionEnvironmentUnavailable &&
+                  !primaryActionSendDisabledReason &&
+                  !activePendingProgress &&
+                  !isEditingQueuedMessage &&
+                  !draftRunsLocally &&
+                  holdsNoAttachedContext &&
+                  !replyTo &&
+                  !composerContextRecords.size &&
+                  !composerDraft.persistedAttachments.length &&
+                  multipleModelSelections === null &&
+                  (routeKind === "draft" || activeThreadId) ? (
+                    <ThreadSendLater
+                      key={composerSessionKey}
+                      environmentId={environmentId}
+                      input={{
+                        projectId: activeProjectId,
+                        threadId: routeKind === "server" ? activeThreadId : null,
+                        threadMode: routeKind === "server" ? "continue" : "new_thread",
+                        prompt: prompt.trim(),
+                        workspaceStrategy: activeThread?.worktreePath
+                          ? { type: "existing_worktree", worktreePath: activeThread.worktreePath }
+                          : scheduledDraft?.envMode === "worktree"
+                            ? {
+                                type: "worktree",
+                                baseRef: scheduledDraft.branch ?? "HEAD",
+                                startFromOrigin: scheduledDraft.startFromOrigin,
+                                ...(scheduledDraft.worktreeRepositories
+                                  ? {
+                                      repositories: scheduledDraft.worktreeRepositories.map(
+                                        (path) => ({ path }),
+                                      ),
+                                    }
+                                  : {}),
+                              }
+                            : {
+                                type: "root",
+                                ...(scheduledDraft?.branch
+                                  ? { branch: scheduledDraft.branch }
+                                  : {}),
+                              },
+                        modelSelection: selectedModelSelection,
+                        runtimeMode: compatibleRuntimeMode,
+                        interactionMode: activeThread?.interactionMode ?? "default",
+                        creationSource: "web",
+                      }}
+                      onSaved={() => {
+                        if (readComposerDraftPrompt(composerDraftTarget) === prompt) setPrompt("");
+                      }}
+                    />
+                  ) : null}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}

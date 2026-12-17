@@ -1,7 +1,10 @@
 import { graphemeSegmenter } from "../../../utils/graphemePrefix.ts";
 
+import { roomReadResult, type RoomOperation, type RoomReply } from "../../../rooms/roomExchange.ts";
 import {
+  type Bot,
   type CommandId,
+  isRoomMemberThreadId,
   type ProviderUserInputAnswers,
   type RuntimeRequestId,
   ThreadId,
@@ -33,6 +36,8 @@ import type * as ThreadManagement from "../../../orchestration-v2/ThreadManageme
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ScheduledTasks from "../../../scheduledTasks/ScheduledTaskService.ts";
+import * as RoomService from "../../../rooms/RoomService.ts";
+import * as BotService from "../../../bots/BotService.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
 import { ThreadToolkit } from "./tools.ts";
@@ -195,7 +200,218 @@ const threadGroupsOn = McpInvocationContext.McpInvocationContext.pipe(
   ),
 );
 
+const requireRooms = Effect.serviceOption(RoomService.RoomService).pipe(
+  Effect.flatMap(
+    Option.match({
+      onNone: () =>
+        Effect.fail(
+          new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message: "Agent rooms are unavailable on this environment.",
+          }),
+        ),
+      onSome: (rooms) => Effect.succeed(rooms),
+    }),
+  ),
+);
+
+const roomFailure = (cause: { message: string; code: string }) =>
+  new OrchestratorMcpFailure({
+    code:
+      cause.code === "conflict" || cause.code === "forbidden"
+        ? "invalid_request"
+        : "orchestration_error",
+    message: cause.message,
+  });
+const roomOperation = Effect.fn("mcp.roomOperation")(function* (operation: RoomOperation) {
+  const rooms = yield* requireRooms;
+  const { caller } = yield* readCaller();
+  if (!caller) return yield* unavailable();
+  const membership = yield* rooms.forThread(caller.id).pipe(Effect.mapError(roomFailure));
+  if (!membership) {
+    if (!caller.linkOrigin || !caller.activeRunId)
+      return yield* new OrchestratorMcpFailure({
+        code: "invalid_request",
+        message: "This thread is not an active member of an agent room.",
+      });
+    return yield* rooms.remote
+      .request(caller.id, caller.activeRunId, operation)
+      .pipe(Effect.mapError(roomFailure));
+  }
+  const { room, member } = membership;
+  const identity = { roomId: room.id, memberId: member.id };
+  if (operation.kind === "read") return { snapshot: roomReadResult(room) };
+  if (operation.kind === "memory")
+    return {
+      version: (yield* rooms
+        .updateMemory({
+          ...identity,
+          content: operation.content,
+          expectedVersion: operation.expectedVersion,
+        })
+        .pipe(Effect.mapError(roomFailure))).memory.version,
+    };
+  return {
+    status: (yield* rooms
+      .finish({ ...identity, summary: operation.summary })
+      .pipe(Effect.mapError(roomFailure))).status,
+  };
+});
+const invalidReply = (reply: RoomReply) =>
+  new OrchestratorMcpFailure({
+    code: "invalid_request",
+    message: "error" in reply ? reply.error : "Unexpected room response.",
+  });
+
+const requireBots = Effect.serviceOption(BotService.BotService).pipe(
+  Effect.flatMap(
+    Option.match({
+      onNone: () =>
+        Effect.fail(
+          new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message: "Bots are unavailable on this environment.",
+          }),
+        ),
+      onSome: (service) => Effect.succeed(service),
+    }),
+  ),
+);
+
+const botFailure = (cause: { message: string; code: string }) =>
+  new OrchestratorMcpFailure({
+    code:
+      cause.code === "conflict" || cause.code === "forbidden"
+        ? "invalid_request"
+        : "orchestration_error",
+    message: cause.message,
+  });
+
+/** Bot tools only answer inside a bot's own thread, never a room member thread. */
+const botOperation = Effect.fn("botOperation")(function* <A, E, R>(
+  use: (
+    service: BotService.BotService["Service"],
+    bot: Bot,
+    role: BotService.BotThreadRole,
+  ) => Effect.Effect<A, E, R>,
+) {
+  const bots = yield* requireBots;
+  const { caller } = yield* readCaller();
+  if (!caller) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "Bot tools need a calling thread.",
+    });
+  }
+  if (isRoomMemberThreadId(caller.id)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "Bot tools are unavailable in room member threads. Use the bot's Home Chat.",
+    });
+  }
+  const membership = yield* bots.forThread(caller.id).pipe(Effect.mapError(botFailure));
+  if (!membership) {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "This thread is not a bot's Home Chat.",
+    });
+  }
+  return yield* use(bots, membership.bot, membership.role);
+});
+
+const readOnlyBotRole = (role: BotService.BotThreadRole) =>
+  role === "look-around" || role === "tidy";
 export const layer = McpToolAccess.toLayer(ThreadToolkit, {
+  t3_room_exchange: McpToolAccess.writesThreads(
+    (input) => [input.threadId],
+    (input) =>
+      Effect.gen(function* () {
+        const { scope, threads } = yield* readCaller();
+        if (!scope.client?.linked) return yield* unavailable();
+        const shell = yield* threads
+          .getThreadShell(input.threadId)
+          .pipe(Effect.mapError(unavailable));
+        if (
+          shell?.linkOrigin?.sessionId !== scope.client.sessionId ||
+          shell.activeRunId !== input.runId ||
+          shell.linkOrigin.adopted
+        )
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message: "This link does not own the current room turn.",
+          });
+        return yield* (yield* requireRooms).remote
+          .exchange(input)
+          .pipe(Effect.mapError(roomFailure));
+      }),
+  ),
+  room_read: McpToolAccess.readsAsCaller(() =>
+    Effect.gen(function* () {
+      const reply: RoomReply = yield* roomOperation({ kind: "read" });
+      if ("snapshot" in reply) return reply.snapshot;
+      return yield* invalidReply(reply);
+    }),
+  ),
+  room_memory_update: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const reply: RoomReply = yield* roomOperation({ kind: "memory", ...input });
+      if ("version" in reply) return reply;
+      return yield* invalidReply(reply);
+    }),
+  ),
+  room_finish: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const reply: RoomReply = yield* roomOperation({ kind: "finish", ...input });
+      if ("status" in reply) return reply;
+      return yield* invalidReply(reply);
+    }),
+  ),
+  bot_item_list: McpToolAccess.readsAsCaller((input) =>
+    botOperation((bots, bot) =>
+      bots
+        .itemList({
+          botId: bot.id,
+          ...(input.includeClosed === undefined ? {} : { includeClosed: input.includeClosed }),
+        })
+        .pipe(Effect.mapError(botFailure)),
+    ),
+  ),
+  bot_item_save: McpToolAccess.actsAsCaller((input) =>
+    botOperation((bots, bot, role) =>
+      readOnlyBotRole(role)
+        ? Effect.fail(
+            new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: "This maintenance chat is read-only and cannot change items.",
+            }),
+          )
+        : bots.itemSave({ ...input, botId: bot.id }, "bot").pipe(Effect.mapError(botFailure)),
+    ),
+  ),
+  bot_memory_forget: McpToolAccess.actsAsCaller((input) =>
+    botOperation((bots, bot, role) =>
+      role === "look-around"
+        ? Effect.fail(
+            new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: "A look-around run is read-only and cannot change memory.",
+            }),
+          )
+        : bots.memoryForget(bot.id, input.fact).pipe(Effect.mapError(botFailure)),
+    ),
+  ),
+  bot_suggest: McpToolAccess.actsAsCaller((input) =>
+    botOperation((bots, bot) =>
+      bots
+        .addSuggestion(bot.id, {
+          title: input.title,
+          why: input.why,
+          ask: input.ask,
+          ...(input.link === undefined ? {} : { link: input.link }),
+        })
+        .pipe(Effect.as({ ok: true as const }), Effect.mapError(botFailure)),
+    ),
+  ),
   run_scheduled_task_now: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;

@@ -270,6 +270,8 @@ interface ScheduledTaskRow {
   readonly pending_outcome_message_id: MessageId | null;
   readonly run_count: number;
   readonly gate_script: string | null;
+  readonly bot_id: string | null;
+  readonly bot_trigger_key: string | null;
   readonly webhook_token: string | null;
   readonly webhook_secret: string | null;
 }
@@ -492,6 +494,8 @@ const decodeRow = Effect.fnUntraced(
       ...(row.pending_outcome_message_id === null ? {} : { lastRunInProgress: true }),
       runCount: row.run_count,
       ...(row.gate_script === null ? {} : { gateScript: row.gate_script }),
+      ...(row.bot_id === null ? {} : { botId: row.bot_id }),
+      ...(row.bot_trigger_key === null ? {} : { botTriggerKey: row.bot_trigger_key }),
       ...(webhook === undefined ? {} : { webhook }),
     });
   },
@@ -642,6 +646,8 @@ export const layer = Layer.effect(
         pending_outcome_message_id,
         run_count,
         gate_script,
+        bot_id,
+        bot_trigger_key,
         webhook_token,
         webhook_secret
       FROM scheduled_tasks
@@ -688,6 +694,8 @@ export const layer = Layer.effect(
         pending_outcome_message_id,
         run_count,
         gate_script,
+        bot_id,
+        bot_trigger_key,
         webhook_token,
         webhook_secret
       FROM scheduled_tasks
@@ -792,6 +800,8 @@ export const layer = Layer.effect(
           last_run_error,
           run_count,
           gate_script,
+          bot_id,
+          bot_trigger_key,
           webhook_token,
           webhook_secret
         )
@@ -819,6 +829,8 @@ export const layer = Layer.effect(
           ${task.lastRunError},
           ${task.runCount},
           ${task.gateScript ?? null},
+          ${task.botId ?? null},
+          ${task.botTriggerKey ?? null},
           ${webhook.token},
           ${webhook.secret}
         WHERE ${requireExisting ? 0 : 1} = 1
@@ -844,6 +856,8 @@ export const layer = Layer.effect(
           runtime_mode = excluded.runtime_mode,
           interaction_mode = excluded.interaction_mode,
           gate_script = excluded.gate_script,
+          bot_id = excluded.bot_id,
+          bot_trigger_key = excluded.bot_trigger_key,
           updated_at = excluded.updated_at,
           -- Keep a next_run_at that a finishing run moved during this save, unless
           -- another edit changed the schedule or enabled state meanwhile.
@@ -2163,6 +2177,8 @@ export const layer = Layer.effect(
         yield* requireFutureOnce({ enabled: input.enabled, schedule }, now, id);
       const gateScript =
         input.gateScript === undefined ? existingTask?.gateScript : input.gateScript;
+      const botId = input.botId ?? existingTask?.botId;
+      const botTriggerKey = input.botTriggerKey ?? existingTask?.botTriggerKey;
       const task: ScheduledTask = {
         id,
         title: input.title,
@@ -2192,6 +2208,8 @@ export const layer = Layer.effect(
         ...(existingTask?.lastRunInProgress === true ? { lastRunInProgress: true } : {}),
         runCount: existingTask?.runCount ?? 0,
         ...(gateScript == null ? {} : { gateScript }),
+        ...(botId == null ? {} : { botId }),
+        ...(botTriggerKey == null ? {} : { botTriggerKey }),
       };
       yield* saveTask(
         task,

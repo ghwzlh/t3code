@@ -21,6 +21,10 @@ import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
+import * as RoomRoles from "./rooms/RoomRoles.ts";
+import * as RoomService from "./rooms/RoomService.ts";
+import * as BotService from "./bots/BotService.ts";
+import * as BotConnectorService from "./bots/BotConnectorService.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
@@ -141,6 +145,11 @@ import {
   type TerminalMetadataStreamEvent,
   type PullRequestRef,
   WS_METHODS,
+  ROOM_WS_METHODS,
+  BOT_WS_METHODS,
+  BotError,
+  type Room,
+  RoomError,
   WsRpcGroup,
 } from "@t3tools/contracts";
 import {
@@ -3372,6 +3381,55 @@ const layerWsRpc = (
         const threadViewers = yield* ThreadViewers.ThreadViewers;
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
+        const rooms = yield* Effect.serviceOption(RoomService.RoomService);
+        const roomRoles = yield* Effect.serviceOption(RoomRoles.RoomRoleStore);
+        const unavailableRoom = new RoomError({
+          code: "unavailable",
+          message: "Agent rooms are unavailable on this environment.",
+        });
+        const useRooms = <A, E, R>(
+          use: (service: RoomService.RoomService["Service"]) => Effect.Effect<A, E, R>,
+        ): Effect.Effect<A, E | RoomError, R> =>
+          Effect.suspend(() => {
+            const effect = Option.isNone(rooms) ? Effect.fail(unavailableRoom) : use(rooms.value);
+            return effect as Effect.Effect<A, E | RoomError, R>;
+          });
+        const writeRoom = (
+          use: (service: RoomService.RoomService["Service"]) => Effect.Effect<Room, RoomError>,
+        ) => useRooms(use).pipe(Effect.map(({ id }) => ({ id })));
+        const useRoomRoles = <A, E, R>(
+          use: (service: RoomRoles.RoomRoleStore["Service"]) => Effect.Effect<A, E, R>,
+        ): Effect.Effect<A, E | RoomError, R> =>
+          Effect.suspend(() => {
+            const effect = Option.isNone(roomRoles)
+              ? Effect.fail(unavailableRoom)
+              : use(roomRoles.value);
+            return effect as Effect.Effect<A, E | RoomError, R>;
+          });
+        const bots = yield* Effect.serviceOption(BotService.BotService);
+        const unavailableBot = new BotError({
+          code: "unavailable",
+          message: "Bots are unavailable on this environment.",
+        });
+        const useBots = <A, E, R>(
+          use: (service: BotService.BotService["Service"]) => Effect.Effect<A, E, R>,
+        ): Effect.Effect<A, E | BotError, R> =>
+          Effect.suspend(() => {
+            const effect = Option.isNone(bots) ? Effect.fail(unavailableBot) : use(bots.value);
+            return effect as Effect.Effect<A, E | BotError, R>;
+          });
+        const botConnectors = yield* Effect.serviceOption(BotConnectorService.BotConnectorService);
+        const useBotConnectors = <A, E, R>(
+          use: (
+            service: BotConnectorService.BotConnectorService["Service"],
+          ) => Effect.Effect<A, E, R>,
+        ): Effect.Effect<A, E | BotError, R> =>
+          Effect.suspend(() => {
+            const effect = Option.isNone(botConnectors)
+              ? Effect.fail(unavailableBot)
+              : use(botConnectors.value);
+            return effect as Effect.Effect<A, E | BotError, R>;
+          });
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
@@ -3615,6 +3673,108 @@ const layerWsRpc = (
         });
 
         const handlers = RemainingWsRpcGroup.of({
+          [ROOM_WS_METHODS.storage]: () => useRooms((service) => service.storage.report()),
+          [ROOM_WS_METHODS.manageStorage]: (input) =>
+            useRooms((service) => service.storage.manage(input)),
+          [ROOM_WS_METHODS.list]: (input) =>
+            useRooms((service) =>
+              service.list(input.projectId).pipe(Effect.map((entries) => ({ rooms: entries }))),
+            ),
+          [ROOM_WS_METHODS.get]: (input) =>
+            useRooms((service) => service.get(input.roomId, input.beforeSequence)),
+          [ROOM_WS_METHODS.subscribe]: (input) =>
+            Stream.unwrap(useRooms((service) => Effect.succeed(service.subscribe(input.roomId)))),
+          [ROOM_WS_METHODS.create]: (input) => writeRoom((service) => service.create(input)),
+          [ROOM_WS_METHODS.schedule]: (input) => writeRoom((service) => service.schedule(input)),
+          [ROOM_WS_METHODS.post]: (input) => writeRoom((service) => service.post(input)),
+          [ROOM_WS_METHODS.update]: (input) => writeRoom((service) => service.update(input)),
+          [ROOM_WS_METHODS.lifecycle]: (input) =>
+            writeRoom((service) =>
+              service.lifecycle({
+                roomId: input.roomId,
+                action: input.action,
+                ...(input.reason === undefined ? {} : { reason: input.reason }),
+              }),
+            ),
+          [ROOM_WS_METHODS.delete]: (input) =>
+            useRooms((service) =>
+              service.remove(input.roomId).pipe(Effect.as({ id: input.roomId })),
+            ),
+          [ROOM_WS_METHODS.memberAdd]: (input) =>
+            writeRoom((service) =>
+              service.addMember({
+                roomId: input.roomId,
+                roleId: input.roleId,
+                ...(input.environmentId === undefined
+                  ? {}
+                  : { environmentId: input.environmentId }),
+                ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
+                ...(input.name === undefined ? {} : { name: input.name }),
+                ...(input.handle === undefined ? {} : { handle: input.handle }),
+              }),
+            ),
+          [ROOM_WS_METHODS.memberAction]: (input) =>
+            writeRoom((service) => service.memberAction(input)),
+          [ROOM_WS_METHODS.memoryUpdate]: (input) =>
+            writeRoom((service) =>
+              service.updateMemory({
+                roomId: input.roomId,
+                content: input.content,
+                expectedVersion: input.expectedVersion,
+              }),
+            ),
+          [ROOM_WS_METHODS.roleList]: () =>
+            useRoomRoles((service) =>
+              service.list().pipe(Effect.map((entries) => ({ roles: entries }))),
+            ),
+          [ROOM_WS_METHODS.roleSave]: (input) => useRoomRoles((service) => service.save(input)),
+          [ROOM_WS_METHODS.roleDelete]: (input) =>
+            useRoomRoles((service) => service.remove(input.roleId).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.list]: (input) => useBots((service) => service.list(input)),
+          [BOT_WS_METHODS.get]: (input) => useBots((service) => service.get(input.botId)),
+          [BOT_WS_METHODS.subscribe]: (input) =>
+            Stream.unwrap(useBots((service) => Effect.succeed(service.subscribe(input.botId)))),
+          [BOT_WS_METHODS.templates]: () => useBots((service) => service.templates()),
+          [BOT_WS_METHODS.create]: (input) => useBots((service) => service.create(input)),
+          [BOT_WS_METHODS.update]: (input) => useBots((service) => service.update(input)),
+          [BOT_WS_METHODS.delete]: (input) =>
+            useBots((service) => service.remove(input.botId).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.chatSend]: (input) => useBots((service) => service.chatSend(input)),
+          [BOT_WS_METHODS.itemsList]: (input) => useBots((service) => service.itemList(input)),
+          [BOT_WS_METHODS.itemSave]: (input) =>
+            useBots((service) => service.itemSave(input, "owner")),
+          [BOT_WS_METHODS.itemAnswer]: (input) => useBots((service) => service.itemAnswer(input)),
+          [BOT_WS_METHODS.triggersList]: (input) =>
+            useBots((service) => service.triggerList(input)),
+          [BOT_WS_METHODS.triggerSetEnabled]: (input) =>
+            useBots((service) => service.triggerSetEnabled(input).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.eventTriggerSave]: (input) =>
+            useBots((service) => service.eventTriggerSave(input)),
+          [BOT_WS_METHODS.eventTriggerDelete]: (input) =>
+            useBots((service) => service.eventTriggerDelete(input).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.connectorsList]: (input) =>
+            useBotConnectors((service) => service.list(input)),
+          [BOT_WS_METHODS.connectorCreate]: (input) =>
+            useBotConnectors((service) => service.create(input)),
+          [BOT_WS_METHODS.connectorDelete]: (input) =>
+            useBotConnectors((service) => service.remove(input).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.connectorAuthorize]: (input) =>
+            useBotConnectors((service) => service.authorize(input)),
+          [BOT_WS_METHODS.connectorSetTargets]: (input) =>
+            useBotConnectors((service) => service.setTargets(input)),
+          [BOT_WS_METHODS.memoryGet]: (input) =>
+            useBots((service) => service.memoryGet(input.botId)),
+          [BOT_WS_METHODS.memoryUpdate]: (input) =>
+            useBots((service) => service.memoryUpdate(input)),
+          [BOT_WS_METHODS.memoryHistory]: (input) =>
+            useBots((service) => service.memoryHistory(input.botId)),
+          [BOT_WS_METHODS.memoryUndo]: (input) => useBots((service) => service.memoryUndo(input)),
+          [BOT_WS_METHODS.suggestionsList]: (input) =>
+            useBots((service) => service.suggestionsList(input.botId)),
+          [BOT_WS_METHODS.suggestionAction]: (input) =>
+            useBots((service) => service.suggestionAction(input).pipe(Effect.as({}))),
+          [BOT_WS_METHODS.maintenanceRun]: (input) =>
+            useBots((service) => service.maintenanceRun(input)),
           [WS_METHODS.issuesList]: (input) => issues.list(input),
           [WS_METHODS.issuesSummaries]: (input) => issues.summaries(input),
           [WS_METHODS.issuesDetail]: (input) => issues.detail(input),

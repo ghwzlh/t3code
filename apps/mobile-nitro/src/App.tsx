@@ -10,6 +10,7 @@ import {
 } from "nitro-ui-navigation";
 
 import pullRequestIcon from "./assets/pull-request.png";
+import peopleIcon from "./ui/icons/pierre-android/people.svg";
 import barChartFillIcon from "./ui/icons/pierre/bar-chart-fill.svg";
 import barChartIcon from "./ui/icons/pierre/bar-chart.svg";
 import commentFillIcon from "./ui/icons/pierre/comment-fill.svg";
@@ -26,6 +27,7 @@ import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
+import { RoomsListScreen } from "./features/rooms/RoomsListScreen.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
@@ -42,7 +44,9 @@ import {
   NAVIGATION_TAB_LABELS,
   type NavigationTab,
   visibleNavigationTabs,
+  withNavigationTabCapabilities,
 } from "./navigation/navigationTabs.ts";
+import { roomsNavigationAvailable } from "./navigation/roomsNavigation.ts";
 import { routePresentation } from "./navigation/routePresentations.ts";
 import {
   attachRootNavigation,
@@ -58,7 +62,7 @@ import type { RootRoutes, TabRoutes, TabStackRoutes, UsageRoutes } from "./route
 import { beginNewChat } from "./state/newChat.ts";
 import { preferencesAtom, preferencesLoadedAtom } from "./state/preferences.ts";
 import { appAtomRegistry } from "./state/registry.ts";
-import { workspaceConnections } from "./state/threadList.ts";
+import { environmentServerConfigsAtom, workspaceConnections } from "./state/threadList.ts";
 import { startThreadOutbox } from "./state/threadOutbox.ts";
 import { useAppearanceTypography } from "./ui/fonts.ts";
 import { buildAndroidChromeConfigJson, useTheme } from "./ui/theme.ts";
@@ -133,6 +137,25 @@ function IssuesTab() {
   );
 }
 
+function RoomsTab() {
+  const m = useMessages();
+  return (
+    <TabStack.Navigator
+      tabName="RoomsTab"
+      initialRouteName="RoomList"
+      screenOptions={routePresentation}
+      placeholder={<SplitEmptyDetail kind="rooms" />}
+    >
+      <TabStack.Screen
+        name="RoomList"
+        component={RoomsListScreen}
+        options={{ title: m(NAVIGATION_TAB_LABELS.rooms) }}
+      />
+      {detailScreens(m)}
+    </TabStack.Navigator>
+  );
+}
+
 function UsageTab() {
   const m = useMessages();
   return (
@@ -153,6 +176,7 @@ function UsageTab() {
 
 const ROUTE_FOR_TAB: Readonly<Record<NavigationTab, keyof TabRoutes>> = {
   threads: "Chats",
+  rooms: "RoomsTab",
   pullRequests: "PullRequests",
   issues: "IssuesTab",
   usage: "UsageTab",
@@ -228,10 +252,14 @@ function NativeChromeSync() {
 
 function TabsScreen() {
   const m = useMessages();
-  const visibleTabsKey = useAtomValue(visibleTabsKeyAtom);
-  const visibleTabs = (
-    visibleTabsKey ? visibleTabsKey.split(",") : []
-  ) as ReadonlyArray<NavigationTab>;
+  const savedTabsKey = useAtomValue(visibleTabsKeyAtom);
+  const roomsAvailable = roomsNavigationAvailable(useAtomValue(environmentServerConfigsAtom));
+  // Capability changes rebuild the tab set too, so the key carries it beside the saved order.
+  const visibleTabsKey = `${savedTabsKey}|${roomsAvailable ? "rooms" : "no-rooms"}`;
+  const visibleTabs = withNavigationTabCapabilities(
+    (savedTabsKey ? savedTabsKey.split(",") : []) as ReadonlyArray<NavigationTab>,
+    roomsAvailable,
+  );
   // Saved tabs arrive after the first render and remount the navigator. Only a change after that,
   // which the user makes in Settings, keeps them on Settings.
   const preferencesLoaded = useAtomValue(preferencesLoadedAtom);
@@ -247,22 +275,21 @@ function TabsScreen() {
   const composeTitle = m(msg("New chat"));
   const cancelTitle = m(msg("Cancel"));
   const okTitle = m(msg("OK"));
+  const tabsCsv = visibleTabs.join(",");
 
   // The compose button floats beside the native tab bar (T3UIKit), like apps/mobile's. Installing
   // it decides whether the system tab bar shows, which has to be settled before UIKit first lays
   // the tabs out: decided later, the iPhone Duo's rail comes up without its tabs. A layout effect
   // is queued before that first pass; a passive effect lands on either side of it.
   useLayoutEffect(() => {
-    const activeTabs = (
-      visibleTabsKey ? visibleTabsKey.split(",") : []
-    ) as ReadonlyArray<NavigationTab>;
+    const activeTabs = (tabsCsv ? tabsCsv.split(",") : []) as ReadonlyArray<NavigationTab>;
     // Selected-state symbols per tab, in active tab order: Chats fills its bubble like apps/mobile.
     const selectedSymbols = activeTabs.map((tab) => (tab === "threads" ? "text.bubble.fill" : ""));
     installComposeTab(composeTitle, "square.and.pencil", selectedSymbols, () => {
       beginNewChat();
       openNewChatWithDraft();
     });
-  }, [composeTitle, visibleTabsKey]);
+  }, [composeTitle, tabsCsv]);
 
   useEffect(() => setAlertButtonTitles(cancelTitle, okTitle), [cancelTitle, okTitle]);
 
@@ -325,6 +352,21 @@ function TabsScreen() {
                     tabBarSelectedIcon: Platform.select({
                       ios: undefined,
                       android: squircleDotFillIcon,
+                    }),
+                  }}
+                />
+              );
+            case "rooms":
+              return (
+                <Tabs.Screen
+                  key="RoomsTab"
+                  name="RoomsTab"
+                  component={RoomsTab}
+                  options={{
+                    title: m(NAVIGATION_TAB_LABELS.rooms),
+                    tabBarIcon: Platform.select({
+                      ios: { sfSymbol: "person.2" },
+                      android: peopleIcon,
                     }),
                   }}
                 />

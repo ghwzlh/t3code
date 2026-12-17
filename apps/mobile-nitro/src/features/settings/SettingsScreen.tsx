@@ -112,6 +112,13 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
       return "scheduled-tasks";
     case "HomeWidgets":
       return "home-widgets";
+    case "Rooms":
+      return "agent-rooms";
+    case "Bots":
+      return "bots";
+    case "SettingsRoles":
+    case "SettingsRoleEditor":
+      return "agent-roles";
     case "Projects":
     case "Project":
       return "projects";
@@ -134,6 +141,8 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
       return "overflow-issues";
     case "OverflowUsage":
       return "overflow-usage";
+    case "OverflowRooms":
+      return "overflow-rooms";
     default:
       return null;
   }
@@ -142,10 +151,11 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
 const OVERFLOW_ROUTE: Readonly<
   Record<
     NavigationTab,
-    "OverflowChats" | "OverflowPullRequests" | "OverflowIssues" | "OverflowUsage"
+    "OverflowChats" | "OverflowPullRequests" | "OverflowIssues" | "OverflowUsage" | "OverflowRooms"
   >
 > = {
   threads: "OverflowChats",
+  rooms: "OverflowRooms",
   pullRequests: "OverflowPullRequests",
   issues: "OverflowIssues",
   usage: "OverflowUsage",
@@ -418,6 +428,29 @@ function settingsSections(input: {
           terms: [msg({ context: "settings search keyword" })`widget`],
           open: openPage("HomeWidgets"),
         },
+        {
+          id: "bots",
+          icon: "cpu",
+          title: m(msg("Bots")),
+          terms: [
+            msg({ context: "settings search keyword" })`bot`,
+            msg({ context: "settings search keyword" })`assistant`,
+            msg({ context: "settings search keyword" })`connectors`,
+            msg({ context: "settings search keyword" })`triggers`,
+          ],
+          open: openPage("Bots"),
+        },
+        {
+          id: "agent-roles",
+          icon: "person.2",
+          title: m(msg("Agent roles")),
+          terms: [
+            msg({ context: "settings search keyword" })`group chat`,
+            msg({ context: "settings search keyword" })`agents`,
+            msg({ context: "settings search keyword" })`roles`,
+          ],
+          open: openPage("SettingsRoles"),
+        },
       ],
     },
     {
@@ -476,6 +509,9 @@ function settingsSections(input: {
           disabled: noServer,
           terms: [
             msg({ context: "settings search keyword" })`updates`,
+            msg("Room storage"),
+            msg("Automatic cleanup"),
+            msg("Archive room"),
             msg({ context: "settings search keyword" })`provider updates`,
             msg({ context: "settings search keyword" })`restart`,
             msg({ context: "settings search keyword" })`manage environments`,

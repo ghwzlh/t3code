@@ -1,7 +1,6 @@
 import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
-import { useEnabledNavigationTabs } from "./navigation-tabs";
-import { NAVIGATION_TAB_ORDER } from "./navigation-tab-order";
+import { useEnabledNavigationTabs, useNavigationTabOrder } from "./navigation-tabs";
 import { workspaceUsesColumns } from "./workspace-tabs-state";
 import { useNavigationState } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,6 +31,7 @@ export function AndroidWorkspaceSidebar() {
   const controls = useWorkspaceTabControls()!;
   const selectedTab = useWorkspaceTabsSelector((state) => state.selectedTab)!;
   const enabled = useEnabledNavigationTabs();
+  const tabs = useNavigationTabOrder();
   const insets = useSafeAreaInsets();
   const { fabSize } = useAndroidControlSizing();
   const { revealPrimarySidebar, startNewTask } = useAdaptiveWorkspaceLayout();
@@ -49,12 +49,12 @@ export function AndroidWorkspaceSidebar() {
     <AndroidHomeFabLayout sidebar disabled={coveredByPage} onStartNewTask={startNewTask}>
       <WorkspaceAppBarScope>
         <WorkspaceTabPanes
-          tabs={NAVIGATION_TAB_ORDER}
+          tabs={tabs}
           selected={selectedTab}
           renderTab={(tab) =>
             tab === "threads" ? (
               <WorkspaceThreadSidebar />
-            ) : tab === "usage" || tab === "workflows" ? (
+            ) : tab === "usage" || tab === "workflows" || tab === "rooms" ? (
               <View className="flex-1 bg-screen" />
             ) : tab === "issues" ? (
               <WorkspaceTabsContext value={context}>

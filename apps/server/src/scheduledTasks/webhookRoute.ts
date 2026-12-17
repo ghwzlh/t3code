@@ -14,6 +14,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Metrics from "../observability/Metrics.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as Workflows from "../workflows/Workflows.ts";
+import * as BotConnectorService from "../bots/BotConnectorService.ts";
 import * as RelayDeliveryProof from "./RelayDeliveryProof.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
@@ -103,6 +104,47 @@ export const layer = HttpApiBuilder.group(
       const relayParent = Option.isSome(relay)
         ? HttpTraceContext.fromHeaders(request.headers)
         : Option.none<Tracer.ExternalSpan>();
+      if (params.hookId.startsWith(BotConnectorService.BOT_CONNECTOR_HOOK_PREFIX)) {
+        const botConnectors = yield* Effect.serviceOption(BotConnectorService.BotConnectorService);
+        if (Option.isNone(botConnectors)) {
+          return json(404, { error: "hook_not_found" }, "not_found");
+        }
+        const outcome = yield* botConnectors.value
+          .handleHook({
+            hookId: params.hookId,
+            token: params.token,
+            headers,
+            query: queryIndex === -1 ? "" : request.url.slice(queryIndex + 1),
+            bodyText: new TextDecoder().decode(body.value),
+          })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("Bot connector hook failed", { hookId: params.hookId, cause }).pipe(
+                Effect.as({ _tag: "error" as const }),
+              ),
+            ),
+          );
+        switch (outcome._tag) {
+          case "accepted":
+            return json(202, { matched: String(outcome.matched) }, "accepted");
+          case "not_found":
+            return json(404, { error: "hook_not_found" }, "not_found");
+          case "invalid":
+            return json(400, { error: "invalid_request" }, "invalid");
+          case "redirect":
+            return HttpServerResponse.redirect(outcome.location, {
+              status: 302,
+              headers: { [WEBHOOK_OUTCOME_HEADER]: "accepted" },
+            });
+          case "json":
+            return HttpServerResponse.jsonUnsafe(outcome.body, {
+              status: outcome.status,
+              headers: { [WEBHOOK_OUTCOME_HEADER]: "accepted" },
+            });
+          case "error":
+            return json(500, { error: "internal_error" }, "error");
+        }
+      }
       if (params.hookId.startsWith(Workflows.HOOK_PREFIX)) {
         if (ManagedPolicy.deniedBy(managedPolicy, "webhookTasks") !== undefined) {
           return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");

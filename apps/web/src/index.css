@@ -2052,6 +2052,16 @@ code {
   margin-bottom: 0;
 }
 
+.chat-markdown .room-mention,
+.room-mention {
+  margin: 0 1px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-weight: 500;
+}
+
 .chat-markdown p,
 .chat-markdown ul,
 .chat-markdown ol,

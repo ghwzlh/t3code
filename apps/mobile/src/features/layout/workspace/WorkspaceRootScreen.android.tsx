@@ -2,8 +2,7 @@ import { useGT } from "gt-react-native";
 import { AndroidHomeFabLayout } from "../../home/AndroidHomeFab";
 import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
-import { useEnabledNavigationTabs } from "./navigation-tabs";
-import { NAVIGATION_TAB_ORDER } from "./navigation-tab-order";
+import { useEnabledNavigationTabs, useNavigationTabOrder } from "./navigation-tabs";
 import { WorkspaceExtraTab } from "./WorkspaceExtraTab";
 import { useMemo, type ReactNode } from "react";
 import { View } from "react-native";
@@ -17,6 +16,7 @@ import { HomeRouteScreen } from "../../home/HomeRouteScreen";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
 import { ListSearchToolbar } from "./ListSearchToolbar.android";
 import { IssuesScreen } from "../../issues/IssuesScreen";
+import { RoomsScreen } from "../../rooms/RoomsScreen";
 import { useAdaptiveWorkspaceLayout } from "../AdaptiveWorkspaceLayout";
 import { WorkspaceSettledContentWidthContext } from "../workspace-content-width";
 import { AndroidWorkspaceNavigation, FloatingWorkspaceTabs } from "./AndroidWorkspaceNavigation";
@@ -34,8 +34,6 @@ import { workspaceUsesColumns, type WorkspaceTab } from "./workspace-tabs-state"
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useHardwareBack } from "../../../lib/backHandler";
 
-const TABS: readonly WorkspaceTab[] = NAVIGATION_TAB_ORDER;
-
 export function WorkspaceRootScreen() {
   return usePaneRole() === "sidebar" ? <AndroidWorkspaceSidebar /> : <WorkspaceRoot />;
 }
@@ -43,6 +41,7 @@ export function WorkspaceRootScreen() {
 function WorkspaceRoot() {
   const gt = useGT();
   const floatingTabsEnabled = useAndroidFloatingTabs();
+  const tabs = useNavigationTabOrder();
   const { layout, startNewTask, workspacePageWidth } = useAdaptiveWorkspaceLayout();
   const controls = useWorkspaceTabControls()!;
   const tab = useWorkspaceTabsSelector((state) => state.selectedTab)!;
@@ -79,6 +78,10 @@ function WorkspaceRoot() {
   const renderPane = (tab: WorkspaceTab) =>
     tab === "threads" ? (
       <HomeRouteScreen />
+    ) : tab === "rooms" ? (
+      <WorkspacePageFrame width={workspacePageWidth ?? null}>
+        <RoomsScreen />
+      </WorkspacePageFrame>
     ) : tab === "usage" || tab === "workflows" ? (
       <WorkspacePageFrame width={workspacePageWidth ?? null}>
         <WorkspaceExtraTab tab={tab} />
@@ -130,7 +133,7 @@ function WorkspaceRoot() {
           <WorkspaceAppBarScope enabled={!layout.usesSplitView}>
             <SafeAreaInsetsContext value={paneInsets}>
               <WorkspaceTabPanes
-                tabs={TABS}
+                tabs={tabs}
                 selected={tab}
                 renderTab={(tab) => (
                   <WorkspaceTabsContext value={paneContext}>

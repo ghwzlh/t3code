@@ -1,3 +1,4 @@
+import { toolCountLabel } from "./work-log/toolCount.ts";
 import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 import type { T3McpToolSummaryAction } from "@t3tools/shared/t3McpToolPresentation";
@@ -164,6 +165,10 @@ export function summarizeT3ToolCalls(
   });
   let label: string;
   switch (action) {
+    case "room-tool":
+    case "bot-tool":
+      label = toolCountLabel(calls.length, resolve);
+      break;
     case "delegate": {
       const count = countEntities(entityIds("taskId"));
       label = done

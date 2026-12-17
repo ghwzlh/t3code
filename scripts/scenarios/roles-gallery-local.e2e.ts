@@ -1,0 +1,64 @@
+import { test, WEB } from "./roles-local.fixture.ts";
+test("Role gallery", WEB, async ({ t3, app, screen, browser }) => {
+  const project = await t3.project("Studio");
+  await t3.thread({ project, title: "Workspace", messages: ["Hello"] });
+  await t3.open("/settings/roles");
+  const button = (name: string) => screen.getByRole("button", name, { exact: true });
+  await button("Add starter roles").waitFor({ timeout: 30000 });
+  await app.screenshot("library");
+  await button("Add starter roles").tap();
+  await button("Edit Tester").waitFor();
+  await button("Edit Frontend designer").waitFor();
+  await app.screenshot("gallery");
+  await button("Edit Reviewer").tap();
+  await button("Change avatar").waitFor();
+  await app.screenshot("editor");
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.screenshot("narrow");
+  await browser.setViewport({ width: 1280, height: 800 });
+  await button("Avatar 4").tap();
+  await button("sage").tap();
+  await screen.getByRole("textbox", "Instructions").fill("My review rules");
+  await button("Use template").tap();
+  await button("Undo").tap();
+  await button("Use template").tap();
+  await button("Expand").tap();
+  await button("Preview").tap();
+  await screen.getByText("Code reviewer", { exact: true }).waitFor();
+  await app.screenshot("preview");
+  await button("Save role").tap();
+  await button("Edit Reviewer").tap();
+  await screen.getByRole("button", { name: "Avatar 4", pressed: true }).waitFor();
+  await button("Cancel").tap();
+  await browser.locator("article").first().getByText("Start chat").tap();
+  await button("Create room").waitFor();
+  await app.screenshot("new-room");
+  await button("Create room").tap();
+  await browser.locator("[data-room-member-pill]").waitFor();
+  await app.screenshot("connected");
+  await screen.getByRole("textbox", "Room message").fill("Hello");
+  await button("Send").tap();
+  await browser.locator("[data-room-agent-message]").waitFor({ timeout: 30000 });
+  await app.screenshot("first-turn");
+  await t3.open("/settings/roles");
+  await button("Edit Reviewer").waitFor();
+  await browser.evaluate(() => {
+    const key = "t3code:client-settings:v1";
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), language: "zh" }),
+    );
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+    return null;
+  });
+  await button("新建角色").waitFor();
+  await browser.setViewport({ width: 1440, height: 1050 });
+  await app.screenshot("gallery-zh");
+  await screen.getByText("代码审查员", { exact: true }).tap();
+  await button("头像 4").tap();
+  await button("sage").tap();
+  await button("保存角色").waitFor();
+  await app.screenshot("editor-zh");
+  await browser.emulateMedia({ colorScheme: "dark" });
+  await app.screenshot("editor-dark");
+});

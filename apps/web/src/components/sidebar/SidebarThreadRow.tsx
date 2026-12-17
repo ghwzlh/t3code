@@ -276,6 +276,8 @@ const DIMMED_PROJECT_ICON_CLASS_NAME =
 export function SidebarProviderStack(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
+  /** Tree rows name their agent, so their logo keeps full contrast. */
+  subdued?: boolean;
 }) {
   const stack = resolveThreadProviderStack(props.thread);
   const currentInstanceId = stack[stack.length - 1]!;
@@ -294,7 +296,7 @@ export function SidebarProviderStack(props: {
       acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
       showBadge={showInstanceBadge}
       size="compact"
-      iconClassName="opacity-60"
+      {...(props.subdued === false ? {} : { iconClassName: "opacity-60" })}
     />
   );
   if (stack.length === 1) {
@@ -689,7 +691,71 @@ export function NestedThreadRow(props: Omit<SidebarThreadRowProps, "sortable">) 
   return <SidebarThreadRow key={props.variant} {...props} thread={thread} />;
 }
 
-function DelegationTreeToggle(props: { expanded: boolean; onToggle: () => void }) {
+const DELEGATION_TREE_INDENT_PX = 24;
+// The leading slot's center, measured from the row's start; the tree's lines hang from it.
+const DELEGATION_TREE_SLOT_CENTER_PX = 18;
+
+function DelegationTreeGuides(props: {
+  depth: number;
+  guides: ReadonlyArray<boolean>;
+  last: boolean;
+  continuesBelow: boolean;
+  /** Two-line rows put their leading slot on the title line, not the row's center. */
+  multiline: boolean;
+}) {
+  const lineClass = "absolute w-px bg-sidebar-border/70";
+  const slotStart = (level: number) =>
+    `${DELEGATION_TREE_SLOT_CENTER_PX + DELEGATION_TREE_INDENT_PX * level}px`;
+  const elbow = DELEGATION_TREE_SLOT_CENTER_PX + DELEGATION_TREE_INDENT_PX * (props.depth - 1);
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 end-0 z-10">
+      {props.guides.map((continues, level) =>
+        continues ? (
+          <span
+            key={slotStart(level)}
+            className="absolute inset-y-0 w-px bg-sidebar-border/70"
+            style={{ insetInlineStart: slotStart(level) }}
+          />
+        ) : null,
+      )}
+      {props.depth > 0 ? (
+        <>
+          <span
+            className={lineClass}
+            style={{
+              insetInlineStart: `${elbow}px`,
+              top: 0,
+              height: "calc(50% - 8px)",
+            }}
+          />
+          {/* A rounded elbow turns the parent's line into the child's leading slot. */}
+          <span
+            className="absolute h-2 w-2.5 rounded-es border-sidebar-border/70 border-s border-b"
+            style={{ insetInlineStart: `${elbow}px`, top: "calc(50% - 8px)" }}
+          />
+          {props.last ? null : (
+            <span
+              className={lineClass}
+              style={{ insetInlineStart: `${elbow}px`, top: "50%", bottom: 0 }}
+            />
+          )}
+        </>
+      ) : null}
+      {props.continuesBelow ? (
+        <span
+          className={lineClass}
+          style={{
+            insetInlineStart: slotStart(props.depth),
+            top: props.multiline ? "30px" : "calc(50% + 12px)",
+            bottom: 0,
+          }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+function DelegationTreeToggle(props: { expanded: boolean; icon: ReactNode; onToggle: () => void }) {
   const gt = useGT();
   const label = props.expanded ? gt`Hide delegated threads` : gt`Show delegated threads`;
   return (
@@ -706,11 +772,12 @@ function DelegationTreeToggle(props: { expanded: boolean; onToggle: () => void }
       }}
       onDoubleClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
-      className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-icon-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="group/tree-toggle flex w-6 shrink-0 cursor-pointer items-center rounded-sm text-icon-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
+      <span className="flex size-4 shrink-0 items-center justify-center">{props.icon}</span>
       <ChevronRightIcon
         aria-hidden
-        className={cn("size-3.5 transition-transform", props.expanded && "rotate-90")}
+        className={cn("size-2 shrink-0 transition-transform", props.expanded && "rotate-90")}
       />
     </button>
   );
@@ -943,6 +1010,10 @@ type SidebarThreadRowProps = {
   treeExpanded?: boolean | undefined;
   /** How deep the row sits under its delegation parent; the first level is 1. */
   treeDepth?: number | undefined;
+  /** Ancestor tree levels with a following sibling, whose guide line crosses this row. */
+  treeGuides?: ReadonlyArray<boolean> | undefined;
+  /** Whether this row is the last child of its delegation parent, so its elbow ends the line. */
+  treeLast?: boolean | undefined;
   onToggleTree?: ((threadKey: string) => void) | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
@@ -1665,6 +1736,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       providerEntryByInstanceId={props.providerEntryByInstanceId}
     />
   );
+  // A delegated row's leading icon names the agent that ran it, so it gives up the group's
+  // project icon and keeps full contrast.
+  const treeProviderIcon = (
+    <SidebarProviderStack
+      thread={thread}
+      providerEntryByInstanceId={props.providerEntryByInstanceId}
+      subdued={false}
+    />
+  );
   const activityTime = <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />;
   const runningSubagents = thread.runningSubagentCount ?? 0;
   const subagentsLabel = gt`${plural(
@@ -1914,7 +1994,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           : "[contain-intrinsic-size:auto_--spacing(13.5)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
-          : "[contain-intrinsic-size:auto_--spacing(9)]",
+          : props.treeDepth
+            ? "[contain-intrinsic-size:auto_--spacing(6)]"
+            : "[contain-intrinsic-size:auto_--spacing(9)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -1932,7 +2014,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...sortableRootRest}
         style={{
           ...sortableStyle,
-          ...(props.treeDepth ? { paddingInlineStart: `${props.treeDepth * 14}px` } : undefined),
+          ...(props.treeDepth
+            ? { paddingInlineStart: `${props.treeDepth * DELEGATION_TREE_INDENT_PX}px` }
+            : undefined),
         }}
         {...(fileDropHandlers ?? {})}
         className={cn(
@@ -1942,7 +2026,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          (outline || props.treeDepth) && "relative",
           // A thread dragged on its own can land in another group, so it drops its tint.
           outline &&
             props.groupTint &&
@@ -1954,6 +2038,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ),
         )}
       >
+        {props.treeDepth || props.treeChildCount !== undefined ? (
+          <DelegationTreeGuides
+            depth={props.treeDepth ?? 0}
+            guides={props.treeGuides ?? []}
+            last={props.treeLast !== false}
+            // The top-level row keeps its own look; the tree begins under it.
+            continuesBelow={
+              (props.treeDepth ?? 0) > 0 &&
+              props.treeChildCount !== undefined &&
+              props.treeExpanded === true
+            }
+            multiline={multiline}
+          />
+        ) : null}
         {outline && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
@@ -1998,7 +2096,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 outline && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
-                  : "flex h-9 items-center gap-2.5 px-2.5",
+                  : cn("flex items-center gap-2.5 px-2.5", props.treeDepth ? "h-6" : "h-9"),
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",
               )}
@@ -2015,31 +2113,48 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {props.treeChildCount ? (
-              <DelegationTreeToggle
-                expanded={props.treeExpanded === true}
-                onToggle={() => props.onToggleTree?.(threadKey)}
-              />
+              inFolder && variant !== "outline" ? (
+                // Folder rows align their content under the folder name; the toggle takes the
+                // gutter to its left so the first child indents from it, not from the content.
+                <span
+                  className={cn(
+                    "absolute start-2.5 flex items-center",
+                    multiline ? "top-2.5" : "top-1/2 -translate-y-1/2",
+                  )}
+                >
+                  <DelegationTreeToggle
+                    expanded={props.treeExpanded === true}
+                    icon={treeProviderIcon}
+                    onToggle={() => props.onToggleTree?.(threadKey)}
+                  />
+                </span>
+              ) : (
+                <DelegationTreeToggle
+                  expanded={props.treeExpanded === true}
+                  icon={treeProviderIcon}
+                  onToggle={() => props.onToggleTree?.(threadKey)}
+                />
+              )
             ) : props.treeDepth ? (
-              <span aria-hidden className="size-4 shrink-0" />
+              <span className="flex w-6 shrink-0 items-center">
+                <span className="flex size-4 items-center justify-center">{treeProviderIcon}</span>
+              </span>
             ) : null}
-            {inFolder ? null : (
+            {inFolder || props.treeDepth || props.treeChildCount ? null : (
+              // Every row names its agent; the project keeps the folder and card chrome.
+              <span className="flex shrink-0 items-center">{treeProviderIcon}</span>
+            )}
+            {inFolder && variant !== "outline" && !props.treeChildCount && !props.treeDepth ? (
               <span
                 className={cn(
-                  "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
-                    DIMMED_PROJECT_ICON_CLASS_NAME,
+                  "absolute start-2.5 flex items-center",
+                  multiline ? "top-2.5" : "top-1/2 -translate-y-1/2",
                 )}
               >
-                {props.project ? (
-                  <ProjectFavicon
-                    project={props.project}
-                    fallbackProjects={projectIconFallbacks}
-                    className="size-4"
-                  />
-                ) : null}
+                {treeProviderIcon}
               </span>
-            )}
-            {outline ? projectFavicon : null}
+            ) : null}
+            {outline && !props.treeChildCount && !props.treeDepth ? treeProviderIcon : null}
             {draftIndicator}
             {title}
             {outline ? (
@@ -2224,7 +2339,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       style={{
         ...sortableRootProps.style,
         containIntrinsicSize: `auto ${cardHeight}`,
-        ...(props.treeDepth ? { paddingInlineStart: `${props.treeDepth * 14}px` } : undefined),
+        ...(props.treeDepth
+          ? { paddingInlineStart: `${props.treeDepth * DELEGATION_TREE_INDENT_PX}px` }
+          : undefined),
       }}
     >
       <ThreadHoverCardTrigger
@@ -2279,11 +2396,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {props.treeChildCount ? (
                 <DelegationTreeToggle
                   expanded={props.treeExpanded === true}
+                  icon={treeProviderIcon}
                   onToggle={() => props.onToggleTree?.(threadKey)}
                 />
-              ) : props.treeDepth ? (
-                <span aria-hidden className="size-4 shrink-0" />
-              ) : null}
+              ) : (
+                // The agent's identity leads every row; the project keeps its slot and name.
+                <span className="flex w-6 shrink-0 items-center">
+                  <span className="flex size-4 items-center justify-center">
+                    {treeProviderIcon}
+                  </span>
+                </span>
+              )}
               {draftIndicator}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the

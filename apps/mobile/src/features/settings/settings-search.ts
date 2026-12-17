@@ -214,6 +214,9 @@ const SETTINGS_SEARCH_TERMS = {
   ],
   SettingsEnvironmentMaintenance: [
     msg({ context: "settings search keyword" })`updates`,
+    msg("Room storage"),
+    msg("Automatic cleanup"),
+    msg("Archive room"),
     msg({ context: "settings search keyword" })`provider updates`,
     msg({ context: "settings search keyword" })`restart`,
     msg({ context: "settings search keyword" })`manage environments`,

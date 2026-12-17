@@ -29,10 +29,12 @@ export type SettingsPath =
   | "/settings/snap-shot"
   | "/settings/providers"
   | "/settings/tools"
+  | "/settings/roles"
   | "/settings/threads"
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
+  | "/settings/bot-connectors"
   | "/settings/source-control"
   | "/settings/worktrees"
   | "/settings/connections"
@@ -116,7 +118,9 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
+  "/settings/roles": msg("Agent roles"),
   "/settings/source-control": msg("Source control & issues"),
+  "/settings/bot-connectors": msg("Bot connectors"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
@@ -131,6 +135,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
 /** Sidebar labels; an entry of its own lets a translator shorten one below its page title. */
 export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
   ...SETTINGS_SECTION_LABELS,
+  "/settings/roles": msg("Roles"),
   "/settings/source-control": msg({ context: "settings navigation item" })`Source control & issues`,
   "/settings/access": msg({ context: "settings navigation item" })`Sharing & access`,
 };
@@ -161,6 +166,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/providers",
       "/settings/tools",
+      "/settings/roles",
       "/settings/threads",
       "/settings/browser",
       "/settings/devices",
@@ -169,7 +175,12 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     heading: msg("Code"),
-    paths: ["/settings/projects", "/settings/source-control", "/settings/worktrees"],
+    paths: [
+      "/settings/projects",
+      "/settings/source-control",
+      "/settings/bot-connectors",
+      "/settings/worktrees",
+    ],
   },
   {
     heading: msg("Connections"),
@@ -317,6 +328,18 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [
       msg({ context: "settings section about creating worktrees" })`Creation`,
       msg("worktree location folder directory path drive external disk"),
+    ],
+  },
+  {
+    id: "room-storage",
+    title: msg("Room storage"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("Automatic cleanup"),
+      msg("Archive room"),
+      msg("Delete attachments"),
+      msg("History highlights"),
     ],
   },
   {
@@ -1767,12 +1790,14 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/browser": null,
   "/settings/devices": null,
   "/settings/source-control": "environment-defaults",
+  "/settings/bot-connectors": "environment-defaults",
   "/settings/worktrees": "project-defaults",
   "/settings/connections": "connections",
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
   "/settings/tools": null,
+  "/settings/roles": null,
   "/settings/maintenance": null,
   "/settings/labs": null,
   "/settings/about": null,

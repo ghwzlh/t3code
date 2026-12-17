@@ -30,6 +30,9 @@ import {
   type ThreadListItem,
 } from "./threadList";
 import { computeThreadMoveAvailability } from "./threadOrder";
+import { filterRoomMemberThreads } from "./roomMemberThreads";
+
+const EMPTY_THREAD_KEYS: ReadonlySet<string> = new Set();
 
 /**
  * Screens' select handlers read the content-only key set; a fresh one per list rebuild gave
@@ -190,10 +193,17 @@ export function useThreadList(input: {
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
+  /** Room member transcripts; they stay out of the chat list unless one is open. */
+  readonly roomMemberThreadKeys?: ReadonlySet<string>;
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
   const messages = useMessages();
-  const { threads, workingShelfEnabled, projectFolders = null } = input;
+  const { workingShelfEnabled, projectFolders = null } = input;
+  const threads = filterRoomMemberThreads(
+    input.threads,
+    input.roomMemberThreadKeys ?? EMPTY_THREAD_KEYS,
+    input.selectedThreadKey,
+  );
   const activeReorderDisabled = workingShelfEnabled || projectFolders !== null;
   const layoutTime = useMemo(
     () => threadListLayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),

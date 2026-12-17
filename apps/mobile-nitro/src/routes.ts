@@ -11,6 +11,8 @@ import type {
   PullRequestSummary,
   SourceControlProviderKind,
   ThreadId,
+  RoomId,
+  RoomRoleId,
   TurnItemId,
 } from "@t3tools/contracts";
 
@@ -69,6 +71,11 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly title: string;
     readonly subtitle: string;
   };
+  Room: {
+    readonly environmentId: EnvironmentId;
+    readonly roomId: RoomId;
+  };
+  RoomCreate: { readonly environmentId: EnvironmentId };
   PullRequest: {
     readonly environmentId: EnvironmentId;
     readonly projectId: ProjectId;
@@ -343,6 +350,11 @@ export type SettingsRoutes = {
   };
   ScheduledTasks: undefined;
   HomeWidgets: undefined;
+  Bots: undefined;
+  Rooms: undefined;
+  /** Settings → Agent roles: the reusable role gallery and its editor. */
+  SettingsRoles: undefined;
+  SettingsRoleEditor: { readonly environmentId: EnvironmentId; readonly roleId: RoomRoleId | null };
   ScheduledTask: { readonly environmentId: EnvironmentId; readonly taskId: string | null };
   ScheduledTaskBranch: undefined;
   ScheduledTaskThread: undefined;
@@ -363,6 +375,7 @@ export type SettingsRoutes = {
   OverflowPullRequests: undefined;
   OverflowIssues: undefined;
   OverflowUsage: undefined;
+  OverflowRooms: undefined;
 };
 
 export type UsageRoutes = {
@@ -375,17 +388,19 @@ export type UsageRoutes = {
   };
 };
 
-/** The Chats, PRs, and Issues tabs' stacks: their root screen, then the details they push. */
+/** The Chats, PRs, Issues, and Rooms tabs' stacks: their root screen, then the details they push. */
 export type TabStackRoutes = {
   Chats: undefined;
   PullRequestList: undefined;
   IssueList: undefined;
+  RoomList: undefined;
 } & DetailRoutes;
 
 export type TabRoutes = {
   Chats: undefined;
   PullRequests: undefined;
   IssuesTab: undefined;
+  RoomsTab: undefined;
   UsageTab: undefined;
   SettingsTab: undefined;
 };

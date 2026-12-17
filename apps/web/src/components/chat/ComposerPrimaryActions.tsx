@@ -160,7 +160,7 @@ function useStopPhase(input: {
   return [stopPhase, requestStop] as const;
 }
 
-function StopGenerationButton({
+export function StopGenerationButton({
   stopPhase,
   canOperateThread,
   insidePendingAction,

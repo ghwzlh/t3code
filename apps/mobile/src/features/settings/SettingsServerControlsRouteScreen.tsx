@@ -1,5 +1,6 @@
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
+import { RoomStorageSection } from "./RoomStorageSection";
 import { SettingsRow } from "./components/SettingsRow";
 import { AuthSettingsWriteScope, codexMcpToolApprovalKey } from "@t3tools/contracts";
 import { readEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
@@ -619,6 +620,17 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
 
             {props.page === "maintenance" ? (
               <>
+                {!projectSelected &&
+                  selectedTargets.map(
+                    (target) =>
+                      target.serverConfig.environment.capabilities.roomStorage && (
+                        <RoomStorageSection
+                          key={target.environmentId}
+                          environmentId={target.environmentId}
+                          name={target.label}
+                        />
+                      ),
+                  )}
                 {!projectSelected ? (
                   <DatabaseStorageNotice
                     targets={selectedTargets.filter(

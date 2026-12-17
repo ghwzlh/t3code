@@ -1,3 +1,5 @@
+import { BOT_WS_METHODS } from "./bots.ts";
+import { ROOM_WS_METHODS } from "./rooms.ts";
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
@@ -19,6 +21,36 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
+  [ROOM_WS_METHODS.manageStorage]: AuthSettingsWriteScope,
+  [ROOM_WS_METHODS.create]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.schedule]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.post]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.update]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.lifecycle]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.delete]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.memberAdd]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.memberAction]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.memoryUpdate]: AuthOrchestrationOperateScope,
+  [ROOM_WS_METHODS.roleSave]: AuthSettingsWriteScope,
+  [ROOM_WS_METHODS.roleDelete]: AuthSettingsWriteScope,
+  // Bots: everything that starts a turn, changes a bot, its items or its triggers.
+  [BOT_WS_METHODS.create]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.update]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.delete]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.chatSend]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.itemSave]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.itemAnswer]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.triggerSetEnabled]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.eventTriggerSave]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.eventTriggerDelete]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.connectorCreate]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.connectorDelete]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.connectorAuthorize]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.connectorSetTargets]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.memoryUpdate]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.memoryUndo]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.suggestionAction]: AuthOrchestrationOperateScope,
+  [BOT_WS_METHODS.maintenanceRun]: AuthOrchestrationOperateScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
@@ -126,6 +158,8 @@ export function clientRpcRequiredScopes(
   method: string,
   input: unknown,
 ): readonly AuthEnvironmentScope[] {
+  if (method === ROOM_WS_METHODS.manageStorage)
+    return [AuthSettingsWriteScope, AuthOrchestrationOperateScope];
   if (method === WS_METHODS.gitPreparePullRequestThread && input !== undefined) {
     const payload = decodePrepareThread(input);
     if (payload.mode === "worktree" && payload.threadId !== undefined)

@@ -56,6 +56,62 @@ interface TimelineRewindInput {
   readonly setThreadError: ReturnType<typeof makeThreadErrorSetter>;
 }
 
+export function useForkResponse() {
+  const m = useMessages();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const forkThreadFromRun = useAtomCommand(threadEnvironment.forkFromRun, {
+    reportFailure: false,
+  });
+
+  return async (
+    environmentId: EnvironmentId,
+    title: string,
+    report: (message: string) => void,
+    input: {
+      readonly sourceThreadId: ThreadId;
+      readonly runId: RunId;
+    },
+  ) => {
+    const sourcePathname = (router.state.resolvedLocation ?? router.state.location).pathname;
+    const targetThreadId = newThreadId();
+    const targetThreadRef = scopeThreadRef(environmentId, targetThreadId);
+    const result = await forkThreadFromRun({
+      environmentId,
+      input: {
+        sourceThreadId: input.sourceThreadId,
+        targetThreadId,
+        runId: input.runId,
+        title: m(msg`${{ title }} fork`),
+      },
+    });
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        report(thrownErrorMessage(error, m) ?? m(msg("Failed to fork this response.")));
+      }
+      return;
+    }
+    const targetThreadReady = await waitForThreadShell(targetThreadRef);
+    if (!targetThreadReady) {
+      report(
+        m(
+          msg(
+            "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
+          ),
+        ),
+      );
+      return;
+    }
+    // The source is the chat on screen; latestLocation also holds a pending navigation away from it.
+    if (router.latestLocation.pathname !== sourcePathname) return;
+    await navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(targetThreadRef),
+    });
+  };
+}
+
 /**
  * Going back in a thread's timeline: reverting to an earlier turn (restoring that message into
  * the composer) and forking a new thread from a run.
@@ -81,8 +137,7 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     composerDraftTarget,
     setThreadError,
   } = input;
-  const navigate = useNavigate();
-  const router = useRouter();
+  const forkResponse = useForkResponse();
   const createAttachmentAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
     reportFailure: false,
     refresh: true,
@@ -91,10 +146,6 @@ export function useTimelineRewind(input: TimelineRewindInput) {
   const revertThreadCheckpoint = useOrchestrationCommand(threadEnvironment.revertCheckpoint, {
     reportFailure: false,
   });
-  const forkThreadFromRun = useAtomCommand(threadEnvironment.forkFromRun, {
-    reportFailure: false,
-  });
-
   const onRevertToTurnCount = async (
     turnCount: number,
     messageId: MessageId,
@@ -190,46 +241,12 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     readonly runId: RunId;
   }) => {
     if (!activeThread || activeEnvironmentUnavailable) return;
-    const sourcePathname = (router.state.resolvedLocation ?? router.state.location).pathname;
-    const targetThreadId = newThreadId();
-    const targetThreadRef = scopeThreadRef(environmentId, targetThreadId);
-    const result = await forkThreadFromRun({
+    await forkResponse(
       environmentId,
-      input: {
-        sourceThreadId: input.sourceThreadId,
-        targetThreadId,
-        runId: input.runId,
-        title: m(msg`${{ title: activeThread.title }} fork`),
-      },
-    });
-    if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) {
-        const error = squashAtomCommandFailure(result);
-        setThreadError(
-          activeThread.id,
-          thrownErrorMessage(error, m) ?? m(msg("Failed to fork this response.")),
-        );
-      }
-      return;
-    }
-    const targetThreadReady = await waitForThreadShell(targetThreadRef);
-    if (!targetThreadReady) {
-      setThreadError(
-        activeThread.id,
-        m(
-          msg(
-            "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
-          ),
-        ),
-      );
-      return;
-    }
-    // The source is the chat on screen; latestLocation also holds a pending navigation away from it.
-    if (router.latestLocation.pathname !== sourcePathname) return;
-    await navigate({
-      to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams(targetThreadRef),
-    });
+      activeThread.title,
+      (message) => setThreadError(activeThread.id, message),
+      input,
+    );
   };
   const onForkFromRunStable = useStableCallback(onForkFromRun);
   const onRevertTimelineTurn = (targetTurnCount: number, messageId: MessageId) => {

@@ -566,3 +566,21 @@ describe("chunked footnote references", () => {
     expect(splitMarkdown(text).footnotes?.chunkRefs.flat()).toEqual(rendered);
   });
 });
+
+describe("room mentions", () => {
+  const options = {
+    extensions: { roomMentions: { handles: ["dev", "design"] } },
+  };
+
+  it("wraps prose handles in a room-mention span", () => {
+    const html = wordsHtml("@dev please, @design review", options);
+    expect(html).toContain('class="room-mention"');
+    expect(html).toContain('data-room-mention="@dev"');
+    expect(html).toContain('data-room-mention="@design"');
+  });
+
+  it("leaves code, emails and unknown handles as text", () => {
+    const html = wordsHtml("`@dev` a@dev.com @nobody", options);
+    expect(html).not.toContain("room-mention");
+  });
+});

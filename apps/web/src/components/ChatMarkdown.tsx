@@ -291,6 +291,8 @@ interface ChatMarkdownProps {
   onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
   /** Keep one object per configuration (a module constant): it keys the shared parse cache. */
   extensions?: MarkdownExtensions | undefined;
+  /** Room member handles whose prose @mentions render as inline chips. */
+  roomMentions?: ReadonlyArray<string> | undefined;
   renderContextReference?: ((reference: ChatMarkdownContextReference) => ReactNode) | undefined;
   /** Loads media a source control host keeps behind a credential through the server, which holds
       `cwd`'s; without it a private repository's uploads load unauthenticated and 404. */
@@ -2576,6 +2578,7 @@ function ChatMarkdown({
   lineBreaks = false,
   parseRawHtml = true,
   extensions = NO_EXTENSIONS,
+  roomMentions,
   renderInsights = false,
   ...props
 }: ChatMarkdownProps) {
@@ -2585,6 +2588,11 @@ function ChatMarkdown({
   const keepBlocks = isStreaming || (streamingId !== undefined && streamedId === streamingId);
   const nextId = keepBlocks ? streamingId : undefined;
   if (streamedId !== nextId) setStreamedId(nextId);
+  const roomMentionKey = roomMentions?.join("\u0000") ?? "";
+  const effectiveExtensions =
+    roomMentionKey === ""
+      ? extensions
+      : { ...extensions, roomMentions: { handles: roomMentionKey.split("\u0000") } };
   const [textAtMount] = useState(text);
   const [remounted] = useState(
     () => streamingId !== undefined && shownStreamingIds.has(streamingId),
@@ -2596,7 +2604,7 @@ function ChatMarkdown({
   // Streaming re-renders only the last block; offsets for task edits, and extensions that read
   // the whole message, need the whole text.
   const canSplitStreamingBlocks =
-    keepBlocks && !inline && extensions === NO_EXTENSIONS && !props.onTaskListChange;
+    keepBlocks && !inline && effectiveExtensions === NO_EXTENSIONS && !props.onTaskListChange;
   const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
   const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
     useChatMarkdownState(
@@ -2607,7 +2615,7 @@ function ChatMarkdown({
   const bindMarkdownRef = (node: HTMLElement | null) => {
     markdownRef.current = node;
   };
-  const markdown = wordsOptions(extensions, {
+  const markdown = wordsOptions(effectiveExtensions, {
     math: componentState.mathEnabled,
     breaks: lineBreaks,
     escapeHtml: !parseRawHtml,

@@ -9,6 +9,7 @@ import { decodeHTML, decodeHTMLAttribute } from "entities";
 import { find, html as htmlSchema, svg as svgSchema } from "property-information";
 import { resolveCodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import { resolveCodexFileCitationLink } from "@t3tools/shared/codexFileCitations";
+import { splitRoomMentions } from "@t3tools/contracts";
 import type { ReferenceAutolink } from "@t3tools/client-runtime/source-control-clients";
 import { expandGithubEmojiAliases } from "@t3tools/client-runtime/pull-request-markdown";
 import { resolveChangeRequestMediaUrl } from "@t3tools/client-runtime/pull-request-references";
@@ -54,6 +55,10 @@ export interface MarkdownExtensions {
   };
   /** Expand GitHub `:alias:` emoji shortcodes in prose outside code. */
   readonly githubEmoji?: boolean;
+  /** Wrap `@handle` mentions of these room members in a `room-mention` span. */
+  readonly roomMentions?: {
+    readonly handles: ReadonlyArray<string>;
+  };
   /**
    * Chunked Markdown footnote rendering mode:
    * - `"omit"` hides the per-chunk `<section data-footnotes>`.
@@ -897,6 +902,36 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
         child.value = expandGithubEmojiAliases(child.value);
       }
       if (inLink) continue;
+      const roomMentions = walk.options.extensions.roomMentions;
+      if (roomMentions !== undefined && roomMentions.handles.length > 0) {
+        const segments = splitRoomMentions(
+          child.value,
+          roomMentions.handles.map((handle) => ({ id: handle, name: handle, handle })),
+        );
+        if (segments.some((segment) => segment.kind === "mention")) {
+          const parts: ElementContent[] = segments.map((segment) =>
+            segment.kind === "text"
+              ? { type: "text", value: segment.text }
+              : {
+                  type: "element",
+                  tagName: "span",
+                  properties: {
+                    className: ["room-mention"],
+                    dataRoomMention: `@${segment.target}`,
+                  },
+                  children: [
+                    {
+                      type: "text",
+                      value: segment.target === "all" ? segment.label : `@${segment.label}`,
+                    },
+                  ],
+                },
+          );
+          children.splice(index, 1, ...parts);
+          index += parts.length - 1;
+          continue;
+        }
+      }
       const parts = linkText(child.value, walk);
       if (!parts) continue;
       children.splice(index, 1, ...parts);

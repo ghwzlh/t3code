@@ -3,12 +3,15 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { createContext, use, useMemo, useState, type Dispatch, type ReactNode } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { environmentServerConfigsAtom } from "../../../state/server";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import {
   isSharedSlotTab,
   effectiveHiddenNavigationTabs,
   resolveSelectedNavigationTab,
+  withNavigationTabCapabilities,
 } from "./navigation-tab-order";
+import { roomsNavigationAvailable } from "./rooms-navigation";
 import {
   initialWorkspaceTabsState,
   resolveWorkspaceTabOrder,
@@ -62,9 +65,13 @@ type MobilePreferencesResult = Atom.Type<typeof mobilePreferencesAtom>;
 function resolveWorkspaceTabsSelection(
   state: WorkspaceTabsState,
   preferences: MobilePreferencesResult,
+  roomsAvailable: boolean,
 ): WorkspaceTabsState {
   const saved = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
-  const order = resolveWorkspaceTabOrder(saved?.navigationTabOrder);
+  const order = withNavigationTabCapabilities(
+    resolveWorkspaceTabOrder(saved?.navigationTabOrder),
+    roomsAvailable,
+  );
   const hidden = effectiveHiddenNavigationTabs(
     saved?.hiddenNavigationTabs,
     state.selectedTab,
@@ -82,6 +89,7 @@ function createWorkspaceTabsModel(selectedTab?: WorkspaceTab) {
   const stored = Atom.make(initialWorkspaceTabsState(selectedTab));
   const scrollOffsets: Record<WorkspaceSearchTab, number> = {
     threads: 0,
+    rooms: 0,
     pullRequests: 0,
     issues: 0,
     workflows: 0,
@@ -91,7 +99,11 @@ function createWorkspaceTabsModel(selectedTab?: WorkspaceTab) {
   return {
     stored,
     resolved: Atom.make((get) =>
-      resolveWorkspaceTabsSelection(get(stored), get(mobilePreferencesAtom)),
+      resolveWorkspaceTabsSelection(
+        get(stored),
+        get(mobilePreferencesAtom),
+        roomsNavigationAvailable(get(environmentServerConfigsAtom)),
+      ),
     ),
     getScrollOffset: (tab: WorkspaceSearchTab) => scrollOffsets[tab],
     recordScrollOffset: (tab: WorkspaceSearchTab, offset: number) => {

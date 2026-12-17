@@ -234,8 +234,13 @@ export const CHAT_MARKDOWN_SANITIZE_SCHEMA = {
       "dataInlineCode",
     ],
     blockquote: [...(defaultSchema.attributes?.blockquote ?? []), "dataAlert"],
-    // Spaces typed at the start of a user's line (keepLeadingWhitespace).
-    span: [...(defaultSchema.attributes?.span ?? []), "dataLeadingWhitespace"],
+    // Spaces typed at the start of a user's line (keepLeadingWhitespace), and room @mentions.
+    span: [
+      ...(defaultSchema.attributes?.span ?? []),
+      "dataLeadingWhitespace",
+      ["className", "room-mention"],
+      "dataRoomMention",
+    ],
     div: [...(defaultSchema.attributes?.div ?? []), ...CODEX_ARTIFACT_TEMPLATE_HAST_PROPERTIES],
     a: [...(defaultSchema.attributes?.a ?? []), "dataPullRequestAutolink", "dataBareDrivePath"],
     img: [

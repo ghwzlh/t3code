@@ -1,5 +1,6 @@
 import {
   AntigravitySettings,
+  BotConnectorOAuthSettings,
   ClaudeSettings,
   CloudSpeechCredentials,
   CodexSettings,
@@ -43,6 +44,7 @@ const providerSecretFields = new Map([
 const usageLimitSecretFields = secretSettingsFields(UsageLimitSourceConfig);
 const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
+const botConnectorSecretFields = secretSettingsFields(BotConnectorOAuthSettings);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
 const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
@@ -248,6 +250,11 @@ function mapSecretFieldGroups(
       voiceSecretFields,
       (provider) => `voice-cloud-${provider}`,
     ) as ServerSettings["cloudSpeechCredentials"],
+    botConnectors: mapFields(
+      settings.botConnectors,
+      botConnectorSecretFields,
+      (field) => `bot-connector-${field}`,
+    ) as ServerSettings["botConnectors"],
     providerInstances,
     sourceControlHosts,
     usageLimitSources,

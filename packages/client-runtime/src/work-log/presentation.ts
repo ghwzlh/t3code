@@ -37,6 +37,7 @@ import {
   type T3ToolSummaryCall,
 } from "@t3tools/client-runtime/t3ToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
+import { toolCountLabel } from "./toolCount.ts";
 import { t3ToolSentence } from "./t3ToolSentences.ts";
 import type { M } from "gt-i18n";
 
@@ -802,15 +803,7 @@ function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M
         )}`,
       );
     case "other":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Used ${{ count }} tool`,
-            other: part`Used ${{ count }} tools`,
-          },
-        )}`,
-      );
+      return toolCountLabel(count, resolve);
     case "update":
       return resolve(
         msg`${plural(

@@ -17,6 +17,8 @@ export type T3McpToolSummaryAction =
   | "schedule-delete"
   | "thread-create"
   | "thread-list"
+  | "room-tool"
+  | "bot-tool"
   | "thread-read"
   | "thread-send"
   | "thread-wait"
@@ -250,6 +252,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
   create_threads: tool(["Create", "Creating", "Created", "T3 threads"], "thread-create"),
   t3_thread_start: tool(["Start", "Starting", "Started", "a T3 thread"], "thread-create"),
   t3_thread_list: tool(["List", "Listing", "Listed", "T3 threads"], "thread-list"),
+  room_read: tool(["Read", "Reading", "Read", "the agent room"], "room-tool"),
+  room_memory_update: tool(["Update", "Updating", "Updated", "room memory"], "room-tool"),
+  room_finish: tool(["Finish", "Finishing", "Finished", "room work"], "room-tool"),
+  t3_room_exchange: tool(["Relay", "Relaying", "Relayed", "a room request"], "room-tool"),
+  bot_item_list: tool(["List", "Listing", "Listed", "bot items"], "bot-tool"),
+  bot_item_save: tool(["Save", "Saving", "Saved", "a bot item"], "bot-tool"),
+  bot_memory_forget: tool(["Forget", "Forgetting", "Forgot", "a bot memory"], "bot-tool"),
+  bot_suggest: tool(["Suggest", "Suggesting", "Suggested", "a next step"], "bot-tool"),
   t3_thread_read: tool(["Read", "Reading", "Read", "a T3 thread"], "thread-read"),
   t3_thread_send: tool(["Send", "Sending", "Sent", "to a T3 thread"], "thread-send"),
   t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for a T3 thread"], "thread-wait"),

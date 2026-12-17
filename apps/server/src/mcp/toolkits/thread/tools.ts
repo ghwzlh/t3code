@@ -1,4 +1,19 @@
 import {
+  ExchangeInput,
+  ExchangeOutput,
+  RoomReadResult,
+  MemoryInput,
+  FinishInput,
+} from "../../../rooms/roomExchange.ts";
+import {
+  BotItem,
+  BotItemAsk,
+  BotItemId,
+  BotItemLink,
+  BotItemListResult,
+  BotItemStatus,
+} from "@t3tools/contracts";
+import {
   OrchestratorMcpEnvironmentTarget,
   ScheduledTaskId,
   ScheduledTask,
@@ -278,7 +293,133 @@ const SubmitOutputTool = Tool.make("t3_submit_output", {
   .annotate(Tool.Destructive, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const roomToolDependencies = [
+  McpInvocationContext.McpInvocationContext,
+  ThreadManagementService.ThreadManagementService,
+];
+
+const RoomReadTool = Tool.make("room_read", {
+  description:
+    "Read the agent room this thread belongs to, including its objective, roster, shared memory and public messages. Omit arguments.",
+  success: RoomReadResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Read the agent room")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const RoomMemoryUpdateTool = Tool.make("room_memory_update", {
+  description:
+    "Replace the shared memory of the agent room this thread belongs to. Pass the version you read; a mismatch is refused.",
+  parameters: MemoryInput,
+  success: Schema.Struct({ version: NonNegativeInt }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Update room memory")
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const RoomFinishTool = Tool.make("room_finish", {
+  description:
+    "Declare the agent room's objective complete and post a final summary. Use only when no member work remains.",
+  parameters: FinishInput,
+  success: Schema.Struct({ status: Schema.String }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Finish the agent room")
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const RoomExchangeTool = Tool.make("t3_room_exchange", {
+  description: "Relay a room tool request over the link that launched the member.",
+  parameters: ExchangeInput,
+  success: ExchangeOutput,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
+
+const BotItemListTool = Tool.make("bot_item_list", {
+  description:
+    "List this bot's work items (planned, working, waiting, needs_you, done, canceled). Only works from a bot's Home Chat.",
+  parameters: Schema.Struct({ includeClosed: Schema.optional(Schema.Boolean) }),
+  success: BotItemListResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "List bot items")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const BotItemSaveTool = Tool.make("bot_item_save", {
+  description:
+    "Create or update one of this bot's work items. Set status `needs_you` with a short `ask` when the owner must decide; pass `expectedVersion` from the item you read so a concurrent edit is refused. Marking `done` is refused while a linked thread, task, open pull request or enabled automation is still active unless you pass closeForce and closeReason. Marking `canceled` needs closeReason.",
+  parameters: Schema.Struct({
+    itemId: Schema.optional(BotItemId),
+    title: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+    status: Schema.optional(BotItemStatus),
+    note: Schema.optional(Schema.String.check(Schema.isMaxLength(20_000))),
+    ask: Schema.optional(Schema.NullOr(BotItemAsk)),
+    links: Schema.optional(Schema.Array(BotItemLink).check(Schema.isMaxLength(20))),
+    expectedVersion: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+    closeForce: Schema.optional(Schema.Boolean),
+    closeReason: Schema.optional(Schema.String.check(Schema.isMaxLength(500))),
+  }),
+  success: BotItem,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Save a bot item")
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const BotMemoryForgetTool = Tool.make("bot_memory_forget", {
+  description:
+    "Remove facts containing this text from the bot's MEMORY.md. This is the sanctioned way to forget; never delete memory facts by editing the file.",
+  parameters: Schema.Struct({
+    fact: TrimmedNonEmptyString.check(Schema.isMaxLength(500)),
+  }),
+  success: Schema.Struct({ removed: NonNegativeInt }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Forget a bot memory fact")
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const BotSuggestTool = Tool.make("bot_suggest", {
+  description:
+    "Propose a concrete next step for the owner to start or dismiss. Use during a look-around run, at most 5 suggestions per run.",
+  parameters: Schema.Struct({
+    title: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+    why: Schema.String.check(Schema.isMaxLength(2000)),
+    ask: Schema.String.check(Schema.isMaxLength(2000)),
+    link: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(500))),
+  }),
+  success: Schema.Struct({ ok: Schema.Literal(true) }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: roomToolDependencies,
+})
+  .annotate(Tool.Title, "Suggest a next step for a bot")
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 export const ThreadToolkit = Toolkit.make(
+  RoomExchangeTool,
   ScheduledTaskRunTool,
   ThreadSearchTool,
   ThreadConfigureTool,
@@ -288,4 +429,11 @@ export const ThreadToolkit = Toolkit.make(
   PendingRequestTool,
   QueueTool,
   SubmitOutputTool,
+  RoomReadTool,
+  RoomMemoryUpdateTool,
+  RoomFinishTool,
+  BotItemListTool,
+  BotItemSaveTool,
+  BotMemoryForgetTool,
+  BotSuggestTool,
 );

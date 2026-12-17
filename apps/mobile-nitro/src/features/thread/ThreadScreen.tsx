@@ -86,6 +86,7 @@ import {
   useOptionalSplitView,
 } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
+import { RoomMemberThreadBanner } from "../rooms/RoomMemberThreadBanner.tsx";
 import { useDeviceSupportEnabled, useThreadDevicePreviewCount } from "../../state/device.ts";
 import { orchestrationEnvironment } from "../../state/orchestration.ts";
 import { usePromptSuggestion } from "./usePromptSuggestion.ts";
@@ -1367,6 +1368,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                 },
               })}
         />
+        <RoomMemberThreadBanner environmentId={environmentId} threadId={threadId} />
         <ThreadTimelinePane
           threadRef={threadRef}
           projection={projection}

@@ -32,6 +32,7 @@ import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
 import { useAdaptiveWorkspaceLayout } from "../AdaptiveWorkspaceLayout";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
 import { IssuesScreen } from "../../issues/IssuesScreen";
+import { RoomsScreen } from "../../rooms/RoomsScreen";
 import {
   WorkspaceTabsContext,
   WorkspaceTabsProvider,
@@ -204,6 +205,8 @@ function WorkspaceRootContent() {
             <PullRequestsScreen />
           ) : state.selectedTab === "issues" ? (
             <IssuesScreen />
+          ) : state.selectedTab === "rooms" ? (
+            <RoomsScreen />
           ) : (
             <WorkspaceExtraTab
               tab={state.selectedTab}

@@ -1810,3 +1810,18 @@ describe("ChatMarkdown copy of a triple-clicked paragraph", () => {
     expect(chatMarkdownClipboardPayload(window.getSelection()!)?.text).toBe("Intro words here");
   });
 });
+
+describe("room mentions", () => {
+  it("renders prose handles as chips", async () => {
+    await using screen = await renderText("@dev please, @design review", {
+      roomMentions: ["dev", "design"],
+    });
+    expect(screen.container.querySelector('[data-room-mention="@dev"]')).not.toBeNull();
+    expect(screen.container.querySelector('[data-room-mention="@design"]')).not.toBeNull();
+  });
+
+  it("leaves inline code and emails as text", async () => {
+    await using screen = await renderText("`@dev` a@dev.com", { roomMentions: ["dev"] });
+    expect(screen.container.querySelector("[data-room-mention]")).toBeNull();
+  });
+});

@@ -107,14 +107,31 @@ vi.mock("@expo/ui/jetpack-compose/modifiers", () => ({
   onSizeChanged: () => null,
   size: () => null,
 }));
+// expo-symbols resolves to TypeScript source here, which Node cannot parse in this project.
+vi.mock("../../../components/ui/AppSymbol", () => ({ SymbolView: () => null }));
 vi.mock("../../../components/ui/NativeThemeHost.android", () => ({
   NativeThemeHost: ({ children }: { readonly children?: ReactNode }) =>
     createElement("div", null, children),
 }));
 vi.mock("../../../state/workspace", () => ({
+  useWorkspaceEnvironments: () => [],
   useWorkspaceState: () => ({ state: { hasConnections: true } }),
 }));
+// The Rooms tab reaches the connection runtime, which loads native/expo modules jsdom cannot parse.
+vi.mock("../../../state/rooms", async () => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    roomActivityByRoomAtom: Atom.make(new Map<string, never>()),
+    roomOverviewAtom: Atom.make({
+      entries: [],
+      environmentIds: [],
+      isPending: false,
+      supported: false,
+    }),
+  };
+});
 vi.mock("react-native", () => ({
+  ActivityIndicator: () => null,
   BackHandler: {
     addEventListener: (_event: string, listener: () => boolean) => {
       mocks.backListeners.add(listener);
@@ -162,12 +179,16 @@ vi.mock("../AdaptiveWorkspaceLayout", () => ({
     startNewTask: () => undefined,
   }),
 }));
-vi.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
+vi.mock("@react-navigation/native", () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({ navigate: () => undefined }),
+}));
 vi.mock("../adaptive-workspace-context", () => ({
   useAdaptiveWorkspaceLayout: () => ({ openWorkspaceTab: mocks.openWorkspaceTab }),
 }));
 vi.mock("./navigation-tabs", () => ({
   useEnabledNavigationTabs: () => ["threads", "pullRequests", "usage"],
+  useNavigationTabOrder: () => ["threads", "pullRequests", "issues", "usage"],
 }));
 vi.mock("./WorkspaceTabsContext", async () => {
   const { createContext, useContext } = await import("react");

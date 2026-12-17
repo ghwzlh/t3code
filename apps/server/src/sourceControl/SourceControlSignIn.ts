@@ -10,6 +10,7 @@ import {
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 
 import * as SourceControlBuiltInDrivers from "./builtInDrivers.ts";
 
@@ -29,6 +30,11 @@ export class SourceControlSignIn extends Context.Service<
     readonly access: (input: SourceControlAppAccessInput) => Effect.Effect<SourceControlAppAccess>;
     readonly starred: (input: SourceControlStarredInput) => Effect.Effect<boolean>;
     readonly star: (input: SourceControlStarredInput) => Effect.Effect<boolean>;
+    /** The server's token for a forge host, when its driver hands one out. */
+    readonly token: (input: {
+      readonly provider: SourceControlAppAccessInput["provider"];
+      readonly host: string;
+    }) => Effect.Effect<Option.Option<string>, SourceControlSignInError>;
   }
 >()("t3/sourceControl/SourceControlSignIn") {}
 
@@ -75,6 +81,12 @@ const make = Effect.gen(function* () {
     star: Effect.fn("SourceControlSignIn.star")(function* (input) {
       const star = (yield* drivers.get(input.provider))?.starRepository;
       return star === undefined ? false : yield* star(input.host, input.repository);
+    }),
+    token: Effect.fn("SourceControlSignIn.token")(function* (input) {
+      const signIn = (yield* drivers.get(input.provider))?.signIn;
+      if (signIn?.token === undefined) return Option.none<string>();
+      const token = yield* signIn.token(input.host);
+      return token === null || token.length === 0 ? Option.none<string>() : Option.some(token);
     }),
   });
 });

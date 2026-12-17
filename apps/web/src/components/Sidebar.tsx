@@ -154,6 +154,7 @@ import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { useRoomMemberThreadsVisible } from "../hooks/useRoomMemberThreadsVisible";
 import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
@@ -173,6 +174,11 @@ import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
 import { threadEnvironment, threadFamilies } from "../state/threads";
+import { roomMemberThreadKeysAtom } from "../state/rooms";
+import { botThreadKeysAtom } from "../state/bots";
+import { BotsSidebarSection } from "./bots/BotsSidebarSection";
+import { RoomsSidebarSection } from "./rooms/RoomsSidebarSection";
+import { filterRoomMemberThreads } from "./rooms/roomSidebarFilter";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../state/olderSettledShelf";
 import { useThreadSearch } from "../state/queries";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -412,6 +418,7 @@ function SidebarSortableContext({
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 const EMPTY_DELEGATION_CHILDREN: readonly EnvironmentThreadShell[] = [];
+const EMPTY_TREE_GUIDES: ReadonlyArray<boolean> = [];
 const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 
 const REVEAL_ROW_CLASS_NAME =
@@ -1105,7 +1112,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const groupTintEnabled = useClientSettings((settings) => settings.sidebarThreadGroupTint);
-  const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
+  const rowLayout = useClientSettings((settings) =>
+    resolveSidebarRowLayout(settings.sidebarRowLayout),
+  );
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -1225,7 +1234,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
-  const threads = useQuietThreadShells(isSearchingThreads);
+  const allThreads = useQuietThreadShells(isSearchingThreads);
+  const roomMemberThreadKeys = useAtomValue(roomMemberThreadKeysAtom);
+  const botThreadKeys = useAtomValue(botThreadKeysAtom);
+  const [roomMemberThreadsVisible] = useRoomMemberThreadsVisible();
+  const directRouteThreadKey = routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
+  const ordinaryThreads = allThreads.filter((thread) => {
+    const key = threadShellKey(thread);
+    return key === directRouteThreadKey || !botThreadKeys.has(key);
+  });
+  const threads = roomMemberThreadsVisible
+    ? ordinaryThreads
+    : filterRoomMemberThreads(
+        ordinaryThreads,
+        roomMemberThreadKeys,
+        directRouteThreadKey,
+        threadShellKey,
+      );
   const delegationTreeEnabled = useClientSettings(
     (settings) => settings.sidebarDelegationTreeEnabled,
   );
@@ -1247,7 +1272,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
-  const directRouteThreadKey = routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
   // An opened delegated row stays the active row instead of lighting up its listed ancestor.
   const routeInDelegationTree =
     directRouteThreadKey !== null && delegationTree.parentKeyByKey.has(directRouteThreadKey);
@@ -1305,14 +1329,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (ref === null) continue;
       mounted.set(key, threadFamilies.mount(appAtomRegistry, ref.environmentId, ref.threadId));
     }
-  }, [delegationFamilySignature, delegationTreeEnabled]);
+  }, [delegationFamilyReleasesRef, delegationFamilySignature, delegationTreeEnabled]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the family mounts when the sidebar unmounts
   useEffect(
     () => () => {
       for (const release of delegationFamilyReleasesRef.current.values()) release();
       delegationFamilyReleasesRef.current.clear();
     },
-    [],
+    [delegationFamilyReleasesRef],
   );
   const toggleDelegationTree = useStableCallback((key: string) => {
     setDelegationExpanded((current) => {
@@ -1381,7 +1405,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
@@ -3829,6 +3852,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {!isSearchingThreads ? (
+            <ul>
+              <BotsSidebarSection />
+              <RoomsSidebarSection />
+            </ul>
+          ) : null}
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
@@ -4012,6 +4041,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       folderRow?: string,
                       treeDepth = 0,
                       treeParentKey?: string,
+                      treeGuides: ReadonlyArray<boolean> = EMPTY_TREE_GUIDES,
+                      treeLast = true,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -4065,6 +4096,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             ? `shelf:${section}`
                             : undefined),
                         treeDepth: treeDepth > 0 ? treeDepth : undefined,
+                        treeGuides,
+                        treeLast,
                         treeChildCount:
                           delegatedChildren.length > 0 ? delegatedChildren.length : undefined,
                         treeExpanded: delegatedChildren.length > 0 ? treeExpanded : undefined,
@@ -4159,41 +4192,45 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     ): ReactNode[] => {
                       if (!delegationTreeEnabled) return [];
                       const rows: ReactNode[] = [];
-                      let frontier = [
-                        {
-                          thread,
-                          depth: 0,
-                          key: scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
-                        },
-                      ];
-                      while (frontier.length > 0) {
-                        const next: typeof frontier = [];
-                        for (const parent of frontier) {
-                          if (
-                            parent.depth >= SIDEBAR_DELEGATION_TREE_MAX_DEPTH ||
-                            !delegationExpandedKeys.has(parent.key)
-                          ) {
-                            continue;
-                          }
-                          for (const child of delegationTree.childrenByParentKey.get(parent.key) ??
-                            EMPTY_DELEGATION_CHILDREN) {
-                            const key = scopedThreadKey(
-                              scopeThreadRef(child.environmentId, child.id),
-                            );
-                            rows.push(
-                              renderThreadRow(
-                                child,
-                                section,
-                                folderRow,
-                                parent.depth + 1,
-                                parent.key,
-                              ),
-                            );
-                            next.push({ thread: child, depth: parent.depth + 1, key });
-                          }
+                      // Depth-first so a child's own subtree stays directly beneath it.
+                      const appendChildren = (
+                        parentKey: string,
+                        depth: number,
+                        guides: ReadonlyArray<boolean>,
+                      ) => {
+                        if (
+                          depth >= SIDEBAR_DELEGATION_TREE_MAX_DEPTH ||
+                          !delegationExpandedKeys.has(parentKey)
+                        ) {
+                          return;
                         }
-                        frontier = next;
-                      }
+                        const children =
+                          delegationTree.childrenByParentKey.get(parentKey) ??
+                          EMPTY_DELEGATION_CHILDREN;
+                        for (const [index, child] of children.entries()) {
+                          const childKey = scopedThreadKey(
+                            scopeThreadRef(child.environmentId, child.id),
+                          );
+                          const last = index === children.length - 1;
+                          rows.push(
+                            renderThreadRow(
+                              child,
+                              section,
+                              folderRow,
+                              depth + 1,
+                              parentKey,
+                              guides,
+                              last,
+                            ),
+                          );
+                          appendChildren(childKey, depth + 1, [...guides, !last]);
+                        }
+                      };
+                      appendChildren(
+                        scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+                        0,
+                        [],
+                      );
                       return rows;
                     };
                     const from =
