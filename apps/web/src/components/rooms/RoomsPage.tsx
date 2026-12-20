@@ -6,6 +6,7 @@ import { RoomTimeline } from "./RoomTimeline";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { ROOM_MAX_MEMBERS, EnvironmentId, RoomRoleId, type RoomId } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import { Link } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import {
@@ -18,10 +19,11 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 
+import type { MessageResolver } from "../../i18n/messages";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useProjects } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   addRoomMember,
@@ -35,6 +37,8 @@ import {
   updateRoomMemory,
 } from "../../state/rooms";
 import {
+  mergeHistoryPages,
+  preserveDisplacedHistory,
   roomHistoryPage,
   type RoomHistoryPage,
   roomStatusLabels,
@@ -47,8 +51,9 @@ import { SidebarInset } from "../ui/sidebar";
 import { RolesSettings } from "./RolesSettingsPage";
 import { RoomDeleteDialog } from "./RoomDeleteDialog";
 
-function errorText(cause: unknown): string {
-  return thrownErrorMessage(cause) || String(cause);
+function errorText(cause: unknown, resolve: MessageResolver): string {
+  if (Cause.isCause(cause)) return formatEnvironmentQueryError(cause, resolve);
+  return thrownErrorMessage(cause, resolve) ?? String(cause);
 }
 
 function commandFailure(value: unknown): { readonly cause: unknown } | null {
@@ -139,8 +144,43 @@ function Rooms({
   const memoryDraft = draft && draft.roomId === room?.id ? draft : null;
   const stale = memoryDraft !== null && memoryDraft.expectedVersion !== room?.memory.version;
   const history = useAtomCommand(roomHistory);
-  const [older, setOlder] = useState<ReadonlyArray<RoomHistoryPage>>([]);
-  const { messages, activities } = roomHistoryPage(room, older);
+  const [historyState, setHistoryState] = useState<{
+    readonly roomId: RoomId | null;
+    readonly older: ReadonlyArray<RoomHistoryPage>;
+    readonly loading: boolean;
+    readonly requestId: number;
+    readonly error: string | null;
+  }>({ roomId: selectedRoom, older: [], loading: false, requestId: 0, error: null });
+  const [previousRoom, setPreviousRoom] = useState<typeof room>(undefined);
+  if (selectedRoom !== historyState.roomId) {
+    setHistoryState((current) => ({
+      roomId: selectedRoom,
+      older: [],
+      loading: false,
+      requestId: current.requestId + 1,
+      error: null,
+    }));
+    setPreviousRoom(undefined);
+  } else if (room && room !== previousRoom) {
+    setPreviousRoom(room);
+    const preserved = preserveDisplacedHistory(
+      previousRoom,
+      room,
+      historyState.older,
+      historyState.loading,
+    );
+    if (preserved !== historyState.older) {
+      setHistoryState((current) =>
+        current.roomId === room.id ? { ...current, older: preserved } : current,
+      );
+    }
+  }
+  const older = historyState.roomId === selectedRoom ? historyState.older : [];
+  const loadingHistory = historyState.roomId === selectedRoom ? historyState.loading : false;
+  const displayedError =
+    (historyState.roomId === selectedRoom ? historyState.error : null) ?? error;
+  const historyPage = roomHistoryPage(room, older);
+  const { messages } = historyPage;
   const remoteEnvironments = environments.filter(
     (environment) => environment.environmentId !== environmentId,
   );
@@ -154,7 +194,14 @@ function Rooms({
   const selectRoom = (id: RoomId | null) => {
     setSelectedRoomId(id);
     setMemoryDraft(null);
-    setOlder([]);
+    setHistoryState((current) => ({
+      roomId: id,
+      older: [],
+      loading: false,
+      requestId: current.requestId + 1,
+      error: null,
+    }));
+    setPreviousRoom(undefined);
     setDeleteOpen(false);
   };
   const run = async (operation: () => Promise<unknown>) => {
@@ -163,12 +210,12 @@ function Rooms({
       const result = await operation();
       const failure = commandFailure(result);
       if (failure !== null) {
-        setError(errorText(failure.cause));
+        setError(errorText(failure.cause, m));
         return;
       }
       roomsQuery.refresh();
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, m));
     }
   };
 
@@ -185,7 +232,7 @@ function Rooms({
           unmentionedPolicy: "last_speaker",
         },
       });
-      if (created._tag !== "Success") throw new Error(errorText(created.cause));
+      if (created._tag !== "Success") throw new Error(errorText(created.cause, m));
       selectRoom(created.value.id);
       setTitle("");
       setObjective("");
@@ -252,9 +299,9 @@ function Rooms({
 
         <main className="scrollbar-gutter-both min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-4xl flex-col gap-5 p-4">
-            {error ? (
+            {displayedError ? (
               <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-                {error}
+                {displayedError}
               </p>
             ) : null}
             {!room ? (
@@ -369,7 +416,7 @@ function Rooms({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {canControl && room.status !== "stopping" && (
+                    {canControl && room.status !== "stopping" && room.status !== "completed" && (
                       <>
                         {room.status === "active" ? (
                           <Button
@@ -421,6 +468,10 @@ function Rooms({
                 <RoomDeleteDialog
                   environmentId={environmentId}
                   roomId={room.id}
+                  hasRemoteMembers={room.members.some(
+                    (member) =>
+                      member.environmentId !== undefined && member.environmentId !== environmentId,
+                  )}
                   open={deleteOpen}
                   onOpenChange={setDeleteOpen}
                   onDeleted={() => {
@@ -539,21 +590,46 @@ function Rooms({
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() =>
-                        void run(async () => {
+                      disabled={loadingHistory}
+                      onClick={() => {
+                        if (loadingHistory) return;
+                        const targetRoomId = room.id;
+                        const requestId = historyState.requestId + 1;
+                        setHistoryState((current) =>
+                          current.roomId === targetRoomId
+                            ? { ...current, loading: true, requestId, error: null }
+                            : current,
+                        );
+                        void (async () => {
                           const result = await history({
                             environmentId,
-                            input: { roomId: room.id, beforeSequence: messages[0]!.sequence },
+                            input: { roomId: targetRoomId, beforeSequence: messages[0]!.sequence },
                           });
-                          if (result._tag !== "Success") throw new Error(errorText(result.cause));
-                          setOlder([...older, result.value]);
-                        })
-                      }
+                          setHistoryState((current) => {
+                            if (
+                              current.roomId !== targetRoomId ||
+                              current.requestId !== requestId
+                            ) {
+                              return current;
+                            }
+                            return {
+                              ...current,
+                              loading: false,
+                              older:
+                                result._tag === "Success"
+                                  ? mergeHistoryPages(current.older, result.value)
+                                  : current.older,
+                              error: result._tag === "Success" ? null : errorText(result.cause, m),
+                            };
+                          });
+                        })();
+                      }}
                     >{gt`Load earlier messages`}</Button>
                   )}
                   {messages.length > 0 && (
                     <RoomTimeline
-                      room={{ ...room, messages, activities }}
+                      room={{ ...room, ...historyPage }}
+                      onRetry={(text) => composer.current?.retry(text)}
                       onReply={(message) => composer.current?.reply(message)}
                       environmentId={environmentId}
                     />
@@ -610,7 +686,7 @@ function Rooms({
                             expectedVersion: memoryDraft?.expectedVersion ?? room.memory.version,
                           },
                         });
-                        if (result._tag !== "Success") throw new Error(errorText(result.cause));
+                        if (result._tag !== "Success") throw new Error(errorText(result.cause, m));
                         setMemoryDraft((current) => (current === memoryDraft ? null : current));
                       })
                     }
@@ -719,7 +795,8 @@ function Rooms({
                                 projectId: remoteProjectId,
                               },
                             });
-                            if (result._tag !== "Success") throw new Error(errorText(result.cause));
+                            if (result._tag !== "Success")
+                              throw new Error(errorText(result.cause, m));
                             setRemoteProjectId("");
                             setRemoteRoleId("");
                           })

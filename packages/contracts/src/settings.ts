@@ -1508,6 +1508,10 @@ export const BotConnectorOAuthSettings = Schema.Struct({
   slackAppConfigToken: BotConnectorSecret,
   googleClientId: BotConnectorClientId,
   googleClientSecret: BotConnectorSecret,
+  larkAppId: BotConnectorClientId,
+  larkAppSecret: BotConnectorSecret,
+  larkVerificationToken: BotConnectorSecret,
+  larkEncryptKey: BotConnectorSecret,
 });
 export type BotConnectorOAuthSettings = typeof BotConnectorOAuthSettings.Type;
 

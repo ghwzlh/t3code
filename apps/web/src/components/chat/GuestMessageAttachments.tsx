@@ -12,7 +12,7 @@ import { textDirection } from "../../textDirection";
 
 const IMAGE_FRAME =
   "aspect-[4/3] overflow-hidden rounded-lg border border-border/80 bg-background/70";
-const FILE_ROW = "flex min-w-0 items-center gap-2 py-1 text-sm";
+const FILE_ROW = "flex min-w-0 max-w-full items-center gap-2 py-1 text-sm";
 
 /**
  * A guest message's files, drawn like a sent message's: image thumbnails, then file rows. The
@@ -24,7 +24,7 @@ export function GuestMessageAttachments(props: {
   readonly imageUrl: (attachment: ChatAttachment) => string | undefined;
   readonly onOpenImage: (attachment: ChatAttachment) => void;
   /** A file row as a link, or a button that calls `onOpenFile`. */
-  readonly fileHref?: (attachment: ChatFileAttachment) => string;
+  readonly fileHref?: (attachment: ChatFileAttachment) => string | undefined;
   readonly onOpenFile?: (attachment: ChatFileAttachment) => void;
 }) {
   const gt = useGT();
@@ -35,9 +35,9 @@ export function GuestMessageAttachments(props: {
   const files = props.attachments.filter(isFileAttachment);
   if (images.length === 0 && files.length === 0) return null;
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex max-w-full flex-col items-end gap-2">
       {images.length > 0 ? (
-        <div className="grid w-[210px] grid-cols-2 gap-2">
+        <div className="grid w-[210px] max-w-full grid-cols-2 gap-2">
           {images.map((image) => {
             const src = props.imageUrl(image);
             return (
@@ -81,10 +81,11 @@ export function GuestMessageAttachments(props: {
             </span>
           </>
         );
-        return props.fileHref ? (
+        const href = props.fileHref?.(file);
+        return href ? (
           <a
             key={file.id}
-            href={props.fileHref(file)}
+            href={href}
             download={file.name}
             className={cn(FILE_ROW, "hover:underline")}
           >

@@ -253,7 +253,11 @@ const roomOperation = Effect.fn("mcp.roomOperation")(function* (operation: RoomO
     };
   return {
     status: (yield* rooms
-      .finish({ ...identity, summary: operation.summary })
+      .finish({
+        ...identity,
+        summary: operation.summary,
+        reviewedThrough: operation.reviewedThrough,
+      })
       .pipe(Effect.mapError(roomFailure))).status,
   };
 });

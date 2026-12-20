@@ -41,13 +41,12 @@ export function RoomMemberCard({
           <RoomActivityDot activity={activity} />
         </span>
         <span className="flex min-w-0 items-center gap-1 text-3xs text-muted-foreground">
-          <span>@{member.role.handle}</span>
           {environmentLabel === undefined ? null : <RoomEnvironmentTag label={environmentLabel} />}
           <span>{gt`turns use this role snapshot`}</span>
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
-        <Button size="xs" variant="ghost" disabled={disabled} onClick={onOpenThread}>
+        <Button size="xs" variant="ghost" onClick={onOpenThread}>
           {gt`Open`}
         </Button>
         <Button

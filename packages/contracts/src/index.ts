@@ -71,6 +71,7 @@ export * from "./usage.ts";
 export * from "./scheduledTask.ts";
 export * from "./homeWidget.ts";
 export * from "./rooms.ts";
+export * from "./swarm.ts";
 export * from "./bots.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";

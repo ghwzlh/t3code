@@ -17,6 +17,7 @@ import {
   ORCHESTRATION_V2_WS_METHODS,
   ROOM_WS_METHODS,
   BOT_WS_METHODS,
+  SWARM_WS_METHODS,
   WS_METHODS,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
@@ -79,6 +80,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.workflowsCounts
   | typeof ROOM_WS_METHODS.subscribe
   | typeof BOT_WS_METHODS.subscribe
+  | typeof SWARM_WS_METHODS.subscribe
   | typeof WS_METHODS.serverGetStorageCleanupReport
   | typeof WS_METHODS.serverGetDatabaseStorage
   | typeof WS_METHODS.subscribeTerminalMetadata

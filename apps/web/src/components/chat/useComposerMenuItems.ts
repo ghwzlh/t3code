@@ -66,6 +66,7 @@ const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
 const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
 const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
 const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
+const SWARM_COMMAND_DESCRIPTION = msg("Start a multi-agent Swarm for this prompt");
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
 
@@ -82,6 +83,7 @@ export function useComposerMenuItems({
   sideChatAvailable,
   sideChatDisabledReason,
   freshSessionAvailable,
+  swarmAvailable,
   compactSlashCommandAvailable,
   slashCommandAtPromptStart,
   selectedProvider,
@@ -103,6 +105,7 @@ export function useComposerMenuItems({
   readonly sideChatAvailable: boolean;
   readonly sideChatDisabledReason: string | null;
   readonly freshSessionAvailable: boolean;
+  readonly swarmAvailable?: boolean;
   readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
   readonly selectedProvider: ProviderDriverKind;
@@ -308,6 +311,17 @@ export function useComposerMenuItems({
                 command: "clear",
                 label: "/clear",
                 description: messages(CLEAR_COMMAND_DESCRIPTION),
+              },
+            ] as const)
+          : []),
+        ...(swarmAvailable
+          ? ([
+              {
+                id: "slash:swarm",
+                type: "slash-command",
+                command: "swarm",
+                label: "/swarm",
+                description: messages(SWARM_COMMAND_DESCRIPTION),
               },
             ] as const)
           : []),

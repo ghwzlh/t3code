@@ -3597,6 +3597,7 @@
   "775c4a4f12684201": "Braucht deine Eingabe",
   "0a85b907cb9dc873": "Fertig",
   "7648cd8201317d85": "Fehlgeschlagen",
+  "1f8950e89cc46bd2": "Wartet auf Koordination",
   "cfc3f175863ddf0f": "Gestoppt",
   "914c456caa0095e0": [["provider"], "-Plugins werden geladen"],
   "51922e4821d3a5fd": [["provider"], "-MCP-Server werden gestartet"],
@@ -3607,6 +3608,7 @@
   "050c92d7ab3abe95": [["provider"], " wird gestartet"],
   "f000b56920d8deae": "Wird gestartet",
   "552052a11ae4c14c": "Inaktiv",
+  "f20b780938015366": "Ausgabe anzeigen",
   "522d9cf03359e241": "Wartet",
   "a9085ba0260e7e7b": "Abgeschlossen",
   "8faa4d870b9d92cd": "Unterbrochen",
@@ -7813,6 +7815,7 @@
   "1764defd1d3b1deb": "Gerät",
   "c3117cc485d775d5": "Einen iOS-Simulator oder Android-Emulator ansehen.",
   "e00d3a5841d2ccdc": "Stelle eine Nebenfrage, während dieser Thread weiterarbeitet.",
+  "879e4616c9c496c7": "Swarm",
   "39727ba5f67a4a40": ["Thread auf ", ["label"]],
   "f95dc5670367329e": "Genehmigung nötig",
   "89d8a5ccb300286d": "Eingabe nötig",
@@ -7828,6 +7831,7 @@
   "5ecf4ad2b003c0c6": "Geöffnet lassen",
   "c8f1a564df775b96": "Umbenennen",
   "59ae8adc37d6edc8": "Duplizieren",
+  "54fd846b27575c7a": "Ersetzt",
   "0d1065ad89bd06ba": "Ausgewählte Tabs schließen",
   "7e29158b49610cfd": "Andere schließen",
   "05ae06c83ad342f6": "Rechts davon schließen",
@@ -9774,6 +9778,9 @@
   "3e6dabf84db3ba18": "Antworten senden",
   "2e34de0062311a6e": "Antwort senden",
   "3f3fb47cac945d51": "Wird gestoppt",
+  "3dd156a886a0c670": "Ignoriert",
+  "b0b602253171992f": "Wartet auf Bestätigung",
+  "eae67ee55f02ba4a": "Zurückgesetzt",
   "e7bc4bcbd3a22324": "Generierung stoppen",
   "5274e0fdc6fa45c5": "Wird gestoppt…",
   "54ecd49e45235577": "Unterbrechen",
@@ -10341,6 +10348,8 @@
   "cdda050d769e26c1": "Thread-Detailpanel umschalten",
   "635f510f4af6bde9": ["Thread-Details umschalten (", ["shortcut"], ")"],
   "5dbd0ec36daececc": "Thread-Details umschalten",
+  "ff3089d603751b40": ["Swarm Mode (", ["count"], " active)"],
+  "591bc3d0563b3b0b": "Toggle Swarm Mode",
   "767a05d136c8f38e": ["Terminalbereich umschalten (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Terminalbereich umschalten",
   "69605e01d600b453": "Terminalbereich ist nicht verfügbar",
@@ -10856,6 +10865,8 @@
   "1cbc8b5db51b4c77": "Mergen",
   "9f6da3c4955bdd3a": "Nicht begonnen",
   "8e87a705b94895b2": "Läuft",
+  "84272207aa20ffaf": "Ungültiger Auftrag",
+  "aaef6fa87c838969": "Nicht zugestellt",
   "923f23c203c37117": "Aufgaben",
   "4cfac1a091aae90a": "Alles erledigt",
   "89ff0ce41685e2e8": ["Aufgaben einklappen, ", ["done"], " von ", ["total"], " erledigt"],
@@ -11622,6 +11633,7 @@
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "cdba0f49a3696806": "Eine neue Sitzung starten; frühere Nachrichten bleiben sichtbar",
+  "12fe55c3e86c0f67": "Start a multi-agent Swarm for this prompt",
   "5b64e8bec77304dd": "Anbieterbefehl ausführen",
   "e9be2b28ba668425": [["scope"], "-Skill"],
   "574819fc38a37ad1": "Anbieter-Skill ausführen",
@@ -12536,6 +12548,8 @@
   "b0e67819483ba238": "Erwähnung konnte nicht kopiert werden",
   "95acc5776c80a51d": "Öffne einen Chat für dieses Projekt und versuche es erneut.",
   "da538f16f19de0d3": "Wird geladen…",
+  "5dab0c42dd3a2389": "Vorherige Version",
+  "32968d2eb392df92": "Aktuelle Version",
   "4a60f865b23293c1": ["Dateien von ", ["projectName"], " durchsuchen"],
   "2a318dcf1e4415f9": [["error"], " Klicke zum Wiederholen."],
   "2610f6db57c5e312": ["Dateien von ", ["projectName"]],
@@ -13210,6 +13224,9 @@
   "a57764994115b134": "Deine gespeicherten Einstellungen konnten nicht geladen werden.",
   "ea18b97c64846a15": "T3 Code konnte diesen Arbeitsbereich nicht bestätigen.",
   "cc423ba542c74378": "Neu laden",
+  "74d103cb29a21568": "Offene Arbeit fortsetzen",
+  "d5200dcebf37b814": "Noch keine Aufträge.",
+  "5d2cfbc7f059ceab": "Keine fehlgeschlagenen Aufrufe.",
   "148cf2b3cf1dc68a": "Die Zwischenablage-API ist beim Kopieren des Anmeldecodes nicht verfügbar.",
   "462408c0af7ee994": "Der Anmeldecode konnte nicht in die Zwischenablage kopiert werden.",
   "9b69b797e414b981": ["Anmeldung bei ", ["agent"], " konnte nicht gestartet werden."],
@@ -16435,6 +16452,250 @@
   ],
   "d7acad5dde4c1d1b": "Es wird nach einem API-Schlüssel gesucht…",
   "8257030da7a4ad4e": "Modell",
+  "b33805dac6eb3862": "Inherit coordinator model",
+  "2f574d35aa75abef": "Shared workspace",
+  "67195d62d6da8452": "Own worktree (parallel edits)",
+  "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
+  "1c8016e5ab241834": "Start fresh (empty history)",
+  "62caaf88cfe9c5d5": "Spawning...",
+  "20a7be030694e34c": [
+    "Spawn ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Workers"
+  ],
+  "1c82cede8212cc92": "Spawn Worker",
+  "39c8ebda90ef4f77": ["Archive #", ["channel"]],
+  "e904777a7570a709": "channel-name",
+  "a388d4212aee9852": "All members",
+  "1af91caaa556dbce": "Search board...",
+  "411bf366fb832c7c": ["Reply to @", ["sender"]],
+  "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
+  "89f4a402d3162341": "Read-only mode",
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "c0beddfa1f2c9a0b": "Channel",
+  "a65ad03dda72be9a": "All",
+  "bc6cc3c6881bb16a": "Follow",
+  "5a57e975b59e8500": "All members",
+  "11e5735f71ff87b9": "No messages match the current filter. Post an update or brief below to wake workers.",
+  "2769ade1e5eccf30": "New",
+  "dfcf0abcb402400b": "Screenshot",
+  "c1a31d9f3300b458": "Post",
+  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
+  "f3c8d923aeb98bbd": "Jump to start",
+  "0488845ad34496cf": "Previous event",
+  "6c73949f088402b7": "Pause replay",
+  "0da9519a8485f42d": "Play replay",
+  "9dd67de8997e4ce4": "Next event",
+  "b6ca4ef40de93e68": "Timeline replay scrubber",
+  "c6f5bde0c61edd71": "Graph view mode",
+  "f7ca57321b85e3c1": "Fit graph to view",
+  "addc7f3b72bc48c6": "Reset view",
+  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
+  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
+  "daeea3475c9abde9": "Swarm hierarchy and communication graph",
+  "bb48cde32e9806cb": "Close inspector",
+  "fcbe439797124da1": "Inherited",
+  "9a06fd459ce858b9": "Live",
+  "a96f5141bacfbf86": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " events"
+  ],
+  "2e4bf519ce1fe6ef": [
+    "span ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "517506611a6a28e0": "Hive",
+  "38a46867af3fe370": "Mentions",
+  "ed329d3bdeb863e3": "All channels",
+  "640a2f40944a62a4": "Even pace",
+  "72724b835dd25c43": "Real time",
+  "65753cf8b64a122d": "Completed task",
+  "2b361ceae1b120fb": "Just posted",
+  "342ad694a899722b": "Waiting on",
+  "2d5f47b27f3097e8": "Hierarchy",
+  "f27172d9b80327c8": "@mention traffic",
+  "ff1728d6a7065373": "Working",
+  "ee2e4562ff3c6874": "Waiting",
+  "3f9d3b0d69588bfa": [
+    "Model: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0401df9aa35bf772": "Reusable: wakes on @mention",
+  "bd70e60adbfeef8c": "Sent:",
+  "a245eaf4e4794b84": "Received:",
+  "6b7d91e89aafa124": "Open Thread",
+  "637d610447e1076c": [
+    "Mention @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5fa4384db1054a12": "Filter Board",
+  "703247951d83bf3b": "Search members...",
+  "fc7a0f1c7ea6a5fb": [
+    "Roster (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "eedf21d26d8b52ac": "Add Worker",
+  "7d4b7dc95e3b8506": [
+    "by @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5ff0552ba1a3d12a": [
+    "read #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · post #",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "58a56cb3f0905132": "Show more",
+  "7c17e4fe787ba92a": "Mention",
+  "4b663b16039af6c0": "Poke",
+  "7419e265523056f3": "Confirm Kill",
+  "844cea36721e694a": "Edit goal",
+  "882885d641f6898a": "Define the overarching objective for this swarm...",
+  "21854fc30594825e": ["Mention @", ["name"]],
+  "6db6491ad27026c9": "Goal",
+  "ece5e10bd5b5769d": "Saving...",
+  "7981f22c62b23205": "Save Goal",
+  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
+  "38696ce098e3fb58": [
+    "Done ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "60d0b30642b6a0bc": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting"
+  ],
+  "05577a4c32ba0980": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " done"
+  ],
+  "2984f2fc750478b4": "Workstreams",
+  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
+  "aac7477bd43fae15": "Recent Milestones & Stalls",
+  "2543655df54b5176": "Active",
+  "b9b1a8d23fa7a91a": "Standing by",
+  "cd1f767c01a2e404": "Retired",
+  "bb2980b66f171727": "Screenshot Timeline",
+  "aad9a85e60d49e4c": "Jump",
+  "b0b46978ad9b595e": "Failed to enable Swarm Mode.",
+  "452bb74ca9d4df9f": "e.g. Auth refactor swarm",
+  "2ea5acda7b963b7f": "What should this swarm accomplish?",
+  "d87f14c8d9a1e099": "Overview",
+  "8bd7c4a230951341": "Board",
+  "f242dfad85671384": "Graph",
+  "9104f68691654135": "Save title",
+  "d36e0d00405beac3": "Cancel edit",
+  "30f8043993a3ad34": "Edit swarm title",
+  "73ac1a56c39825f2": "Loading Swarm state...",
+  "256d2bde1a1c994f": "Failed to load Swarm state.",
+  "7db615c5ad14576a": "Enable Swarm Mode",
+  "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
+  "ca36d8dd8a8f4d92": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Coordinator + Workers:"
+    },
+    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
+  ],
+  "4b41287aff44cf1f": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Shared Board:"
+    },
+    " Sequenced",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "#seq"
+    },
+    " feed with ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "@mention"
+    },
+    " wakeups, channels, and progress tracking."
+  ],
+  "d3d9fafaf03dbadb": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Live Graph:"
+    },
+    " Visualize spawn hierarchy and real-time communication flow."
+  ],
+  "d3f299150f9ea6cd": "Title (optional)",
+  "64fada4a72faa6c2": "Goal (optional)",
+  "3db518ea623cce45": "Enabling Swarm...",
+  "6e1cf7870eb5af9c": "Paused",
+  "496f4b9a48eba645": "Completed",
+  "9e0e71048f2e77ca": "Archived",
+  "0d7c368663b8725b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active"
+  ],
+  "ea49e0c77cca0c5c": "Stall monitor",
   "e3202f9db28aaf1c": [
     "Bitte einen Administrator auf ",
     {
@@ -22183,6 +22444,17 @@
     ["version"],
     " erneut über die Update-Schaltfläche."
   ],
+  "45492b1b799cf6e2": "Failed to spawn worker.",
+  "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
+  "5fddf4545fbb07b4": "Describe what this worker owns, files it should touch, and what done looks like...",
+  "38defc1d8e4e4ea5": "Inherit coordinator model",
+  "f414a262d92484df": "Start fresh",
+  "beaf1458a5c220e6": "Add Swarm Worker",
+  "7a3566f4c141cbdf": "Spawn a worker agent with a focused brief. Its assignment is posted publicly on the swarm board.",
+  "970111e553b2dcfe": "Worker Name",
+  "724e1847393890af": "Lowercase letters, digits, - or _ (max 24 chars; not all/coordinator).",
+  "0ae23e6dca14255e": "Count (1-12)",
+  "9a9ca016c9f6a292": "Assignment Brief",
   "9e415f0ae5ad30e1": "Anbieter-Update unterbrochen",
   "aed147971ae54e39": "Kopieren fehlgeschlagen",
   "6f1987ad33d55517": ["Sättigung und Helligkeit von ", ["label"]],
@@ -23823,7 +24095,7 @@
   "9d3dafbe1e4b641e": "Import PNG, WebP, or JPEG up to 8 MB. Sprite sheets use 8 × 11 cells (1536 × 2288). Up to 10 pets are stored on this device.",
   "1ef283cac55dfb87": "Create a pet with your agent",
   "4d973433cfd72df2": "Pet image",
-  "ef5edd2b47698b04": "Waiting for your answer",
+  "ef5edd2b47698b04": "Wartet auf deine Antwort",
   "a039bc96c35214bb": "Subagent request",
   "ae18615ad52e5cb8": "Describe the pet you want and ask your agent to save its image in this project. Your request will be added to a draft for you to review and send.",
   "4b2e22adf1eb7a9f": "Pet image request",
@@ -23852,7 +24124,7 @@
     ["percent"],
     "% used"
   ],
-  "2e228b01cd98151c": "No reply yet.",
+  "2e228b01cd98151c": "Noch keine Antwort.",
   "3aae2403b5b8791e": "Loading reply…",
   "1de9032a5496f9c2": "Last 7 days",
   "3303464a1083353d": "Known cost (USD)",
@@ -24031,8 +24303,17 @@
   "512c0fd8ae5f4b68": "Archiviert",
   "ef84de1d6d09d9da": "Stummgeschaltet",
   "956adcc722552806": "Entfernt",
+  "1c675d950df1f8e0": "Fehlgeschlagene Aufrufe",
+  "22e18a62399d020f": "Koordination",
+  "5ea0c4256c6ffe93": "Freie Diskussion",
+  "8d1d3c09658ba1f7": "Abschlussbericht",
+  "5fd3e9d8430ef53c": "In Warteschlange",
+  "7740bc6290cef82b": "Neue Nachrichten während der Aufgabe",
+  "ccd54dafe3f93f12": "Koordinationsprüfung",
   "491523e0a5acb2f8": "Entwickler",
   "91a6799bc92c5374": "Implements the change, keeps edits focused, and reports what was verified.",
+  "78b05007d073290a": "T3 Code-Entwickler",
+  "7eabd882fd211883": "Entwickelt Funktionen und behebt Fehler nach den Projektvorgaben und prüft anschließend die betroffenen Clients.",
   "f6ef30b777ec048c": "Tester",
   "3243816a7fb53066": "Verifies the change with real commands and reports concrete failures.",
   "638f736034fd91fa": "Reviewer",
@@ -24075,6 +24356,7 @@
   "db30b7124a1c718a": "MEMORY.md notes are included in every wake and protected at turn end.",
   "b35f3e01cce70c76": "Reset",
   "5b60a5794e7d70d3": "Speicher sichern",
+  "8e6d427605b8355e": "Gesamtes Dokument",
   "284488f5d7033bb8": "Recent memory changes",
   "61882724f0ed0a23": "No connectors yet.",
   "5ff7eb3f9e23083a": "Targets",
@@ -24084,7 +24366,7 @@
   "795f6b613f378165": "Entfernen",
   "eeb0fcbb227f85f4": "Connector type",
   "3b051fed775dd339": "Add connector",
-  "1711f5cc352e21e2": "Post events to the connector URL with ?event=<name> and optional payload fields source, from, target, text. GitHub, Slack and Linear connectors are inbound webhook relays. Google events are local triggers when available.",
+  "53dba8a23b149e3b": "Post events to the connector URL with ?event=<name> and optional payload fields source, from, target, text. GitHub, GitLab, Slack, Lark and Linear connectors are inbound event relays. Google events are local triggers when available.",
   "2f8c7afff475f9fa": "Triggers",
   "522489ce155162f7": "No scheduled triggers.",
   "4c1effa647ffe7e9": "Event",
@@ -24134,6 +24416,10 @@
   "be186309bc160b94": "No projects",
   "4fb3e3ca0ffa5636": "Room title",
   "24ee39ebbe0c731c": "Ziel",
+  "76761b7ac7ebd970": "Entscheidungen",
+  "5e233b0dcd05da8d": "Schnittstellen",
+  "77fd465402768fb9": "Hindernisse",
+  "200832540cbf78cf": "Abnahmekriterien",
   "5fe9c8f3a4175a57": "Rollen",
   "53d29597cfcdb35f": "No roles yet.",
   "580f0120f6e45eeb": "Set up roles",
@@ -24172,15 +24458,23 @@
   "ec945e1cbd91d3da": "Agent roles",
   "6ebfba23513ba904": "Connect a provider before adding starter roles.",
   "21efe829ee3f0328": "Reusable names, faces, and instructions for room members.",
+  "ea49315a6c681cb1": "Speicher bearbeiten",
   "526f14160f265ea0": "all",
   "07a996de52f734ce": "Raumnachricht",
   "45d48924b48b3aca": "Schreibe in den Raum. Mit @Kürzel aktivierst du ein Mitglied.",
-  "9a726dafca1759f6": "Reply",
+  "9a726dafca1759f6": "Antworten",
   "3609347453c48937": "The room is not accepting messages.",
   "12f84c5082d21f34": "Delete room",
+  "5c97001e3f845ab6": "This permanently deletes the room, its messages, and its local member threads. Remote member threads are disconnected and interrupted, not deleted. This cannot be undone.",
   "89646f698e5b3c05": "This permanently deletes the room, its messages, and its member threads. This cannot be undone.",
   "f457a28c50b468ff": "Runden",
   "b6f8a2427b542c9e": "Gemeinsamer Speicher",
+  "f0b0db4d3f6074be": "Zusammenarbeit",
+  "74f2b0e8c8306e9b": "Anfrage zur Zusammenarbeit",
+  "f3c0aa92e2b38ab6": "Auftrag",
+  "a3ce84deb90d5c03": "Neu zuweisen",
+  "a7f9deaf023764bd": "Vollständigen Bericht anzeigen",
+  "263ce330e97c3750": "Bericht einklappen",
   "964170d5e9680955": "Mitglied hinzufügen",
   "1095c1478c086648": "Room settings",
   "120e6f20c123b7d4": "turns use this role snapshot",
@@ -24193,9 +24487,12 @@
   "53a96ae8901b5ca9": "Open member transcript",
   "6b6211278781ad8c": "One Markdown document every member receives on its next turn.",
   "ea5eae4c84ac5279": "Der gemeinsame Speicher wurde geändert. Kopiere deine Änderungen vor dem Neuladen.",
+  "b197f1aff7bfbc43": "Version nicht verfügbar.",
   "75d2832985638758": "Verlauf öffnen",
+  "a0a49ee61fcf2670": "Loading output?",
   "8291edd601f8134e": "Projekt nicht verfügbar",
   "3593b26ae11f27b0": "Objective, budget, members, and shared defaults.",
+  "e35cf749d4c3a761": "Changing the objective starts a new room epoch and clears scheduled messages.",
   "27ab4d85b093a0fd": "A default member",
   "29b6ff9860acbddf": "Default member",
   "bb0abe6ca58c43c2": "Choose a member",
@@ -24208,6 +24505,7 @@
   "5c7d644c592c4e7c": "Mitgliedsrolle",
   "49f0483d258934df": "Remote-Mitglied hinzufügen",
   "733bf0dfe8437dfa": "Manage roles",
+  "a7ff2c4b040bb667": "Confirm & save",
   "cca4965d5969b5ef": "Save settings",
   "150201e27bdebd77": "Verbinde eine Umgebung für Agentenräume.",
   "5c60c66007e91321": "Räume",
@@ -24217,6 +24515,11 @@
   "5d1863c937833845": "Zielzyklus",
   "ef255efa28a20799": "Privat übernehmen",
   "7e74202c4b84a7a3": "Frühere Nachrichten laden",
+  "ab7f17b1d63600ea": "Frühere Aufrufe laden",
+  "dbaee56bcc98e827": "Nur Fehler",
+  "dd7b04178d5e559e": "Alle Aufrufe",
+  "a9b25e0678075bb3": "Ältere Aktivitäten wurden gelöscht.",
+  "2daff531527a427c": "Werkzeugaufrufe konnten nicht geladen werden.",
   "4678151a1e87662c": "Gib ein Ziel an und erwähne das erste Mitglied mit @.",
   "625b12d600599a13": "Threads der Raummitglieder ausblenden",
   "b15937f86737ccbb": "Threads der Raummitglieder anzeigen",
@@ -24234,6 +24537,7 @@
   "9046db4a2398e20e": "Slack redirect URL",
   "59683791c9ed95f6": "Slack Events request URL",
   "20e3c913bc0fb8e2": "Google redirect URL",
+  "a32696a1e6e1921d": "Lark Events request URL",
   "f9f589e6c0cf3f5f": "Slack OAuth app",
   "7fe29e9a98b07dad": "Anleitung zur Einrichtung",
   "e3f4d958864c6ba7": "Create a Slack app, enable OAuth, and paste its credentials here. Add the Slack redirect URL above as a Redirect URL and the Events request URL as the Request URL with app_mention, message.channels, message.groups and reaction_added events. Optionally add an App Configuration Token to update the manifest automatically when a workspace connects.",
@@ -24246,8 +24550,14 @@
   "8d8fb7fdf6d207a3": "Create a Google OAuth client (Web application), enable the Gmail API and Google Calendar API, and add the Google redirect URL above as an Authorized redirect URI. Bot connectors request gmail.readonly and calendar.readonly scopes only.",
   "9db1475fac17c758": "Google Client ID",
   "c01cfa2f06cbe0bc": "Google Client Secret",
-  "1d1532acd236f779": "GitHub and Linear",
-  "f2472fff31b50c87": "GitHub connectors reuse your GitHub sign-in from Settings → Source control & issues. Linear connectors reuse the Linear account connected in Settings → Issues. No separate OAuth app is needed.",
+  "b7c9c3787a311aab": "Lark app",
+  "ecff8dbdd40b2c67": "Create a Lark custom app, add the Lark Events request URL above as its event subscription request URL, subscribe to message and reaction events, then paste its App ID, App Secret and Verification Token here. Add the Encrypt Key only if encryption is enabled; leave it empty to receive plaintext events.",
+  "e75b8d951a3e7692": "Lark App ID",
+  "dfc80918dbd3d6b7": "Lark App Secret",
+  "7038a1f6821edfed": "Lark Verification Token",
+  "4a1855431364b7df": "Lark Encrypt Key (optional)",
+  "43e739818eb52031": "GitHub, GitLab and Linear",
+  "d6392d7a80507290": "GitHub and GitLab connectors reuse your sign-in from Settings → Source control & issues. Linear connectors reuse the Linear account connected in Settings → Issues. No separate OAuth app is needed.",
   "2e4a4c3f51078e8e": [["count"], " abgelaufene Aktivitäten"],
   "40a2709515e6f09e": [["count"], " Nachrichten"],
   "23a844fc7765ffcd": ["Cron: ", ["expression"]],

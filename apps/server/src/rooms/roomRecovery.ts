@@ -8,6 +8,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Duration from "effect/Duration";
+import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
@@ -29,6 +30,7 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
   requirePeers,
   serviceScope,
   roomLocks,
+  changes,
   now,
   get,
   gateway,
@@ -41,6 +43,7 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
   requirePeers: Effect.Effect<PeerMcpClient["Service"], RoomError>;
   serviceScope: Scope.Scope;
   roomLocks: KeyedLock<RoomId>;
+  changes: PubSub.PubSub<RoomId>;
   now: () => string;
   get: RoomService["Service"]["get"];
   gateway: RoomGateway["Service"];
@@ -57,9 +60,17 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
     input: RemoteTurn,
     message: string,
   ) {
+    const fallback = yield* sql`UPDATE room_deliveries SET attempts=attempts+1,outcome='completed'
+      WHERE delivery_id=${input.deliveryId} AND outcome='finishing' AND attempts>=4 RETURNING delivery_id`.pipe(
+      Effect.orDie,
+    );
+    if (fallback.length) {
+      yield* PubSub.publish(changes, input.roomId);
+      return true;
+    }
     yield* sql`
       UPDATE room_deliveries SET error = ${message}, attempts = attempts + 1, updated_at = ${now()}
-      WHERE delivery_id = ${input.deliveryId} AND state = 'accepted'
+      WHERE delivery_id = ${input.deliveryId} AND (state = 'accepted' OR outcome='finishing')
     `.pipe(Effect.orDie);
     const [row] = yield* sql<{ readonly attempts: number }>`
       SELECT attempts FROM room_deliveries WHERE delivery_id = ${input.deliveryId} AND state = 'accepted'
@@ -76,6 +87,7 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
         updated_at = ${now()}
       WHERE room_id = ${input.roomId} AND status = 'active'
     `.pipe(Effect.orDie);
+    yield* PubSub.publish(changes, input.roomId);
     return true;
   });
   const watchRemoteDeliveryImpl = Effect.fn("RoomService.watchRemoteDelivery")(function* (
@@ -89,11 +101,12 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
       interactionMode: input.member.role.interactionMode,
     };
     let failures = 0;
+    const replies = new Map<string, RoomReply>();
     const retryDelay = () => Duration.seconds(Math.min(30, 2 ** Math.min(failures, 5)));
     while (true) {
       const [active] = yield* sql<
         Pick<DeliveryRow, "target_message_id">
-      >`SELECT target_message_id FROM room_deliveries WHERE delivery_id=${input.deliveryId} AND state='accepted'`.pipe(
+      >`SELECT target_message_id FROM room_deliveries WHERE delivery_id=${input.deliveryId} AND (state='accepted' OR outcome='finishing')`.pipe(
         Effect.orDie,
       );
       if (!active) return;
@@ -118,14 +131,22 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
         Effect.orElseSucceed(() => undefined),
       );
       if (request) {
-        const reply = yield* handleRemoteOperation(input, request.operation).pipe(
-          Effect.catch((error) => Effect.succeed({ error: error.message })),
-        );
+        let reply = replies.get(request.id);
+        if (reply === undefined) {
+          reply = yield* handleRemoteOperation(input, request.operation).pipe(
+            Effect.catch((error) => Effect.succeed({ error: error.message })),
+          );
+          replies.set(request.id, reply);
+        }
         // Retry only the response. The host may already have committed a memory update or finish.
-        yield* exchange({ id: request.id, reply }).pipe(
+        const delivered = yield* exchange({ id: request.id, reply }).pipe(
           Effect.retry({ times: 3, schedule: Schedule.spaced("500 millis") }),
-          Effect.catch((cause) => Effect.logWarning("Room response unconfirmed", { cause })),
+          Effect.as(true),
+          Effect.catch((cause) =>
+            Effect.logWarning("Room response unconfirmed", { cause }).pipe(Effect.as(false)),
+          ),
         );
+        if (delivered) replies.delete(request.id);
         continue;
       }
       const waited = yield* client
@@ -160,23 +181,24 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
         yield* Effect.sleep(retryDelay());
         continue;
       }
+      const readActivity = (beforePosition?: number) =>
+        client
+          .call({
+            environmentId,
+            tool: "t3_thread_read",
+            limits,
+            arguments: {
+              threadId: input.member.threadId,
+              view: "activity",
+              limit: 32,
+              maxCharsPerItem: 12000,
+              ...(beforePosition === undefined ? {} : { beforePosition }),
+            },
+            success: OrchestratorMcpThreadReadResult,
+          })
+          .pipe(Effect.orElseSucceed(() => undefined));
       const page =
-        waited.timedOut || waited.runId === input.runId
-          ? yield* client
-              .call({
-                environmentId,
-                tool: "t3_thread_read",
-                limits,
-                arguments: {
-                  threadId: input.member.threadId,
-                  view: "activity",
-                  limit: 32,
-                  maxCharsPerItem: 12000,
-                },
-                success: OrchestratorMcpThreadReadResult,
-              })
-              .pipe(Effect.orElseSucceed(() => undefined))
-          : undefined;
+        waited.timedOut || waited.runId === input.runId ? yield* readActivity() : undefined;
       const status = waited.status;
       const completed = !waited.timedOut && waited.runId === input.runId && status === "completed";
       // A steer can predate the activity window. Verify the wake in message history before publishing.
@@ -192,15 +214,41 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
             ).pipe(Effect.orElseSucceed(() => undefined))
           : undefined;
       if (page && result) {
-        yield* recordActivity({
-          threadId: input.member.threadId,
-          deliveryId: input.deliveryId,
-          runId: input.runId,
-          items: page.items,
-        });
+        // Reconcile the complete terminal run, even when it emitted more than one page between polls.
+        const pages = [page];
+        if (!waited.timedOut) {
+          let cursor = page.earlierPosition;
+          while (
+            cursor != null &&
+            !pages
+              .at(-1)!
+              .items.some((item) => item.type === "user_message" && item.runId === input.runId)
+          ) {
+            const older = yield* readActivity(cursor);
+            if (
+              !older ||
+              !older.items.length ||
+              (older.earlierPosition != null && older.earlierPosition >= cursor)
+            )
+              break;
+            pages.push(older);
+            cursor = older.earlierPosition;
+          }
+        }
+        for (const part of pages.reverse())
+          yield* recordActivity({
+            threadId: input.member.threadId,
+            deliveryId: input.deliveryId,
+            runId: input.runId,
+            items: part.items,
+          });
       }
       if (waited.timedOut) {
         failures = 0;
+        yield* sql`UPDATE room_deliveries SET attempts = 0, error = NULL, updated_at = ${now()}
+          WHERE delivery_id = ${input.deliveryId} AND attempts > 0 AND (state = 'accepted' OR outcome = 'finishing')`.pipe(
+          Effect.orDie,
+        );
         continue;
       }
       if (waited.runId !== input.runId || !isRoomTerminal(status)) {
@@ -283,7 +331,7 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
     const rows = yield* sql<DeliveryRow>`
       SELECT delivery.* FROM room_deliveries AS delivery
       JOIN room_members AS member ON member.member_id = delivery.member_id
-      WHERE delivery.state = 'accepted'
+      WHERE (delivery.state = 'accepted' OR delivery.outcome='finishing')
         AND delivery.target_run_id IS NOT NULL
         AND member.generation = delivery.generation
     `.pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<DeliveryRow>));

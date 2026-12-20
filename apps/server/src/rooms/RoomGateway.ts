@@ -1,6 +1,7 @@
 import {
   CommandId,
   type OrchestrationV2Run,
+  type ChatAttachment,
   type MessageId,
   type ProjectId,
   RoomError,
@@ -24,6 +25,7 @@ import {
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as TaskFolders from "../workspace/TaskFolders.ts";
 
 export interface CreateRoomThreadInput {
   readonly projectId: ProjectId;
@@ -31,6 +33,8 @@ export interface CreateRoomThreadInput {
   readonly commandId: CommandId;
   readonly title: string;
   readonly role: RoomRoleSnapshot;
+  readonly worktreePath?: string | undefined;
+  readonly worktreeBranch?: string | undefined;
 }
 
 export interface DeleteRoomThreadInput {
@@ -44,6 +48,7 @@ export interface SendRoomEnvelopeInput {
   readonly messageId: MessageId;
   readonly commandId: CommandId;
   readonly text: string;
+  readonly attachments?: ReadonlyArray<ChatAttachment> | undefined;
 }
 
 export class RoomGateway extends Context.Service<
@@ -54,6 +59,16 @@ export class RoomGateway extends Context.Service<
       remove: boolean,
     ) => Effect.Effect<{ bytes: number; removable: number }, RoomError>;
     readonly createThread: (input: CreateRoomThreadInput) => Effect.Effect<void, RoomError>;
+    readonly createWorkspace: (input: {
+      readonly projectId: ProjectId;
+      readonly branch: string;
+    }) => Effect.Effect<
+      { readonly worktreePath: string; readonly branch: string } | null,
+      RoomError
+    >;
+    readonly removeWorkspace: (input: {
+      readonly worktreePath: string;
+    }) => Effect.Effect<void, RoomError>;
     readonly deleteThread: (input: DeleteRoomThreadInput) => Effect.Effect<void, RoomError>;
     readonly sendEnvelope: (
       input: SendRoomEnvelopeInput,
@@ -88,6 +103,7 @@ const make = Effect.gen(function* () {
   const launch = yield* ThreadLaunchService.ThreadLaunchService;
   const threads = yield* ThreadManagementService.ThreadManagementService;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const taskFolders = yield* TaskFolders.TaskFolders;
 
   const sql = yield* SqlClient.SqlClient;
   const fs = yield* FileSystem.FileSystem;
@@ -151,11 +167,34 @@ const make = Effect.gen(function* () {
         modelSelection: input.role.modelSelection,
         runtimeMode: input.role.runtimeMode,
         interactionMode: input.role.interactionMode,
-        workspaceStrategy: { type: "root" },
+        workspaceStrategy:
+          input.worktreePath === undefined
+            ? { type: "root" }
+            : {
+                type: "existing_worktree",
+                worktreePath: input.worktreePath,
+                ...(input.worktreeBranch === undefined ? {} : { branch: input.worktreeBranch }),
+              },
         createdBy: "user",
         creationSource: "web",
       })
       .pipe(Effect.mapError(failure("Could not create a room member thread.")));
+  });
+
+  const createWorkspace: RoomGateway["Service"]["createWorkspace"] = Effect.fn(
+    "RoomGateway.createWorkspace",
+  )(function* (input) {
+    return yield* taskFolders
+      .createRoomWorkspace(input)
+      .pipe(Effect.mapError(failure("Could not create the room workspace.")));
+  });
+
+  const removeWorkspace: RoomGateway["Service"]["removeWorkspace"] = Effect.fn(
+    "RoomGateway.removeWorkspace",
+  )(function* (input) {
+    yield* taskFolders
+      .removeRoomWorkspace(input)
+      .pipe(Effect.mapError(failure("Could not remove the room workspace.")));
   });
 
   const deleteThread: RoomGateway["Service"]["deleteThread"] = Effect.fn(
@@ -180,7 +219,7 @@ const make = Effect.gen(function* () {
         threadId: input.threadId,
         messageId: input.messageId,
         text: input.text,
-        attachments: [],
+        attachments: input.attachments ?? [],
         mode: "queue",
         createdBy: "agent",
         creationSource: "server",
@@ -247,6 +286,8 @@ const make = Effect.gen(function* () {
   return {
     attachments,
     createThread,
+    createWorkspace,
+    removeWorkspace,
     deleteThread,
     sendEnvelope,
     isThreadIdle,

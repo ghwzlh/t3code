@@ -697,6 +697,15 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       });
       continue;
     }
+    if (
+      item.type === "user_message" &&
+      item.createdBy !== "user" &&
+      item.creationSource === "server" &&
+      item.text.trimStart().startsWith("[Swarm board update:")
+    ) {
+      committedMessageIds.add(item.messageId);
+      continue;
+    }
     if (item.type === "user_message" || item.type === "assistant_message") {
       const message: ChatMessage = {
         id: item.messageId,

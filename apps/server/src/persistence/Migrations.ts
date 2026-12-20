@@ -459,6 +459,12 @@ const migrationEntries = [
   [163, "RoomScheduledMessages", () => import("./Migrations/163_RoomScheduledMessages.ts")],
   [164, "UnlimitedRoomTurns", () => import("./Migrations/164_UnlimitedRoomTurns.ts")],
   [165, "RoomStorage", () => import("./Migrations/165_RoomStorage.ts")],
+  [166, "RoomAttachments", () => import("./Migrations/166_RoomAttachments.ts")],
+  [167, "RoomCoordination", () => import("./Migrations/167_RoomCoordination.ts")],
+  [168, "RoomWorkspace", () => import("./Migrations/168_RoomWorkspace.ts")],
+  [169, "RoomCollaboration", () => import("./Migrations/169_RoomCollaboration.ts")],
+  [170, "RoomActivityPresentation", () => import("./Migrations/170_RoomActivityPresentation.ts")],
+  [171, "Swarms", () => import("./Migrations/171_Swarms.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);

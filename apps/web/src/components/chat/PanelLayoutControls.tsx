@@ -1,4 +1,5 @@
 import {
+  NetworkIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
@@ -26,6 +27,10 @@ export interface PanelLayoutControlsProps {
   showThreadPanelControl?: boolean;
   showTerminalControl?: boolean;
   showRightPanelControl?: boolean;
+  showSwarmControl?: boolean;
+  swarmOpen?: boolean;
+  swarmActiveWorkerCount?: number;
+  onToggleSwarm?: () => void;
   terminalAvailable: boolean;
   terminalOpen: boolean;
   terminalShortcutLabel: string | null;
@@ -46,6 +51,10 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   showThreadPanelControl = true,
   showTerminalControl = true,
   showRightPanelControl = true,
+  showSwarmControl = false,
+  swarmOpen = false,
+  swarmActiveWorkerCount = 0,
+  onToggleSwarm,
   terminalAvailable,
   terminalOpen,
   terminalShortcutLabel,
@@ -100,6 +109,33 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}
+      {showSwarmControl && onToggleSwarm ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={
+            swarmActiveWorkerCount > 0
+              ? gt`Swarm Mode (${{ count: swarmActiveWorkerCount }} active)`
+              : gt`Toggle Swarm Mode`
+          }
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={swarmOpen}
+            onPressedChange={onToggleSwarm}
+            aria-label={gt`Toggle Swarm Mode`}
+            variant="ghost"
+            size="sm"
+          >
+            <NetworkIcon className="size-4" />
+            {swarmActiveWorkerCount > 0 ? (
+              <span className="ml-0.5 rounded-full bg-primary/15 px-1 font-mono text-3xs leading-4 font-semibold text-primary">
+                {swarmActiveWorkerCount}
+              </span>
+            ) : null}
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}

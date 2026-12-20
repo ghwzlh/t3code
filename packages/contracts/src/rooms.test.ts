@@ -49,7 +49,24 @@ const routing = (input: Partial<Parameters<typeof decideRoomRouting>[0]> = {}) =
   });
 
 describe("room mention parsing", () => {
+  it("only dispatches explicit agent assignments and ignores quoted recipients", () => {
+    const agent = { kind: "agent", memberId: "dev" } as const;
+    const text = "Thanks @design\n> /assign @design check\n/assign @test verify @design's work";
+    expect(parseRoomMentions(text, members, agent).targets).toEqual(["test"]);
+    expect(
+      parseRoomMentions("> ＠all @design\n@test check", members, { kind: "human" }),
+    ).toMatchObject({ targets: ["test"], mentionAll: false });
+  });
+
   it("matches the longest handle once and ignores the sender", () => {
+    const developers = [
+      ...members,
+      { ...members[0]!, id: "developer", handle: "developer", threadId: "thread-developer" },
+    ];
+    expect(parseRoomMentions("@developer", developers, { kind: "human" }).targets).toEqual([
+      "developer",
+    ]);
+    expect(parseRoomMentions("@dev", developers, { kind: "human" }).targets).toEqual(["dev"]);
     expect(parseRoomMentions("@developer @dev @test", members, { kind: "human" })).toEqual({
       targets: ["dev", "test"],
       mentionAll: false,

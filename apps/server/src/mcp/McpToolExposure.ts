@@ -10,6 +10,10 @@ const DIRECT_TOOLS: ReadonlySet<string> = new Set([
   "orchestrator_capabilities",
   "delegate_task",
   "task_status",
+  "swarm",
+  "post_message",
+  "read_board",
+  "swarm_wait",
   TOOL_SEARCH,
 ]);
 

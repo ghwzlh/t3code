@@ -11,6 +11,7 @@ import { makeRoomRecovery } from "./roomRecovery.ts";
 import {
   CommandId,
   EnvironmentId,
+  ChatAttachment,
   MessageId,
   OrchestratorMcpThreadReadResult,
   OrchestratorMcpThreadInterruptResult,
@@ -31,6 +32,7 @@ import {
   type RoomMemberActionInput,
   RoomMessageId,
   type RoomFrame,
+  type RoomGetInput,
   type RoomSummary,
   type RoomSummaryMember,
   type RoomPostInput,
@@ -67,11 +69,37 @@ import {
 } from "./roomRows.ts";
 import * as RoomRoles from "./RoomRoles.ts";
 import * as RoomGateway from "./RoomGateway.ts";
-import { decideRoomRouting, parseRoomMentions } from "@t3tools/contracts";
+import { makeRoomCollaboration } from "./roomCollaboration.ts";
+import {
+  roomCoordinationSignal,
+  declinedRoomRequests,
+  roomDirectives,
+  decideRoomRouting,
+  parseRoomMentions,
+  roomAssignments,
+} from "@t3tools/contracts";
 import { formatRoomEnvelope, lastFittingSequence, snapshotOfRole } from "./roomContext.ts";
 import { isRoomTerminal, lookupRemoteDelivery } from "./roomDelivery.ts";
 import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
+import * as FileSystem from "effect/FileSystem";
+import * as DocumentText from "../provider/DocumentText.ts";
+import * as ServerConfig from "../config.ts";
+import {
+  attachmentIsPendingUpload,
+  claimPendingAttachments,
+  releaseClaimedAttachments,
+} from "../orchestration-v2/AttachmentClaims.ts";
+import {
+  parseThreadSegmentFromAttachmentId,
+  resolveAttachmentPathById,
+  toSafeThreadAttachmentSegment,
+} from "../attachmentStore.ts";
+import { attachmentStoragePaths } from "../attachmentPaths.ts";
 
+const encodeAttachments = Schema.encodeSync(Schema.fromJsonString(Schema.Array(ChatAttachment)));
+const decodeAttachments = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Array(ChatAttachment)),
+);
 const RemoteLaunchResult = Schema.Struct({ threadId: ThreadId });
 
 const encodeJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown)) as (
@@ -90,8 +118,25 @@ const mapInternalFailure =
   (cause: unknown): RoomError =>
     isRoomError(cause) ? cause : asError("unavailable", message)(cause);
 
+function assignmentLines(text: string, handle: string) {
+  return roomAssignments(text)
+    .filter((assignment) => assignment.handle === handle)
+    .map(({ task }) => task);
+}
+
 function activeIds(room: Room) {
   return room.members.filter((member) => member.status === "active").map((member) => member.id);
+}
+
+function roomWorkspace(room: Pick<Room, "worktreePath" | "worktreeBranch">) {
+  return room.worktreePath === undefined || room.worktreePath === null
+    ? undefined
+    : {
+        worktreePath: room.worktreePath,
+        ...(room.worktreeBranch === undefined || room.worktreeBranch === null
+          ? {}
+          : { worktreeBranch: room.worktreeBranch }),
+      };
 }
 
 function toMentionMembers(room: Room) {
@@ -119,6 +164,7 @@ export interface RoomFinishServiceInput {
   readonly roomId: RoomId;
   readonly memberId: RoomMemberId;
   readonly summary: string;
+  readonly reviewedThrough?: number | undefined;
 }
 
 export class RoomService extends Context.Service<
@@ -127,7 +173,11 @@ export class RoomService extends Context.Service<
     readonly storage: ReturnType<typeof makeRoomStorage>;
     readonly remote: ReturnType<typeof makeRoomExchange>;
     readonly list: (projectId?: string) => Effect.Effect<ReadonlyArray<RoomSummary>, RoomError>;
-    readonly get: (roomId: RoomId, beforeSequence?: number) => Effect.Effect<Room, RoomError>;
+    readonly get: (
+      roomId: RoomId,
+      beforeSequence?: number,
+      options?: RoomGetInput,
+    ) => Effect.Effect<Room, RoomError>;
     readonly forThread: (
       threadId: ThreadId,
     ) => Effect.Effect<{ readonly room: Room; readonly member: RoomMember } | null, RoomError>;
@@ -166,6 +216,11 @@ export class RoomService extends Context.Service<
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
+  const attachmentContext = yield* Effect.context<
+    ServerConfig.ServerConfig | DocumentText.DocumentText | FileSystem.FileSystem
+  >();
+  const config = yield* ServerConfig.ServerConfig;
+  const fileSystem = yield* FileSystem.FileSystem;
   const random = yield* SecureRandom.SecureRandom;
   const roles = yield* RoomRoles.RoomRoleStore;
   const gateway = yield* RoomGateway.RoomGateway;
@@ -175,7 +230,96 @@ const make = Effect.gen(function* () {
   const changes = yield* PubSub.unbounded<RoomId>();
   const now = () => DateTime.formatIso(DateTime.nowUnsafe());
 
-  const storage = makeRoomStorage(sql, roomLocks, changes, gateway);
+  const attachmentNotice = (attachments: ReadonlyArray<ChatAttachment>) =>
+    attachments.map((attachment) => `[Attachment: ${attachment.name}]`).join("\n");
+  const readAttachmentDirectory = () =>
+    fileSystem
+      .readDirectory(config.attachmentsDir)
+      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
+  /**
+   * Bytes of the files this room owns. A file's room-prefix id names ownership outright, so the
+   * delete path sweeps every prefixed file — including one a crash left between claim and insert.
+   */
+  const roomAttachments = Effect.fn("RoomService.roomAttachments")(function* (
+    roomId: RoomId,
+    remove: boolean,
+    directoryEntries?: ReadonlyArray<string>,
+  ) {
+    const owner = toSafeThreadAttachmentSegment(roomId);
+    if (!owner) return { bytes: 0, removable: 0 };
+    const entries = directoryEntries ?? (yield* readAttachmentDirectory());
+    const stems = new Set<string>();
+    for (const entry of entries) {
+      if (entry.endsWith(".part")) continue;
+      const dot = entry.lastIndexOf(".");
+      const stem = dot > 0 ? entry.slice(0, dot) : entry;
+      if (stem.startsWith(`${owner}-`) && parseThreadSegmentFromAttachmentId(stem) === owner)
+        stems.add(stem);
+    }
+    let bytes = 0;
+    let removable = 0;
+    for (const stem of stems) {
+      const path = resolveAttachmentPathById({
+        attachmentsDir: config.attachmentsDir,
+        attachmentId: stem,
+      });
+      if (!path) continue;
+      for (const stored of attachmentStoragePaths(path)) {
+        if (!(yield* fileSystem.exists(stored).pipe(Effect.orElseSucceed(() => false)))) continue;
+        const stat = yield* fileSystem.stat(stored).pipe(Effect.orElseSucceed(() => null));
+        if (stat?.type !== "File") continue;
+        bytes += Number(stat.size);
+        removable += Number(stat.size);
+        if (remove) yield* fileSystem.remove(stored, { force: true }).pipe(Effect.ignore);
+      }
+    }
+    return { bytes, removable };
+  });
+  const discardRoomAttachments = Effect.fn("RoomService.discardRoomAttachments")(function* (
+    attachments: ReadonlyArray<ChatAttachment>,
+    roomId: RoomId,
+  ) {
+    const owner = toSafeThreadAttachmentSegment(roomId);
+    if (!owner) return;
+    for (const attachment of attachments) {
+      if (parseThreadSegmentFromAttachmentId(attachment.id) !== owner) continue;
+      const referenced = yield* sql`
+        SELECT 1 FROM room_messages m, json_each(m.attachments_json) a
+        WHERE m.room_id=${roomId} AND m.attachments_json IS NOT NULL AND json_extract(a.value,'$.id')=${attachment.id}
+        UNION ALL
+        SELECT 1 FROM room_scheduled_messages s, json_each(s.attachments_json) a
+        WHERE s.room_id=${roomId} AND s.attachments_json IS NOT NULL AND json_extract(a.value,'$.id')=${attachment.id}
+        LIMIT 1
+      `.pipe(Effect.orElseSucceed(() => [{ referenced: 1 }]));
+      if (referenced.length) continue;
+      const path = resolveAttachmentPathById({
+        attachmentsDir: config.attachmentsDir,
+        attachmentId: attachment.id,
+      });
+      if (!path) continue;
+      yield* Effect.forEach(
+        attachmentStoragePaths(path),
+        (stored) => fileSystem.remove(stored, { force: true }).pipe(Effect.ignore),
+        { discard: true },
+      );
+    }
+  });
+
+  const collectScheduledAttachments = Effect.fnUntraced(function* (roomId: RoomId) {
+    const rows = yield* sql<{
+      attachments_json: string;
+    }>`SELECT attachments_json FROM room_scheduled_messages WHERE room_id=${roomId} AND attachments_json IS NOT NULL`;
+    return rows.flatMap((row) => decodeAttachments(row.attachments_json));
+  });
+  const storage = makeRoomStorage(
+    sql,
+    roomLocks,
+    changes,
+    gateway,
+    roomAttachments,
+    readAttachmentDirectory,
+  );
+  const collaboration = makeRoomCollaboration(sql);
   const activity = makeRoomActivity(sql, roomLocks, changes);
   const recordActivity = (input: ActivityInput) =>
     activity
@@ -190,8 +334,12 @@ const make = Effect.gen(function* () {
 
   const messageRows = (roomId: RoomId, beforeSequence?: number) =>
     sql<MessageRow>`
-      SELECT * FROM room_messages
-      WHERE room_id = ${roomId} AND sequence < ${beforeSequence ?? Number.MAX_SAFE_INTEGER}
+      SELECT m.*, (SELECT d.through_sequence FROM room_deliveries d
+        JOIN room_members member ON member.member_id = d.member_id
+        WHERE d.target_run_id = m.source_run_id AND d.room_id = m.room_id
+          AND member.thread_id = m.source_thread_id LIMIT 1) AS through_sequence
+      FROM room_messages m
+      WHERE m.room_id = ${roomId} AND sequence < ${beforeSequence ?? Number.MAX_SAFE_INTEGER}
       ORDER BY sequence DESC LIMIT 40
     `;
 
@@ -227,8 +375,28 @@ const make = Effect.gen(function* () {
   const detail = Effect.fn("RoomService.detail")(function* (
     roomId: RoomId,
     beforeSequence?: number,
+    options?: RoomGetInput,
   ) {
-    const room = yield* get(roomId, beforeSequence);
+    const base = yield* get(roomId, beforeSequence);
+    const readError = asError("unavailable", "Could not read room collaboration.");
+    if (options?.tools)
+      return {
+        ...base,
+        messages: [],
+        ...(yield* collaboration.tools(base, options.tools).pipe(Effect.mapError(readError))),
+      };
+    if (options?.memoryVersion)
+      return {
+        ...base,
+        messages: [],
+        memoryRevision: yield* collaboration
+          .revision(base, options.memoryVersion)
+          .pipe(Effect.mapError(readError)),
+      };
+    const room = {
+      ...base,
+      ...(yield* collaboration.snapshot(base, beforeSequence).pipe(Effect.mapError(readError))),
+    };
     const activities = yield* activity
       .page(
         roomId,
@@ -237,18 +405,43 @@ const make = Effect.gen(function* () {
       )
       .pipe(Effect.mapError(asError("unavailable", "Could not read room activity.")));
     if (beforeSequence !== undefined) return { ...room, activities };
+    const tasks = yield* sql<{
+      memberId: RoomMemberId;
+      runId: string | null;
+      throughSequence: number;
+      pending: number;
+    }>`
+      SELECT member_id AS memberId, MAX(CASE WHEN state='accepted' THEN target_run_id END) AS runId,
+        COALESCE(MAX(CASE WHEN state='accepted' THEN through_sequence END), MAX(through_sequence)) AS throughSequence,
+        SUM(CASE WHEN state='accepted' THEN 0 ELSE 1 END) AS pending
+      FROM room_deliveries WHERE room_id=${roomId} AND state IN ('pending','uncertain','accepted')
+      GROUP BY member_id ORDER BY member_id`.pipe(
+      Effect.mapError(asError("unavailable", "Could not load room tasks.")),
+    );
     const scheduled = yield* sql<{
       id: string;
-      preview: string;
+      text: string;
+      attachments_json: string | null;
       sendAt: string;
       failed: number;
-    }>`SELECT id, substr(text,1,100) AS preview, send_at AS sendAt, failed FROM room_scheduled_messages WHERE room_id=${roomId} ORDER BY send_at, id`.pipe(
+    }>`SELECT id, text, attachments_json, send_at AS sendAt, failed FROM room_scheduled_messages WHERE room_id=${roomId} ORDER BY send_at, id`.pipe(
       Effect.mapError(asError("unavailable", "Could not load scheduled room messages.")),
     );
     return {
       ...room,
       activities,
-      scheduled: scheduled.map((item) => ({ ...item, failed: !!item.failed })),
+      tasks: tasks.map((task) => ({ ...task, runId: task.runId ?? undefined })),
+      scheduled: scheduled.map(({ text, attachments_json, ...item }) => ({
+        ...item,
+        preview: [
+          text.slice(0, 100),
+          attachments_json ? attachmentNotice(decodeAttachments(attachments_json)) : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 200),
+        failed: !!item.failed,
+      })),
     };
   });
 
@@ -259,7 +452,7 @@ const make = Effect.gen(function* () {
       LIMIT 1
     `.pipe(Effect.mapError(asError("unavailable", "Could not read the room membership.")));
     if (binding === undefined) return null;
-    const room = yield* get(RoomId.make(binding.room_id));
+    const room = yield* detail(RoomId.make(binding.room_id));
     const member = room.members.find((candidate) => candidate.id === binding.member_id);
     return member === undefined ? null : { room, member };
   });
@@ -275,38 +468,40 @@ const make = Effect.gen(function* () {
       WHERE status != 'archived' ${projectId === undefined ? sql`` : sql`AND project_id = ${projectId}`}
       ORDER BY updated_at DESC
     `.pipe(Effect.mapError(asError("unavailable", "Could not list rooms.")));
-    const summaries: RoomSummary[] = [];
-    for (const row of rows) {
-      const memberRows = yield* sql<MemberRow>`
-        SELECT * FROM room_members WHERE room_id = ${row.room_id}
-        ORDER BY created_at, member_id
-      `.pipe(Effect.mapError(asError("unavailable", "Could not list room members.")));
-      const members = memberRows.map((memberRow): RoomSummaryMember => {
-        const member = decodeMember(memberRow);
-        return {
-          id: member.id,
-          threadId: member.threadId,
-          name: member.role.name,
-          handle: member.role.handle,
-          avatar: member.role.avatar,
-          accentColor: member.role.accentColor,
-          providerInstanceId: member.role.providerInstanceId,
-          status: member.status,
-          ...(member.environmentId === undefined ? {} : { environmentId: member.environmentId }),
-        };
-      });
-      summaries.push({
-        id: RoomId.make(row.room_id),
-        projectId: row.project_id,
-        title: row.title,
-        status: roomStatus(row),
-        turnsUsed: row.turns_used,
-        maxTurns: row.max_turns,
-        members,
-        updatedAt: row.updated_at,
-      });
+    if (rows.length === 0) return [];
+    const allMembers = yield* sql<MemberRow>`
+      SELECT * FROM room_members
+      WHERE room_id IN ${sql.in(rows.map((row) => row.room_id))}
+      ORDER BY created_at, member_id
+    `.pipe(Effect.mapError(asError("unavailable", "Could not list room members.")));
+    const membersByRoom = new Map<string, RoomSummaryMember[]>();
+    for (const memberRow of allMembers) {
+      const member = decodeMember(memberRow);
+      const summaryMember: RoomSummaryMember = {
+        id: member.id,
+        threadId: member.threadId,
+        name: member.role.name,
+        handle: member.role.handle,
+        avatar: member.role.avatar,
+        accentColor: member.role.accentColor,
+        providerInstanceId: member.role.providerInstanceId,
+        status: member.status,
+        ...(member.environmentId === undefined ? {} : { environmentId: member.environmentId }),
+      };
+      const existing = membersByRoom.get(memberRow.room_id);
+      if (existing) existing.push(summaryMember);
+      else membersByRoom.set(memberRow.room_id, [summaryMember]);
     }
-    return summaries;
+    return rows.map((row): RoomSummary => ({
+      id: RoomId.make(row.room_id),
+      projectId: row.project_id,
+      title: row.title,
+      status: roomStatus(row),
+      turnsUsed: row.turns_used,
+      maxTurns: row.max_turns,
+      members: membersByRoom.get(row.room_id) ?? [],
+      updatedAt: row.updated_at,
+    }));
   });
 
   const insertMember = Effect.fnUntraced(function* (
@@ -315,25 +510,43 @@ const make = Effect.gen(function* () {
     role: RoomRoleSnapshot,
     index: number,
     createdAt: string,
+    workspace?: { readonly worktreePath?: string; readonly worktreeBranch?: string },
   ) {
     const memberId = RoomMemberId.make(`member:${roomId}:${index}`);
     const threadId = roomMemberThreadId(roomId, index);
-    yield* gateway
-      .createThread({
-        projectId,
-        threadId,
-        commandId: CommandId.make(`command:${roomId}:member:${index}:create`),
-        title: `${role.name} · ${role.handle}`,
-        role,
-      })
-      .pipe(Effect.mapError((error) => error));
-    yield* sql`
-      INSERT INTO room_members (
-        member_id, room_id, thread_id, role_snapshot_json, status, generation,
-        unread_from, last_spoke_at, created_at
-      )
-      VALUES (${memberId}, ${roomId}, ${threadId}, ${encodeJson(role)}, 'active', 1, 0, NULL, ${createdAt})
-    `.pipe(Effect.mapError(asError("conflict", "Could not add the room member.")));
+    yield* Effect.gen(function* () {
+      yield* gateway
+        .createThread({
+          projectId,
+          threadId,
+          commandId: CommandId.make(`command:${roomId}:member:${index}:create`),
+          title: `${role.name} · ${role.handle}`,
+          role,
+          ...(workspace?.worktreePath === undefined
+            ? {}
+            : { worktreePath: workspace.worktreePath }),
+          ...(workspace?.worktreeBranch === undefined
+            ? {}
+            : { worktreeBranch: workspace.worktreeBranch }),
+        })
+        .pipe(Effect.mapError((error) => error));
+      yield* sql`
+        INSERT INTO room_members (
+          member_id, room_id, thread_id, role_snapshot_json, status, generation,
+          unread_from, last_spoke_at, created_at
+        )
+        VALUES (${memberId}, ${roomId}, ${threadId}, ${encodeJson(role)}, 'active', 1, 0, NULL, ${createdAt})
+      `.pipe(Effect.mapError(asError("conflict", "Could not add the room member.")));
+    }).pipe(
+      Effect.onError(() =>
+        gateway
+          .deleteThread({
+            threadId,
+            commandId: CommandId.make(`command:${roomId}:rollback-thread:${threadId}`),
+          })
+          .pipe(Effect.ignore),
+      ),
+    );
     return decodeMember({
       member_id: memberId,
       room_id: roomId,
@@ -548,58 +761,121 @@ const make = Effect.gen(function* () {
         message: `A room may have at most ${ROOM_MAX_MEMBERS} members.`,
       });
     }
+    if (input.coordinatorHandle && !handles.has(input.coordinatorHandle)) {
+      return yield* new RoomError({
+        code: "invalid_request",
+        message: "Choose an active coordinator.",
+      });
+    }
     const uuid = yield* random.uuidV4();
     const roomId = RoomId.make(`room:${uuid}`);
     const roomThreadId = ThreadId.make(`thread:room:${uuid}`);
     const projectId = ProjectId.make(input.projectId);
     const createdAt = now();
-    const members = yield* Effect.forEach(snapshots, (role, index) =>
-      insertMember(roomId, projectId, role, index, createdAt),
-    );
-    const defaultMemberId =
-      input.unmentionedPolicy === "member" && members.length === 1 ? members[0]?.id : undefined;
-    yield* sql`
-      INSERT INTO rooms (
-        room_id, project_id, title, objective, room_thread_id, status, epoch, turns_used,
-        max_turns, max_depth, max_targets, unmentioned_policy, default_member_id,
-        last_speaker_member_id, pause_reason, finish_requested_by, next_sequence,
-        memory_content, memory_version, memory_updated_at, memory_updated_by,
-        created_at, updated_at
-      )
-      VALUES (
-        ${roomId}, ${projectId}, ${input.title}, ${input.objective}, ${roomThreadId}, 'active', 1, 0,
-        ${input.maxTurns ?? ROOM_DEFAULT_MAX_TURNS}, ${input.maxDepth ?? ROOM_DEFAULT_MAX_DEPTH},
-        ${ROOM_MAX_TARGETS}, ${input.unmentionedPolicy ?? "none"}, ${defaultMemberId ?? null}, NULL, NULL, NULL, 1,
-        '', 0, ${createdAt}, NULL, ${createdAt}, ${createdAt}
-      )
-    `.pipe(Effect.mapError(asError("unavailable", "Could not save the room.")));
+    const workspace = yield* gateway.createWorkspace({
+      projectId,
+      branch: `t3/room-${uuid.slice(0, 8)}`,
+    });
+    const workspaceFields =
+      workspace === null
+        ? undefined
+        : { worktreePath: workspace.worktreePath, worktreeBranch: workspace.branch };
+    const attemptedThreadIds: ThreadId[] = [];
+    const members: RoomMember[] = [];
+    const cleanupCreate = Effect.gen(function* () {
+      yield* sql`DELETE FROM room_members WHERE room_id = ${roomId}`.pipe(Effect.ignore);
+      for (const threadId of attemptedThreadIds) {
+        yield* gateway
+          .deleteThread({
+            threadId,
+            commandId: CommandId.make(`command:${roomId}:cleanup-thread:${threadId}`),
+          })
+          .pipe(Effect.ignore);
+      }
+      if (workspace !== null) {
+        yield* gateway
+          .removeWorkspace({ worktreePath: workspace.worktreePath })
+          .pipe(Effect.ignore);
+      }
+    });
+    yield* Effect.gen(function* () {
+      for (const [index, role] of snapshots.entries()) {
+        attemptedThreadIds.push(roomMemberThreadId(roomId, index));
+        members.push(
+          yield* insertMember(roomId, projectId, role, index, createdAt, workspaceFields),
+        );
+      }
+      const coordinator =
+        input.coordinatorHandle === null ||
+        (input.coordinatorHandle === undefined && members.length === 1)
+          ? undefined
+          : (members.find((member) => member.role.handle === (input.coordinatorHandle ?? "lead")) ??
+            (members.length > 1 ? members[0] : undefined));
+      const defaultMemberId =
+        input.unmentionedPolicy === "member" && members.length === 1 ? members[0]?.id : undefined;
+      yield* sql`
+        INSERT INTO rooms (
+          room_id, project_id, title, objective, room_thread_id, worktree_path, worktree_branch,
+          status, epoch, turns_used, max_turns, max_depth, max_targets, coordinator_id,
+          unmentioned_policy, default_member_id, last_speaker_member_id, pause_reason,
+          finish_requested_by, next_sequence, memory_content, memory_version, memory_updated_at,
+          memory_updated_by, created_at, updated_at
+        )
+        VALUES (
+          ${roomId}, ${projectId}, ${input.title}, ${input.objective}, ${roomThreadId},
+          ${workspace?.worktreePath ?? null}, ${workspace?.branch ?? null},
+          'active', 1, 0, ${input.maxTurns ?? ROOM_DEFAULT_MAX_TURNS},
+          ${input.maxDepth ?? ROOM_DEFAULT_MAX_DEPTH}, ${ROOM_MAX_TARGETS}, ${coordinator?.id ?? null},
+          ${input.unmentionedPolicy ?? "none"}, ${defaultMemberId ?? null}, NULL, NULL, NULL, 1,
+          '', 0, ${createdAt}, NULL, ${createdAt}, ${createdAt}
+        )
+      `.pipe(Effect.mapError(asError("unavailable", "Could not save the room.")));
+    }).pipe(Effect.onError(() => cleanupCreate));
 
     yield* Effect.annotateCurrentSpan({ "room.id": roomId, members: members.length });
     return yield* get(roomId);
   });
 
+  const cancelRequests = (roomId: RoomId) =>
+    sql`UPDATE room_receipts SET disposition='cancelled' WHERE disposition='requested' AND message_id IN (SELECT message_id FROM room_messages WHERE room_id=${roomId})`;
+
   const resetEpoch = Effect.fnUntraced(function* (room: Room, at: string) {
+    const scheduledAttachments = yield* collectScheduledAttachments(room.id);
     yield* sql`DELETE FROM room_scheduled_messages WHERE room_id=${room.id}`;
+    yield* cancelRequests(room.id);
     yield* sql`UPDATE rooms SET epoch=epoch+1, turns_used=0, last_speaker_member_id=NULL, finish_requested_by=NULL WHERE room_id=${room.id}`;
-    yield* sql`UPDATE room_deliveries SET state=CASE WHEN state='uncertain' THEN 'stopping' ELSE 'cancelled' END,envelope=NULL,updated_at=${at}
-      WHERE room_id=${room.id} AND state IN ('pending','failed','accepted','uncertain')`;
+    yield* sql`UPDATE room_deliveries SET
+      state=CASE WHEN state IN ('accepted','uncertain') OR outcome='finishing' THEN 'stopping' ELSE 'cancelled' END,
+      outcome=CASE WHEN outcome='finishing' THEN NULL ELSE outcome END,
+      envelope=NULL,
+      updated_at=${at}
+      WHERE room_id=${room.id} AND (state IN ('pending','failed','accepted','uncertain') OR outcome='finishing')`;
     yield* sql`UPDATE room_members SET unread_from=${room.nextSequence - 1} WHERE room_id=${room.id}`;
+    return scheduledAttachments;
   });
 
   const update = Effect.fn("RoomService.update")(function* (input: RoomUpdateInput) {
     const room = yield* get(input.roomId);
     const at = now();
+    if (input.coordinatorId && !activeIds(room).includes(input.coordinatorId)) {
+      return yield* new RoomError({
+        code: "invalid_request",
+        message: "Choose an active coordinator.",
+      });
+    }
     const reset = input.objective !== undefined && input.objective !== room.objective;
-    yield* sql
+    const discarded = yield* sql
       .withTransaction(
         Effect.gen(function* () {
-          if (reset) yield* resetEpoch(room, at);
+          const scheduledAttachments = reset ? yield* resetEpoch(room, at) : [];
+          if (!reset && input.coordinatorId === null) yield* cancelRequests(room.id);
           yield* sql`
       UPDATE rooms SET
         title = ${input.title ?? room.title},
         objective = ${input.objective ?? room.objective},
         max_turns = ${input.maxTurns ?? room.maxTurns},
         max_depth = ${input.maxDepth ?? room.maxDepth},
+        coordinator_id = ${input.coordinatorId === undefined ? (room.coordinatorId ?? null) : input.coordinatorId},
         unmentioned_policy = ${input.unmentionedPolicy ?? room.unmentionedPolicy},
         default_member_id = ${
           input.defaultMemberId === undefined
@@ -609,9 +885,12 @@ const make = Effect.gen(function* () {
         updated_at = ${at}
       WHERE room_id = ${room.id}
     `;
+          return scheduledAttachments;
         }),
       )
       .pipe(Effect.mapError(asError("unavailable", "Could not update the room.")));
+    if (discarded.length) yield* discardRoomAttachments(discarded, room.id);
+    if (reset) yield* confirmStops(room.id);
     return yield* get(room.id);
   });
 
@@ -644,10 +923,27 @@ const make = Effect.gen(function* () {
     return deliveryId;
   });
 
+  const validateReply = Effect.fnUntraced(function* (roomId: RoomId, replyTo?: RoomMessageId) {
+    if (
+      replyTo &&
+      !(yield* sql`SELECT 1 FROM room_messages WHERE room_id=${roomId} AND message_id=${replyTo}`.pipe(
+        Effect.mapError(asError("unavailable", "Could not read reply source.")),
+      )).length
+    ) {
+      return yield* new RoomError({
+        code: "invalid_request",
+        message: "The reply source is missing from this room.",
+      });
+    }
+  });
+
   const schedule = Effect.fn("RoomService.schedule")(
     function* (input: RoomScheduleInput) {
       const room = yield* get(input.roomId);
       if ("cancelId" in input) {
+        const [pending] = yield* sql<{
+          readonly attachments_json: string | null;
+        }>`SELECT attachments_json FROM room_scheduled_messages WHERE room_id=${room.id} AND id=${input.cancelId}`;
         const removed =
           yield* sql`DELETE FROM room_scheduled_messages WHERE room_id=${room.id} AND id=${input.cancelId} RETURNING id`;
         if (!removed.length)
@@ -655,53 +951,112 @@ const make = Effect.gen(function* () {
             code: "conflict",
             message: "This scheduled message is no longer pending.",
           });
+        yield* discardRoomAttachments(
+          pending?.attachments_json ? decodeAttachments(pending.attachments_json) : [],
+          room.id,
+        );
       } else {
+        const attachments = input.attachments ?? [];
+        if (input.text.trim() === "" && attachments.length === 0)
+          return yield* new RoomError({
+            code: "invalid_request",
+            message: "Write a message or attach a file.",
+          });
         if (room.status !== "active")
           return yield* new RoomError({
             code: "invalid_request",
             message: "Resume the room before scheduling a message.",
           });
+        yield* validateReply(room.id, input.replyTo);
+        // Claim at schedule time: a pending upload expires in 24 hours, and the file must
+        // outlive that window so the message can still send its contents when it comes due.
+        const { claimed, rollback } = yield* claimPostAttachments(room.id, attachments);
         const sendAt = DateTime.formatIso(
           DateTime.addDuration(DateTime.nowUnsafe(), input.halfHours * 1_800_000),
         );
         const id = yield* random.uuidV4();
-        yield* sql`INSERT INTO room_scheduled_messages (id,room_id,text,send_at) VALUES (${id},${room.id},${input.text},${sendAt})`;
+        yield* sql`INSERT INTO room_scheduled_messages (id,room_id,text,reply_to,attachments_json,send_at) VALUES (${id},${room.id},${input.text},${input.replyTo ?? null},${claimed.attachments.length ? encodeAttachments(claimed.attachments) : null},${sendAt})`.pipe(
+          Effect.mapError(asError("unavailable", "Could not schedule the room message.")),
+          Effect.onError(() => rollback),
+        );
       }
       return yield* detail(input.roomId);
     },
     Effect.mapError(mapInternalFailure("Could not update the scheduled message.")),
   );
 
+  const claimPostAttachments = Effect.fn("RoomService.claimPostAttachments")(function* (
+    roomId: RoomId,
+    attachments: ReadonlyArray<ChatAttachment>,
+  ) {
+    const owner = toSafeThreadAttachmentSegment(roomId);
+    for (const attachment of attachments) {
+      if (
+        !attachmentIsPendingUpload(attachment) &&
+        (!owner || parseThreadSegmentFromAttachmentId(attachment.id) !== owner)
+      ) {
+        return yield* new RoomError({
+          code: "invalid_request",
+          message: `Attachment '${attachment.name}' does not belong to this room.`,
+        });
+      }
+    }
+    const claimed = yield* claimPendingAttachments({ threadId: roomId, attachments }).pipe(
+      Effect.provide(attachmentContext),
+      Effect.mapError(
+        (cause) => new RoomError({ code: "invalid_request", message: cause.message, cause }),
+      ),
+    );
+    return {
+      claimed,
+      rollback: releaseClaimedAttachments(claimed.claimedPaths).pipe(
+        Effect.provide(attachmentContext),
+        Effect.orDie,
+      ),
+    };
+  });
+
   const post = Effect.fn("RoomService.post")(function* (
     input: RoomPostInput,
     scheduledId?: string,
   ) {
     const initial = yield* get(input.roomId);
-    if (initial.status !== "active") {
+    const attachments = input.attachments ?? [];
+    if (input.text.trim() === "" && attachments.length === 0)
+      return yield* new RoomError({
+        code: "invalid_request",
+        message: "Write a message or attach a file.",
+      });
+    if (initial.status !== "active" && initial.status !== "completed") {
       return yield* new RoomError({
         code: "invalid_request",
         message: `The room is ${initial.status}; resume it before sending.`,
       });
     }
+    yield* validateReply(initial.id, input.replyTo);
     const epoch = input.startNewEpoch === true ? initial.epoch + 1 : initial.epoch;
-    const turnsUsed = input.startNewEpoch === true ? 0 : initial.turnsUsed;
+    const turnsUsed =
+      input.startNewEpoch ||
+      (initial.status === "completed" && roomTurnLimitReached(initial.maxTurns, initial.turnsUsed))
+        ? 0
+        : initial.turnsUsed;
     const parsed = parseRoomMentions(input.text, toMentionMembers(initial), { kind: "human" });
+    const lastSpeaker =
+      initial.coordinatorId ?? (input.startNewEpoch ? undefined : initial.lastSpeakerMemberId);
     const routing = decideRoomRouting({
       sender: "human",
-      status: initial.status,
+      status: "active",
       turnsUsed,
       maxTurns: initial.maxTurns,
       depth: 0,
       maxDepth: initial.maxDepth,
       mentionedIds: parsed.targets,
       mentionAll: parsed.mentionAll,
-      unmentionedPolicy: initial.unmentionedPolicy,
+      unmentionedPolicy: input.replyTo ? "none" : initial.unmentionedPolicy,
       ...(initial.defaultMemberId === undefined
         ? {}
         : { defaultMemberId: initial.defaultMemberId }),
-      ...(input.startNewEpoch || initial.lastSpeakerMemberId === undefined
-        ? {}
-        : { lastSpeakerMemberId: initial.lastSpeakerMemberId }),
+      ...(lastSpeaker ? { lastSpeakerMemberId: lastSpeaker } : {}),
       activeMemberIds: activeIds(initial),
       maxTargets: initial.maxTargets,
     });
@@ -712,25 +1067,30 @@ const make = Effect.gen(function* () {
     const messageId = RoomMessageId.make(`room-message:${initial.id}:${initial.nextSequence}`);
     const sequence = initial.nextSequence;
     const targets = initial.members.filter((member) => routing.targets.includes(member.id));
-    yield* sql
+    const { claimed, rollback } = yield* claimPostAttachments(initial.id, attachments);
+    const discarded = yield* sql
       .withTransaction(
         Effect.gen(function* () {
           yield* sql`
             INSERT INTO room_messages (
-              message_id, room_id, sequence, sender_json, text, source_thread_id, source_run_id,
+              message_id, room_id, sequence, sender_json, text, attachments_json, source_thread_id, source_run_id,
               source_message_ids_json, depth, created_at
             )
             VALUES (
               ${messageId}, ${initial.id}, ${sequence}, ${encodeJson({ kind: "human" })},
-              ${input.text}, NULL, NULL, '[]', 0, ${createdAt}
+              ${input.text}, ${claimed.attachments.length ? encodeAttachments(claimed.attachments) : null}, NULL, NULL, ${encodeJson(input.replyTo ? [input.replyTo] : [])}, 0, ${createdAt}
             )
           `;
           // Remove a scheduled message in the same transaction as publication to survive restarts.
           if (scheduledId) yield* sql`DELETE FROM room_scheduled_messages WHERE id=${scheduledId}`;
-          if (input.startNewEpoch) yield* resetEpoch(initial, createdAt);
+          const scheduledAttachments = input.startNewEpoch
+            ? yield* resetEpoch(initial, createdAt)
+            : [];
           yield* sql`
             UPDATE rooms SET
               next_sequence = ${sequence + 1},
+              finish_requested_by = NULL,
+              turns_used = ${turnsUsed},
               status = 'active',
               pause_reason = NULL,
               updated_at = ${createdAt}
@@ -748,9 +1108,15 @@ const make = Effect.gen(function* () {
               createdAt,
             });
           }
+          return scheduledAttachments;
         }),
       )
-      .pipe(Effect.mapError(asError("unavailable", "Could not post the room message.")));
+      .pipe(
+        Effect.mapError(asError("unavailable", "Could not post the room message.")),
+        Effect.onError(() => rollback),
+      );
+    if (discarded.length) yield* discardRoomAttachments(discarded, initial.id);
+    if (input.startNewEpoch) yield* confirmStops(initial.id);
     return yield* get(initial.id);
   });
 
@@ -795,6 +1161,7 @@ const make = Effect.gen(function* () {
     requirePeers,
     serviceScope,
     roomLocks,
+    changes,
     now,
     get,
     gateway,
@@ -813,10 +1180,11 @@ const make = Effect.gen(function* () {
       Effect.gen(function* () {
         yield* sql`
           UPDATE room_deliveries SET
-            state = 'accepted', envelope=NULL,
+            state = 'accepted', started_at=${now()}, envelope=NULL,
             target_run_id = ${result.runId},
             target_message_id = ${result.messageId ? `${delivery.delivery_id}:${result.messageId}` : delivery.target_message_id},
             error = NULL,
+            attempts = 0,
             updated_at = ${now()}
           WHERE delivery_id = ${delivery.delivery_id} AND state IN ('uncertain','pending')
         `;
@@ -839,10 +1207,20 @@ const make = Effect.gen(function* () {
     const due = yield* sql<{
       id: string;
       text: string;
-    }>`SELECT s.id,s.text FROM room_scheduled_messages s JOIN rooms r USING(room_id)
+      attachments_json: string | null;
+      reply_to: string | null;
+    }>`SELECT s.id,s.text,s.reply_to,s.attachments_json FROM room_scheduled_messages s JOIN rooms r USING(room_id)
       WHERE s.room_id=${roomId} AND r.status='active' AND s.failed=0 AND s.send_at<=${now()} ORDER BY s.send_at,s.id LIMIT 10`;
     for (const item of due) {
-      yield* post({ roomId, text: item.text }, item.id).pipe(
+      yield* post(
+        {
+          roomId,
+          text: item.text,
+          replyTo: item.reply_to ? RoomMessageId.make(item.reply_to) : undefined,
+          attachments: item.attachments_json ? decodeAttachments(item.attachments_json) : [],
+        },
+        item.id,
+      ).pipe(
         Effect.catchIf(
           (error) => error.code === "invalid_request",
           () =>
@@ -882,9 +1260,13 @@ const make = Effect.gen(function* () {
         return;
       }
       let sent = false;
+      let extraUncertain = 0;
+      const roomStillActive = () =>
+        sql<Pick<RoomRow, "status">>`SELECT status FROM rooms WHERE room_id=${roomId}`.pipe(
+          Effect.map(([current]) => current?.status === "active"),
+        );
       for (const delivery of pending) {
         if (attempted.has(delivery.member_id)) continue;
-        attempted.add(delivery.member_id);
         const member = room.members.find((candidate) => candidate.id === delivery.member_id);
         if (
           member === undefined ||
@@ -898,6 +1280,17 @@ const make = Effect.gen(function* () {
           `;
           continue;
         }
+        attempted.add(delivery.member_id);
+        // Batch reports only after parallel workers settle. Direct human requests stay actionable.
+        if (
+          delivery.member_id === room.coordinatorId &&
+          delivery.depth > 1 &&
+          delivery.state === "pending" &&
+          !pending.some((row) => row.member_id === room.coordinatorId && row.depth === 1) &&
+          (yield* sql`SELECT 1 FROM room_deliveries WHERE room_id=${roomId} AND member_id<>${room.coordinatorId}
+            AND epoch=${room.epoch} AND state IN ('pending','accepted','uncertain') LIMIT 1`).length
+        )
+          continue;
         // One drain per member at a time; later messages wait for this turn to finish.
         const accepted = yield* sql<{ readonly one: number }>`
           SELECT 1 AS one FROM room_deliveries
@@ -916,7 +1309,10 @@ const make = Effect.gen(function* () {
             ),
             Effect.catch(failedRead),
           );
-          if (found === false) return;
+          if (found === false) {
+            if (!(yield* roomStillActive())) return;
+            continue;
+          }
           if (found) {
             yield* acceptDelivery(roomId, member, delivery, found);
             sent = true;
@@ -927,7 +1323,8 @@ const make = Effect.gen(function* () {
         if (
           room.maxTurns > 0 &&
           room.turnsUsed +
-            pending.filter((row) => row.state === "uncertain" && row !== delivery).length >=
+            pending.filter((row) => row.state === "uncertain" && row !== delivery).length +
+            extraUncertain >=
             room.maxTurns
         )
           continue;
@@ -937,7 +1334,10 @@ const make = Effect.gen(function* () {
             : yield* remoteThreadStatus(member.environmentId, member.threadId, member.role).pipe(
                 Effect.catch((cause) => failedRead(cause).pipe(Effect.as(null))),
               );
-        if (idle === null) return;
+        if (idle === null) {
+          if (!(yield* roomStillActive())) return;
+          continue;
+        }
         if (!idle) continue;
         // Freeze the batch before sending. A retry must keep its original upper bound and id.
         if (delivery.attempts === 0 && delivery.error === null && delivery.envelope === null) {
@@ -970,6 +1370,7 @@ const make = Effect.gen(function* () {
             const depth = Math.max(...batch.map((row) => row.depth));
             yield* sql.withTransaction(
               Effect.gen(function* () {
+                yield* sql`UPDATE room_receipts SET delivery_id=${delivery.delivery_id} WHERE delivery_id IN ${sql.in(batch.map((row) => row.delivery_id))}`;
                 yield* sql`DELETE FROM room_deliveries WHERE member_id=${member.id} AND delivery_id<>${delivery.delivery_id} AND generation=${member.generation} AND epoch=${room.epoch} AND state='pending' AND attempts=0 AND error IS NULL AND envelope IS NULL AND through_sequence<=${upper}`;
                 yield* sql`UPDATE room_deliveries SET through_sequence=${upper},depth=${depth},source_message_ids_json=${encodeJson(batch.flatMap((row) => decodeSources(row.source_message_ids_json)))} WHERE delivery_id=${delivery.delivery_id}`;
               }),
@@ -997,11 +1398,18 @@ const make = Effect.gen(function* () {
         const envelope =
           frozen.envelope ??
           formatRoomEnvelope({
+            recheck: !!frozen.recheck,
             room,
             member,
             members: room.members,
+            triggers: new Set(decodeSources(frozen.source_message_ids_json)),
             messages,
           });
+        const attachments = messages.flatMap((message) => message.attachments ?? []);
+        const remoteNotice =
+          member.environmentId !== undefined && attachments.length > 0
+            ? `\n\nAttachments are named below, but this text-only handoff cannot read their contents:\n${attachmentNotice(attachments)}`
+            : "";
         let result: { readonly runId: RunId; readonly messageId?: MessageId } | null = null;
         if (member.environmentId === undefined) {
           result = yield* gateway
@@ -1011,6 +1419,7 @@ const make = Effect.gen(function* () {
               messageId: MessageId.make(delivery.target_message_id),
               commandId: CommandId.make(delivery.target_command_id),
               text: envelope,
+              attachments,
             })
             .pipe(
               Effect.catch((cause) =>
@@ -1022,6 +1431,7 @@ const make = Effect.gen(function* () {
         } else {
           const client = yield* requirePeers;
           yield* sql`UPDATE room_deliveries SET state='uncertain',envelope=${envelope},updated_at=${now()} WHERE delivery_id=${delivery.delivery_id}`;
+          if (delivery.state !== "uncertain") extraUncertain += 1;
           result = yield* client
             .call({
               environmentId: member.environmentId,
@@ -1029,7 +1439,7 @@ const make = Effect.gen(function* () {
               arguments: {
                 environmentId: member.environmentId,
                 threadId: member.threadId,
-                message: envelope,
+                message: envelope + remoteNotice,
                 mode: "queue",
                 clientRequestId: delivery.delivery_id,
               },
@@ -1049,10 +1459,7 @@ const make = Effect.gen(function* () {
             );
         }
         if (result === null) {
-          const [current] = yield* sql<
-            Pick<RoomRow, "status">
-          >`SELECT status FROM rooms WHERE room_id=${roomId}`;
-          if (current?.status !== "active") return;
+          if (!(yield* roomStillActive())) return;
           continue;
         }
         yield* acceptDelivery(roomId, member, delivery, result);
@@ -1089,8 +1496,38 @@ const make = Effect.gen(function* () {
           yield* sql<DeliveryRow>`SELECT * FROM room_deliveries WHERE delivery_id=${candidate.delivery_id}`.pipe(
             Effect.orDie,
           );
-        if (delivery?.state === "interrupting") {
+        if (delivery?.outcome === "finishing") {
+          const final =
+            input.status !== "completed"
+              ? ""
+              : input.finalText !== undefined
+                ? input.finalText
+                : yield* gateway
+                    .finalAssistantText(input.threadId, input.runId)
+                    .pipe(Effect.orElseSucceed(() => undefined));
+          if (final === undefined) return;
+          yield* sql
+            .withTransaction(
+              Effect.gen(function* () {
+                if (final?.trim() && final.trim() !== "[[NO_REPLY]]")
+                  yield* sql`UPDATE room_messages SET
+                  text=CASE WHEN length(trim(finish_summary))<length(trim(${final})) THEN ${final} ELSE finish_summary END,
+                  final_answer=CASE WHEN length(trim(finish_summary))>=length(trim(${final})) AND instr(finish_summary,trim(${final}))=0 THEN ${final} ELSE NULL END
+                  WHERE room_id=${roomId} AND source_run_id=${input.runId} AND source_thread_id=${input.threadId} AND finish_summary IS NOT NULL
+              AND EXISTS(SELECT 1 FROM room_members m JOIN rooms r USING(room_id) WHERE m.member_id=${delivery.member_id} AND m.generation=${delivery.generation} AND r.epoch=${delivery.epoch} AND r.status IN ('active','completed','paused'))`;
+                yield* sql`UPDATE room_deliveries SET outcome=${input.status},updated_at=${now()} WHERE delivery_id=${delivery.delivery_id}`;
+              }),
+            )
+            .pipe(Effect.orDie);
+          return;
+        }
+        if (delivery?.state === "interrupting" || delivery?.state === "stopping") {
           yield* settleStop(delivery.delivery_id).pipe(Effect.orDie);
+          yield* sql`UPDATE rooms SET status=CASE WHEN status='archiving' THEN 'archived' ELSE 'stopped' END,updated_at=${now()}
+            WHERE room_id=${roomId} AND status IN ('stopping','archiving')
+            AND NOT EXISTS (SELECT 1 FROM room_deliveries WHERE room_id=${roomId} AND state IN ('stopping','interrupting'))`.pipe(
+            Effect.orDie,
+          );
           return;
         }
         if (
@@ -1134,6 +1571,8 @@ const make = Effect.gen(function* () {
             .withTransaction(
               Effect.gen(function* () {
                 yield* sql`UPDATE room_members SET status='muted',generation=generation+1 WHERE member_id=${member.id}`;
+                if (member.id === room.coordinatorId) yield* cancelRequests(room.id);
+                yield* sql`UPDATE rooms SET coordinator_id=NULL WHERE room_id=${room.id} AND coordinator_id=${member.id}`;
                 yield* sql`UPDATE room_deliveries SET state='cancelled' WHERE member_id=${member.id} AND state IN ('pending','accepted','failed')`;
               }),
             )
@@ -1160,15 +1599,14 @@ const make = Effect.gen(function* () {
                 yield* sql`UPDATE room_activities SET status=${input.status === "failed" ? "failed" : "interrupted"}
                   WHERE delivery_id=${delivery.delivery_id} AND status='running'`;
               }
-              if (noReply) {
-                yield* sql`DELETE FROM room_activities WHERE delivery_id=${delivery.delivery_id}`;
-              } else if (input.finalItemId !== undefined) {
+              if (input.finalItemId !== undefined) {
                 yield* sql`DELETE FROM room_activities WHERE delivery_id=${delivery.delivery_id} AND item_id=${input.finalItemId} AND kind='message'`;
               } else if (finalText.trim()) {
                 yield* sql`DELETE FROM room_activities WHERE id=(
                   SELECT id FROM room_activities WHERE delivery_id=${delivery.delivery_id} AND kind='message' ORDER BY id DESC LIMIT 1
                 ) AND text=${roomActivityPreview(finalText.trim())}`;
               }
+              let waiting = false;
               let publicMessageId = "no-reply";
               const consumed = delivery.through_sequence;
               if (!noReply) {
@@ -1196,7 +1634,7 @@ const make = Effect.gen(function* () {
               )
               VALUES (
                 ${messageId}, ${room.id}, ${room.nextSequence}, ${encodeJson(sender)},
-                ${text}, ${member.threadId}, ${input.runId}, '[]',
+                ${text}, ${member.threadId}, ${input.runId}, ${delivery.source_message_ids_json},
                 ${delivery.depth}, ${createdAt}
               )
             `;
@@ -1210,14 +1648,37 @@ const make = Effect.gen(function* () {
               WHERE room_id = ${room.id}
             `;
                 if (
-                  finalText.trim() !== "" &&
+                  (finalText.trim() !== "" || !!room.coordinatorId) &&
                   (room.status === "active" || room.status === "paused")
                 ) {
+                  const signal = roomCoordinationSignal(finalText);
                   const parsed = parseRoomMentions(finalText, toMentionMembers(room), {
                     kind: "agent",
                     memberId: member.id,
                   });
                   const fresh = yield* get(room.id);
+                  const reporting = fresh.coordinatorId && fresh.coordinatorId !== member.id;
+                  const superseded =
+                    !reporting &&
+                    (yield* sql`
+                    SELECT 1 FROM room_deliveries d JOIN json_each(d.source_message_ids_json) s
+                    JOIN room_messages m ON m.message_id=s.value
+                    WHERE d.room_id=${room.id} AND d.member_id=${member.id} AND d.epoch=${room.epoch}
+                    AND d.state='pending' AND m.sequence>${consumed} AND json_extract(m.sender_json,'$.kind')='human' LIMIT 1`)
+                      .length > 0;
+                  waiting = signal === "wait" && !superseded && member.id === fresh.coordinatorId;
+                  // Queued reports remain in public history and unread context for the next human turn.
+                  if (waiting)
+                    yield* sql`UPDATE room_deliveries SET state='completed',outcome='ignored',updated_at=${createdAt}
+                    WHERE room_id=${room.id} AND member_id=${member.id} AND epoch=${room.epoch}
+                    AND state='pending' AND depth>1 AND attempts=0 AND envelope IS NULL`;
+                  const awaitingHuman =
+                    reporting &&
+                    (yield* sql`SELECT 1 FROM room_deliveries
+                    WHERE room_id=${room.id} AND member_id=${fresh.coordinatorId} AND epoch=${room.epoch}
+                    AND outcome='waiting' AND through_sequence >= (SELECT COALESCE(MAX(sequence),0) FROM room_messages
+                      WHERE room_id=${room.id} AND json_extract(sender_json,'$.kind')='human') LIMIT 1`)
+                      .length > 0;
                   const exhausted = roomTurnLimitReached(fresh.maxTurns, fresh.turnsUsed);
                   const depthLimit = delivery.depth >= fresh.maxDepth;
                   const routing = decideRoomRouting({
@@ -1227,12 +1688,21 @@ const make = Effect.gen(function* () {
                     maxTurns: fresh.maxTurns,
                     depth: depthLimit ? 0 : delivery.depth,
                     maxDepth: fresh.maxDepth,
-                    mentionedIds: parsed.targets,
+                    mentionedIds:
+                      reporting && fresh.coordinatorId
+                        ? awaitingHuman
+                          ? []
+                          : [fresh.coordinatorId]
+                        : superseded || signal === "wait"
+                          ? []
+                          : parsed.targets,
                     mentionAll: parsed.mentionAll,
                     unmentionedPolicy: fresh.unmentionedPolicy,
                     activeMemberIds: activeIds(fresh),
                     maxTargets: fresh.maxTargets,
                   });
+                  const sent = new Map<string, string>();
+                  const duplicates = new Map<string, string>();
                   if (routing.ok) {
                     if (routing.targets.length && (exhausted || depthLimit))
                       yield* pauseWithReason(
@@ -1244,7 +1714,25 @@ const make = Effect.gen(function* () {
                     for (const targetId of routing.targets) {
                       const target = fresh.members.find((candidate) => candidate.id === targetId);
                       if (target === undefined || target.status !== "active") continue;
-                      yield* insertDelivery({
+                      if (!reporting) {
+                        const open = yield* sql<{
+                          text: string;
+                          delivery_id: string;
+                        }>`SELECT m.text,d.delivery_id FROM room_deliveries d
+                          JOIN json_each(d.source_message_ids_json) s JOIN room_messages m ON m.message_id=s.value
+                          WHERE d.room_id=${room.id} AND d.epoch=${fresh.epoch} AND d.member_id=${target.id}
+                          AND d.state IN ('pending','accepted','uncertain') AND m.source_thread_id=${member.threadId}`;
+                        const tasks = assignmentLines(finalText, target.role.handle);
+                        for (const row of open)
+                          for (const task of assignmentLines(row.text, target.role.handle))
+                            duplicates.set(target.role.handle + ":" + task, row.delivery_id);
+                        if (
+                          tasks.length &&
+                          tasks.every((task) => duplicates.has(target.role.handle + ":" + task))
+                        )
+                          continue;
+                      }
+                      const dispatched = yield* insertDelivery({
                         roomId: room.id,
                         member: target,
                         epoch: fresh.epoch,
@@ -1254,7 +1742,88 @@ const make = Effect.gen(function* () {
                         depth: routing.nextDepth,
                         createdAt,
                       });
+                      sent.set(target.role.handle, dispatched);
                     }
+                  }
+                  if (fresh.coordinatorId === member.id && !superseded) {
+                    for (const { handle, task } of declinedRoomRequests(finalText))
+                      yield* sql`UPDATE room_receipts SET disposition='declined' WHERE disposition='requested' AND handle=${handle} AND task=${task} AND message_id IN (SELECT message_id FROM room_messages WHERE room_id=${room.id} AND sequence<=${consumed})`;
+                  }
+                  let unresolved = false;
+                  for (const [ordinal, { kind, handle, task }] of roomDirectives(
+                    finalText,
+                  ).entries()) {
+                    const key = handle + ":" + task;
+                    const duplicate = duplicates.get(key);
+                    const valid =
+                      task &&
+                      !(
+                        kind === "request" &&
+                        fresh.members.some(
+                          (m) => m.id === fresh.coordinatorId && m.role.handle === handle,
+                        )
+                      ) &&
+                      fresh.members.some(
+                        (m) =>
+                          m.id !== member.id && m.status === "active" && m.role.handle === handle,
+                      );
+                    const id =
+                      valid && !reporting && kind === "assign"
+                        ? (duplicate ?? sent.get(handle))
+                        : undefined;
+                    const disposition = !valid
+                      ? "invalid"
+                      : kind === "request"
+                        ? reporting
+                          ? "requested"
+                          : "ignored"
+                        : reporting
+                          ? "ignored"
+                          : superseded || signal === "wait"
+                            ? "superseded"
+                            : duplicate
+                              ? "duplicate"
+                              : id
+                                ? "dispatched"
+                                : "undelivered";
+                    if (disposition === "invalid" || disposition === "undelivered")
+                      unresolved = true;
+                    yield* sql`INSERT INTO room_receipts(message_id,ordinal,handle,task,disposition,delivery_id) VALUES(${messageId},${ordinal},${handle},${task},${disposition},${id ?? null})`;
+                    if (id) {
+                      duplicates.set(key, id);
+                      yield* sql`UPDATE room_receipts SET disposition='dispatched',delivery_id=${id} WHERE disposition='requested' AND handle=${handle} AND task=${task}
+                        AND message_id IN (SELECT message_id FROM room_messages WHERE room_id=${room.id} AND sequence<=${consumed})`;
+                    }
+                  }
+                  if (
+                    fresh.coordinatorId === member.id &&
+                    input.status === "completed" &&
+                    room.status === "active" &&
+                    !exhausted &&
+                    !depthLimit &&
+                    !superseded &&
+                    !delivery.recheck &&
+                    !sent.size &&
+                    (!declinedRoomRequests(finalText).length ||
+                      unresolved ||
+                      signal === "continue") &&
+                    (unresolved || delivery.depth > 1 || signal === "continue") &&
+                    signal !== "wait" &&
+                    !(yield* sql`SELECT 1 FROM room_deliveries WHERE room_id=${room.id} AND delivery_id<>${delivery.delivery_id} AND
+                       (state IN ('pending','uncertain','accepted','failed','interrupting','stopping') OR (recheck=1 AND through_sequence>=(SELECT COALESCE(MAX(sequence),0) FROM room_messages WHERE room_id=${room.id} AND json_extract(sender_json,'$.kind')='human'))) LIMIT 1`)
+                      .length
+                  ) {
+                    const check = yield* insertDelivery({
+                      roomId: room.id,
+                      member,
+                      epoch: room.epoch,
+                      fromSequence: consumed,
+                      throughSequence: room.nextSequence,
+                      sourceMessageIds: [messageId],
+                      depth: delivery.depth + 1,
+                      createdAt,
+                    });
+                    yield* sql`UPDATE room_deliveries SET recheck=1 WHERE delivery_id=${check}`;
                   }
                 }
               }
@@ -1267,7 +1836,7 @@ const make = Effect.gen(function* () {
             VALUES (${room.id}, ${input.runId}, ${publicMessageId}, ${createdAt})
           `;
               yield* sql`
-            UPDATE room_deliveries SET state = 'completed', target_run_id = ${input.runId},
+            UPDATE room_deliveries SET state = 'completed', outcome=${noReply ? "silent" : waiting ? "waiting" : input.status}, target_run_id = ${input.runId},
               updated_at = ${createdAt}
             WHERE delivery_id = ${delivery.delivery_id}
           `;
@@ -1342,7 +1911,14 @@ const make = Effect.gen(function* () {
         createdAt: now(),
       });
     } else {
-      yield* insertMember(room.id, ProjectId.make(room.projectId), roleSnapshot, index, now());
+      yield* insertMember(
+        room.id,
+        ProjectId.make(room.projectId),
+        roleSnapshot,
+        index,
+        now(),
+        roomWorkspace(room),
+      );
     }
     return yield* get(room.id);
   });
@@ -1367,9 +1943,18 @@ const make = Effect.gen(function* () {
       .withTransaction(
         Effect.gen(function* () {
           if (!active) {
-            yield* sql`UPDATE room_deliveries SET state=CASE WHEN state IN ('accepted','uncertain') AND ${takeOver ? 0 : 1}=1 THEN 'stopping' ELSE 'cancelled' END,envelope=NULL,updated_at=${at} WHERE member_id=${member.id} AND state IN ('pending','failed','accepted','uncertain')`;
+            yield* sql`UPDATE room_deliveries SET
+              state=CASE WHEN (state IN ('accepted','uncertain') OR outcome='finishing') AND ${takeOver ? 0 : 1}=1 THEN 'stopping' ELSE 'cancelled' END,
+              outcome=CASE WHEN outcome='finishing' THEN NULL ELSE outcome END,
+              envelope=NULL,
+              updated_at=${at}
+              WHERE member_id=${member.id} AND (state IN ('pending','failed','accepted','uncertain') OR outcome='finishing')`;
           }
           yield* sql`UPDATE room_members SET status=${active ? "active" : input.action === "remove" ? "removed" : "muted"},generation=generation+${active ? 0 : 1} WHERE member_id=${member.id}`;
+          if (!active && member.id === room.coordinatorId) {
+            yield* cancelRequests(room.id);
+            yield* sql`UPDATE rooms SET coordinator_id=NULL WHERE room_id=${room.id}`;
+          }
           yield* sql`UPDATE rooms SET updated_at=${at} WHERE room_id=${room.id}`;
         }),
       )
@@ -1417,7 +2002,7 @@ const make = Effect.gen(function* () {
         WHERE room_id = ${room.id}
       `.pipe(Effect.mapError(mapInternalFailure("Could not pause the room.")));
     } else {
-      yield* sql
+      const discarded = yield* sql
         .withTransaction(
           Effect.gen(function* () {
             if (input.action === "interrupt") {
@@ -1428,19 +2013,25 @@ const make = Effect.gen(function* () {
                   AND d.state IN ('pending','uncertain','accepted')
               ),unread_from)) WHERE room_id=${room.id}`;
               yield* cancelPending(room.id, "Interrupted by user");
+              yield* cancelRequests(room.id);
               yield* sql`UPDATE room_activities SET status='interrupted' WHERE room_id=${room.id} AND status='running'
                 AND delivery_id IN (SELECT delivery_id FROM room_deliveries WHERE room_id=${room.id} AND state='accepted')`;
-              yield* sql`UPDATE room_deliveries SET state='interrupting',envelope=NULL,updated_at=${at}
-                WHERE room_id=${room.id} AND state IN ('accepted','uncertain')`;
-              return;
+              yield* sql`UPDATE room_deliveries SET state='interrupting',outcome=CASE WHEN outcome='finishing' THEN NULL ELSE outcome END,envelope=NULL,updated_at=${at}
+                WHERE room_id=${room.id} AND (state IN ('accepted','uncertain') OR outcome='finishing')`;
+              return [] as ReadonlyArray<ChatAttachment>;
             }
+            const scheduledAttachments = yield* collectScheduledAttachments(room.id);
             yield* sql`DELETE FROM room_scheduled_messages WHERE room_id=${room.id}`;
             yield* cancelPending(room.id, "The room was stopped.");
-            yield* sql`UPDATE room_deliveries SET state='stopping',envelope=NULL,updated_at=${at} WHERE room_id=${room.id} AND state IN ('accepted','uncertain')`;
+            yield* cancelRequests(room.id);
+            yield* sql`UPDATE room_deliveries SET state='stopping',outcome=CASE WHEN outcome='finishing' THEN NULL ELSE outcome END,envelope=NULL,updated_at=${at}
+              WHERE room_id=${room.id} AND (state IN ('accepted','uncertain') OR outcome='finishing')`;
             yield* sql`UPDATE rooms SET status='stopping',pause_reason=${input.reason ?? "Stopped by user"},updated_at=${at} WHERE room_id=${room.id}`;
+            return scheduledAttachments;
           }),
         )
         .pipe(Effect.mapError(mapInternalFailure("Could not stop the room.")));
+      if (discarded.length) yield* discardRoomAttachments(discarded, room.id);
       yield* confirmStops(room.id);
     }
     return yield* get(room.id);
@@ -1449,13 +2040,52 @@ const make = Effect.gen(function* () {
   const remove = Effect.fn("RoomService.remove")(function* (roomId: RoomId) {
     const room = yield* get(roomId);
     const localMembers = room.members.filter((member) => member.environmentId === undefined);
-    const acceptedRemoteDeliveries = yield* sql<DeliveryRow>`
-      SELECT * FROM room_deliveries
-      WHERE room_id = ${roomId} AND state = 'accepted' AND target_run_id IS NOT NULL
+    const activeRemoteDeliveries = yield* sql<{ readonly delivery_id: string }>`
+      SELECT d.delivery_id FROM room_deliveries d
+      JOIN room_members m ON m.member_id = d.member_id
+      WHERE d.room_id = ${roomId} AND m.environment_id IS NOT NULL
+        AND (d.state IN ('accepted','uncertain','stopping','interrupting') OR d.outcome = 'finishing')
+      LIMIT 1
     `.pipe(Effect.mapError(asError("unavailable", "Could not read the room deliveries.")));
-    yield* sql
+    if (activeRemoteDeliveries.length > 0) {
+      const at = now();
+      yield* sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* sql`UPDATE room_deliveries SET
+              state=CASE WHEN state='interrupting' THEN 'interrupting' ELSE 'stopping' END,
+              outcome=CASE WHEN outcome='finishing' THEN NULL ELSE outcome END,
+              envelope=NULL,
+              updated_at=${at}
+              WHERE room_id=${roomId}
+                AND member_id IN (SELECT member_id FROM room_members WHERE room_id=${roomId} AND environment_id IS NOT NULL)
+                AND (state IN ('accepted','uncertain','stopping','interrupting') OR outcome='finishing')`;
+            yield* sql`UPDATE rooms SET status='stopping', pause_reason='Deleting room', updated_at=${at}
+              WHERE room_id=${roomId} AND status NOT IN ('stopping','archiving')`;
+          }),
+        )
+        .pipe(Effect.mapError(asError("unavailable", "Could not stop remote room members.")));
+      yield* confirmStops(roomId);
+      const remainingRemote = yield* sql<{ readonly delivery_id: string }>`
+        SELECT d.delivery_id FROM room_deliveries d
+        JOIN room_members m ON m.member_id = d.member_id
+        WHERE d.room_id = ${roomId} AND m.environment_id IS NOT NULL
+          AND d.state IN ('stopping','interrupting')
+        LIMIT 1
+      `.pipe(Effect.mapError(asError("unavailable", "Could not verify remote room stops.")));
+      if (remainingRemote.length > 0) {
+        yield* PubSub.publish(changes, roomId);
+        return yield* new RoomError({
+          code: "conflict",
+          message:
+            "Waiting for remote room members to stop before deleting the room. Try again once they settle.",
+        });
+      }
+    }
+    const discarded = yield* sql
       .withTransaction(
         Effect.gen(function* () {
+          const scheduledAttachments = yield* collectScheduledAttachments(roomId);
           yield* sql`DELETE FROM room_scheduled_messages WHERE room_id=${roomId}`;
           yield* sql`DELETE FROM room_publications WHERE room_id = ${roomId}`;
           yield* sql`DELETE FROM room_activities WHERE room_id = ${roomId}`;
@@ -1463,9 +2093,12 @@ const make = Effect.gen(function* () {
           yield* sql`DELETE FROM room_messages WHERE room_id = ${roomId}`;
           yield* sql`DELETE FROM room_members WHERE room_id = ${roomId}`;
           yield* sql`DELETE FROM rooms WHERE room_id = ${roomId}`;
+          return scheduledAttachments;
         }),
       )
       .pipe(Effect.mapError(asError("unavailable", "Could not delete the room.")));
+    if (discarded.length) yield* discardRoomAttachments(discarded, roomId);
+    yield* roomAttachments(roomId, true);
     for (const member of localMembers) {
       yield* gateway
         .deleteThread({
@@ -1482,15 +2115,12 @@ const make = Effect.gen(function* () {
           ),
         );
     }
-    for (const delivery of acceptedRemoteDeliveries) {
-      const member = room.members.find((candidate) => candidate.id === delivery.member_id);
-      if (member === undefined || member.environmentId === undefined) continue;
-      if (delivery.target_run_id === null) continue;
-      yield* interruptMemberRun(room, member, RunId.make(delivery.target_run_id)).pipe(
+    if (room.worktreePath !== undefined && room.worktreePath !== null) {
+      yield* gateway.removeWorkspace({ worktreePath: room.worktreePath }).pipe(
         Effect.catch((cause) =>
-          Effect.logWarning("Could not interrupt a remote room member", {
+          Effect.logWarning("Could not remove the room workspace", {
             roomId,
-            threadId: member.threadId,
+            worktreePath: room.worktreePath,
             cause,
           }),
         ),
@@ -1514,15 +2144,15 @@ const make = Effect.gen(function* () {
             m.generation === remote.member.generation
           : m.environmentId === undefined),
     );
-    const [delivery] = yield* sql<Pick<DeliveryRow, "target_run_id" | "delivery_id">>`
-      SELECT target_run_id,delivery_id FROM room_deliveries
+    const [delivery] = yield* sql<DeliveryRow>`
+      SELECT * FROM room_deliveries
       WHERE room_id=${room.id} AND member_id=${memberId} AND state='accepted'
         AND generation=${member?.generation ?? 0} AND epoch=${room.epoch} LIMIT 1
     `.pipe(Effect.mapError(mapInternalFailure("Could not verify the room turn.")));
     if (member && room.status === "active" && delivery?.target_run_id) {
       if (remote) {
         if (delivery.target_run_id === remote.runId && delivery.delivery_id === remote.deliveryId)
-          return member;
+          return { member, delivery };
         return yield* new RoomError({ code: "forbidden", message: "This remote turn has ended." });
       }
       const run = yield* gateway.readRun(member.threadId, RunId.make(delivery.target_run_id));
@@ -1532,7 +2162,7 @@ const make = Effect.gen(function* () {
         run.status !== "queued" &&
         (yield* gateway.finalAssistantText(member.threadId, run.id)) !== null
       )
-        return member;
+        return { member, delivery };
     }
     return yield* new RoomError({
       code: "forbidden",
@@ -1558,11 +2188,16 @@ const make = Effect.gen(function* () {
       });
     }
     const at = now();
-    yield* sql`
+    const changed = yield* sql`
       UPDATE rooms SET memory_content = ${input.content}, memory_version = memory_version + 1,
         memory_updated_at = ${at}, memory_updated_by = ${input.memberId ?? null}, updated_at = ${at}
-      WHERE room_id = ${room.id} AND memory_version = ${input.expectedVersion}
+      WHERE room_id = ${room.id} AND memory_version = ${input.expectedVersion} RETURNING room_id
     `.pipe(Effect.mapError(mapInternalFailure("Could not update the shared room memory.")));
+    if (!changed.length)
+      return yield* new RoomError({
+        code: "conflict",
+        message: "Shared memory changed. Read it again before saving.",
+      });
     return yield* get(room.id);
   });
 
@@ -1571,7 +2206,30 @@ const make = Effect.gen(function* () {
     remote?: RemoteTurn,
   ) {
     const room = yield* get(input.roomId);
-    const member = yield* requireCurrentTurn(room, input.memberId, remote);
+    const { member, delivery } = yield* requireCurrentTurn(room, input.memberId, remote);
+    if (room.coordinatorId && member.id !== room.coordinatorId) {
+      return yield* new RoomError({
+        code: "forbidden",
+        message: "Only the coordinator can finish this room. Report your result instead.",
+      });
+    }
+    if (
+      !input.summary.trim() ||
+      (input.reviewedThrough ?? delivery.through_sequence) !== room.nextSequence - 1 ||
+      (yield* sql`
+      SELECT 1 FROM room_deliveries WHERE room_id=${room.id} AND delivery_id<>${delivery.delivery_id}
+      AND state IN ('pending','accepted','uncertain','failed','interrupting','stopping')
+      UNION ALL SELECT 1 FROM room_scheduled_messages WHERE room_id=${room.id}
+      UNION ALL SELECT 1 FROM room_receipts JOIN room_messages USING(message_id) WHERE room_id=${room.id} AND disposition='requested' LIMIT 1`.pipe(
+        Effect.mapError(asError("unavailable", "Could not check outstanding tasks.")),
+      )).length
+    ) {
+      return yield* new RoomError({
+        code: "conflict",
+        message:
+          "Resolve collaboration requests with /assign or /decline and wait for pending work and scheduled messages. Read room_read and pass the latest message number as reviewedThrough with a nonempty summary.",
+      });
+    }
     const at = now();
     const messageId = RoomMessageId.make(`room-message:${room.id}:${room.nextSequence}`);
     yield* sql
@@ -1591,7 +2249,7 @@ const make = Effect.gen(function* () {
               roleName: member.role.name,
               generation: member.generation,
             })},
-            ${input.summary}, ${member.threadId}, NULL, '[]', 0, ${at}
+            ${input.summary}, ${member.threadId}, ${delivery.target_run_id}, ${delivery.source_message_ids_json}, ${delivery.depth}, ${at}
           )
         `;
           yield* sql`
@@ -1600,10 +2258,10 @@ const make = Effect.gen(function* () {
             updated_at = ${at}
           WHERE room_id = ${room.id}
         `;
-          yield* sql`DELETE FROM room_scheduled_messages WHERE room_id=${room.id}`;
-          yield* cancelPending(room.id, "The room was completed.");
-          yield* sql`UPDATE room_deliveries SET state='completed',updated_at=${at} WHERE room_id=${room.id} AND member_id=${member.id} AND state='accepted'`;
-          yield* sql`UPDATE room_deliveries SET state=CASE WHEN state='uncertain' THEN 'stopping' ELSE 'cancelled' END,envelope=NULL, updated_at=${at} WHERE room_id=${room.id} AND state IN ('accepted','uncertain')`;
+          yield* sql`UPDATE room_members SET unread_from=${room.nextSequence - 1} WHERE member_id=${member.id}`;
+
+          yield* sql`UPDATE room_messages SET finish_summary=${input.summary} WHERE message_id=${messageId}`;
+          yield* sql`UPDATE room_deliveries SET state='completed',attempts=0,outcome='finishing',updated_at=${at} WHERE delivery_id=${delivery.delivery_id}`;
         }),
       )
       .pipe(Effect.mapError(mapInternalFailure("Could not complete the room.")));
@@ -1619,7 +2277,7 @@ const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const identity = { roomId: turn.roomId, memberId: turn.member.id };
         if (operation.kind === "read") {
-          const room = yield* get(turn.roomId);
+          const room = yield* detail(turn.roomId);
           yield* requireCurrentTurn(room, turn.member.id, turn);
           return { snapshot: roomReadResult(room) };
         }
@@ -1633,7 +2291,14 @@ const make = Effect.gen(function* () {
                 },
                 turn,
               )
-            : yield* finish({ ...identity, summary: operation.summary }, turn);
+            : yield* finish(
+                {
+                  ...identity,
+                  summary: operation.summary,
+                  reviewedThrough: operation.reviewedThrough,
+                },
+                turn,
+              );
         yield* PubSub.publish(changes, turn.roomId);
         return operation.kind === "memory"
           ? { version: updated.memory.version }

@@ -78,6 +78,7 @@ it("labels glyphs for Latin and CJK names", () => {
 it("keeps each starter role within the room instruction budget", () => {
   expect(ROOM_STARTER_ROLES.map((role) => role.handle)).toEqual([
     "developer",
+    "dev",
     "tester",
     "reviewer",
     "frontend-designer",

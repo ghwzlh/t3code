@@ -380,7 +380,15 @@ export const BotEventTriggerDeleteInput = Schema.Struct({
 });
 export type BotEventTriggerDeleteInput = typeof BotEventTriggerDeleteInput.Type;
 
-export const BotConnectorKind = Schema.Literals(["slack", "linear", "github", "google", "webhook"]);
+export const BotConnectorKind = Schema.Literals([
+  "slack",
+  "linear",
+  "github",
+  "gitlab",
+  "google",
+  "lark",
+  "webhook",
+]);
 export type BotConnectorKind = typeof BotConnectorKind.Type;
 
 export const BotConnector = Schema.Struct({

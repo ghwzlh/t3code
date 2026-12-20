@@ -19,6 +19,7 @@ export type T3McpToolSummaryAction =
   | "thread-list"
   | "room-tool"
   | "bot-tool"
+  | "swarm-tool"
   | "thread-read"
   | "thread-send"
   | "thread-wait"
@@ -260,6 +261,10 @@ const T3_MCP_TOOL_DEFINITIONS = {
   bot_item_save: tool(["Save", "Saving", "Saved", "a bot item"], "bot-tool"),
   bot_memory_forget: tool(["Forget", "Forgetting", "Forgot", "a bot memory"], "bot-tool"),
   bot_suggest: tool(["Suggest", "Suggesting", "Suggested", "a next step"], "bot-tool"),
+  swarm: tool(["Manage", "Managing", "Managed", "swarm"], "swarm-tool"),
+  post_message: tool(["Post", "Posting", "Posted", "to swarm board"], "swarm-tool"),
+  read_board: tool(["Read", "Reading", "Read", "swarm board"], "swarm-tool"),
+  swarm_wait: tool(["Wait", "Waiting", "Waited", "for swarm updates"], "swarm-tool"),
   t3_thread_read: tool(["Read", "Reading", "Read", "a T3 thread"], "thread-read"),
   t3_thread_send: tool(["Send", "Sending", "Sent", "to a T3 thread"], "thread-send"),
   t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for a T3 thread"], "thread-wait"),

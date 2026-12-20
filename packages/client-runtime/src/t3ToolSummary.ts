@@ -167,6 +167,7 @@ export function summarizeT3ToolCalls(
   switch (action) {
     case "room-tool":
     case "bot-tool":
+    case "swarm-tool":
       label = toolCountLabel(calls.length, resolve);
       break;
     case "delegate": {

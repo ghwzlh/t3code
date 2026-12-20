@@ -1,4 +1,6 @@
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as EffectNodeCrypto from "@effect/platform-node/NodeCrypto";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- builds Lark AES-CBC test fixtures synchronously.
+import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
@@ -16,14 +18,17 @@ import {
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as BotConnectorService from "./BotConnectorService.ts";
 import * as BotGateway from "./BotGateway.ts";
 import * as BotService from "./BotService.ts";
@@ -48,6 +53,11 @@ interface Harness {
   readonly tasks: Map<string, ScheduledTask>;
   readonly setEnabledCalls: Array<{ readonly id: string; readonly enabled: boolean }>;
   readonly activeThreads: Set<string>;
+  readonly secrets: Map<string, Uint8Array>;
+}
+
+interface WithBotsOptions {
+  readonly settings?: Parameters<typeof ServerSettings.ServerSettingsService.layerTest>[0];
 }
 
 const withBots = <A, E>(
@@ -62,6 +72,7 @@ const withBots = <A, E>(
     | Path.Path
     | SqlClient.SqlClient
   >,
+  options?: WithBotsOptions,
 ) =>
   Effect.gen(function* () {
     const createdThreads: Harness["createdThreads"] = [];
@@ -69,6 +80,7 @@ const withBots = <A, E>(
     const tasks = new Map<string, ScheduledTask>();
     const setEnabledCalls: Harness["setEnabledCalls"] = [];
     const activeThreads = new Set<string>();
+    const secrets = new Map<string, Uint8Array>();
     const now = "2026-12-15T00:00:00.000Z";
     const harness: Harness = {
       createdThreads,
@@ -76,6 +88,7 @@ const withBots = <A, E>(
       tasks,
       setEnabledCalls,
       activeThreads,
+      secrets,
     };
 
     const gatewayLayer = Layer.succeed(
@@ -170,12 +183,42 @@ const withBots = <A, E>(
         ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-bots-test-" }),
       ),
       Layer.provideMerge(SqlitePersistence.layerMemory),
-      Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+      Layer.provideMerge(Layer.merge(NodeServices.layer, EffectNodeCrypto.layer)),
     );
-    const layer = Layer.mergeAll(
-      botsLayer,
-      BotConnectorService.layer.pipe(Layer.provide(botsLayer)),
+    const secretStoreLayer = Layer.succeed(
+      ServerSecretStore.ServerSecretStore,
+      ServerSecretStore.ServerSecretStore.of({
+        get: (name) => {
+          const value = secrets.get(name);
+          return Effect.succeed(value === undefined ? Option.none() : Option.some(value));
+        },
+        set: (name, value) =>
+          Effect.sync(() => {
+            secrets.set(name, value);
+          }),
+        create: (name, value) =>
+          Effect.sync(() => {
+            secrets.set(name, value);
+          }),
+        getOrCreateRandom: (name, bytes) =>
+          Effect.sync(() => {
+            const existing = secrets.get(name);
+            if (existing !== undefined) return existing;
+            const next = new Uint8Array(bytes);
+            secrets.set(name, next);
+            return next;
+          }),
+        remove: (name) =>
+          Effect.sync(() => {
+            secrets.delete(name);
+          }),
+      }),
     );
+    const settingsLayer = ServerSettings.ServerSettingsService.layerTest(options?.settings ?? {});
+    const connectorLayer = BotConnectorService.layer.pipe(
+      Layer.provide(Layer.mergeAll(botsLayer, settingsLayer, secretStoreLayer)),
+    );
+    const layer = Layer.mergeAll(botsLayer, connectorLayer);
 
     return yield* use(harness).pipe(Effect.provide(layer), Effect.scoped);
   });
@@ -593,6 +636,316 @@ it.effect("connectors deliver matching events to the bot and reject wrong tokens
       yield* connectors.remove({ botId: bot.id, connectorId: connector.id });
       assert.lengthOf((yield* connectors.list({ botId: bot.id })).connectors, 0);
     }),
+  ),
+);
+
+it.effect(
+  "gitlab connector verifies its token, normalizes merge request events and wakes triggers",
+  () =>
+    withBots((harness) =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const bot = yield* bots.create(
+          baseInput({
+            name: "Merge request bot",
+            triggers: [
+              {
+                kind: "event",
+                source: "gitlab",
+                event: "merge_request_opened",
+                prompt: "Review this merge request.",
+                target: "acme/widgets",
+                enabled: true,
+              },
+            ],
+          }),
+        );
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "gitlab",
+          label: "GitLab",
+        });
+        const secret = "gitlab-webhook-secret";
+        const secretName = `bot-connector-${Buffer.from(connector.id, "utf8").toString("base64url")}-webhook-secret`;
+        harness.secrets.set(secretName, new TextEncoder().encode(secret));
+        const hookId = `bot-connector:${connector.id}`;
+        const body = JSON.stringify({
+          object_kind: "merge_request",
+          user: { username: "alice" },
+          project: { path_with_namespace: "acme/widgets" },
+          object_attributes: {
+            action: "open",
+            labels: [{ title: "bug" }],
+          },
+        });
+
+        const wrongToken = yield* connectors.handleHook({
+          hookId,
+          token: connector.path.split("/").at(-1) ?? "",
+          headers: { "x-gitlab-token": "wrong" },
+          query: "",
+          bodyText: body,
+        });
+        assert.equal(wrongToken._tag, "invalid");
+
+        const matched = yield* connectors.handleHook({
+          hookId,
+          token: connector.path.split("/").at(-1) ?? "",
+          headers: { "x-gitlab-token": secret, "x-gitlab-event-uuid": "delivery-1" },
+          query: "",
+          bodyText: body,
+        });
+        assert.deepEqual(matched, { _tag: "accepted", matched: 1 });
+        assert.lengthOf(harness.sentMessages, 1);
+        const sent = harness.sentMessages[0]?.text ?? "";
+        assert.include(sent, "Review this merge request.");
+        assert.include(sent, "acme/widgets");
+
+        const replay = yield* connectors.handleHook({
+          hookId,
+          token: connector.path.split("/").at(-1) ?? "",
+          headers: { "x-gitlab-token": secret, "x-gitlab-event-uuid": "delivery-1" },
+          query: "",
+          bodyText: body,
+        });
+        assert.deepEqual(replay, { _tag: "accepted", matched: 0 });
+        assert.lengthOf(harness.sentMessages, 1);
+
+        const otherProject = yield* connectors.handleHook({
+          hookId,
+          token: connector.path.split("/").at(-1) ?? "",
+          headers: { "x-gitlab-token": secret, "x-gitlab-event-uuid": "delivery-2" },
+          query: "",
+          bodyText: body.replace("acme/widgets", "other/repo"),
+        });
+        assert.deepEqual(otherProject, { _tag: "accepted", matched: 0 });
+      }),
+    ),
+);
+
+it.effect(
+  "lark connector answers url verification, validates tokens and wakes matching chats",
+  () =>
+    withBots(
+      (harness) =>
+        Effect.gen(function* () {
+          const bots = yield* BotService.BotService;
+          const connectors = yield* BotConnectorService.BotConnectorService;
+          const sql = yield* SqlClient.SqlClient;
+          const bot = yield* bots.create(
+            baseInput({
+              name: "Lark bot",
+              triggers: [
+                {
+                  kind: "event",
+                  source: "lark",
+                  event: "message",
+                  prompt: "Read this Lark message.",
+                  target: "oc_chat1",
+                  enabled: true,
+                },
+                {
+                  kind: "event",
+                  source: "lark",
+                  event: "mentioned",
+                  prompt: "You were mentioned in Lark.",
+                  enabled: true,
+                },
+              ],
+            }),
+          );
+          const connector = yield* connectors.create({
+            botId: bot.id,
+            kind: "lark",
+            label: "Lark",
+          });
+          assert.equal(connector.path, "/api/hooks/bot-lark/events");
+          yield* sql`
+          UPDATE bot_connectors SET auth_status = 'connected', external_id = 'cli_test'
+          WHERE connector_id = ${connector.id}
+        `;
+
+          const challenge = yield* connectors.handleHook({
+            hookId: "bot-lark",
+            token: "events",
+            headers: {},
+            query: "",
+            bodyText: JSON.stringify({
+              type: "url_verification",
+              challenge: "challenge-token",
+              token: "verify-me",
+            }),
+          });
+          assert.deepEqual(challenge, {
+            _tag: "json",
+            status: 200,
+            body: { challenge: "challenge-token" },
+          });
+
+          const badToken = yield* connectors.handleHook({
+            hookId: "bot-lark",
+            token: "events",
+            headers: {},
+            query: "",
+            bodyText: JSON.stringify({
+              header: { event_type: "im.message.receive_v1", token: "wrong", app_id: "cli_test" },
+              event: {},
+            }),
+          });
+          assert.equal(badToken._tag, "invalid");
+
+          const messageBody = JSON.stringify({
+            schema: "2.0",
+            header: {
+              event_type: "im.message.receive_v1",
+              token: "verify-me",
+              app_id: "cli_test",
+            },
+            event: {
+              sender: { sender_type: "user", sender_id: { open_id: "ou_1" } },
+              message: {
+                chat_id: "oc_chat1",
+                message_type: "text",
+                content: JSON.stringify({ text: "hello from lark" }),
+              },
+            },
+          });
+          const matched = yield* connectors.handleHook({
+            hookId: "bot-lark",
+            token: "events",
+            headers: {},
+            query: "",
+            bodyText: messageBody,
+          });
+          assert.deepEqual(matched, { _tag: "accepted", matched: 1 });
+          assert.lengthOf(harness.sentMessages, 1);
+          const sent = harness.sentMessages[0]?.text ?? "";
+          assert.include(sent, "Read this Lark message.");
+          assert.include(sent, "hello from lark");
+
+          const wrongChat = yield* connectors.handleHook({
+            hookId: "bot-lark",
+            token: "events",
+            headers: {},
+            query: "",
+            bodyText: messageBody.replace("oc_chat1", "oc_other"),
+          });
+          assert.deepEqual(wrongChat, { _tag: "accepted", matched: 0 });
+
+          const mentioned = yield* connectors.handleHook({
+            hookId: "bot-lark",
+            token: "events",
+            headers: {},
+            query: "",
+            bodyText: messageBody.replace(
+              '"message_type":"text"',
+              '"message_type":"text","mentions":[{"key":"@_user_1"}]',
+            ),
+          });
+          assert.deepEqual(mentioned, { _tag: "accepted", matched: 1 });
+          assert.lengthOf(harness.sentMessages, 2);
+          assert.include(harness.sentMessages[1]?.text ?? "", "You were mentioned in Lark.");
+        }),
+      {
+        settings: { botConnectors: { larkVerificationToken: "verify-me" } },
+      },
+    ),
+);
+
+it.effect("lark connector decrypts encrypted events and checks the request signature", () =>
+  withBots(
+    (harness) =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const sql = yield* SqlClient.SqlClient;
+        const bot = yield* bots.create(
+          baseInput({
+            name: "Encrypted Lark bot",
+            triggers: [
+              {
+                kind: "event",
+                source: "feishu",
+                event: "message",
+                prompt: "Handle the encrypted message.",
+                enabled: true,
+              },
+            ],
+          }),
+        );
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "lark",
+          label: "Lark",
+        });
+        yield* sql`
+          UPDATE bot_connectors SET auth_status = 'connected', external_id = 'cli_test'
+          WHERE connector_id = ${connector.id}
+        `;
+        const encryptKey = "encrypt-key";
+        const encrypt = (plaintext: string) => {
+          const key = NodeCrypto.createHash("sha256").update(encryptKey).digest();
+          const iv = NodeCrypto.randomBytes(16);
+          const cipher = NodeCrypto.createCipheriv("aes-256-cbc", key, iv);
+          const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+          return Buffer.concat([iv, encrypted]).toString("base64");
+        };
+        const plaintext = JSON.stringify({
+          schema: "2.0",
+          header: { event_type: "im.message.receive_v1", token: "verify-me", app_id: "cli_test" },
+          event: {
+            sender: { sender_type: "user", sender_id: { open_id: "ou_1" } },
+            message: {
+              chat_id: "oc_chat1",
+              message_type: "text",
+              content: JSON.stringify({ text: "secret hello" }),
+            },
+          },
+        });
+        const bodyText = JSON.stringify({ encrypt: encrypt(plaintext) });
+        const timestamp = "1700000000";
+        const nonce = "nonce-1";
+        const signature = NodeCrypto.createHash("sha256")
+          .update(`${timestamp}${nonce}${encryptKey}${bodyText}`)
+          .digest("hex");
+
+        const badSignature = yield* connectors.handleHook({
+          hookId: "bot-lark",
+          token: "events",
+          headers: {
+            "x-lark-request-timestamp": timestamp,
+            "x-lark-request-nonce": nonce,
+            "x-lark-signature": "deadbeef",
+          },
+          query: "",
+          bodyText,
+        });
+        assert.equal(badSignature._tag, "invalid");
+
+        const matched = yield* connectors.handleHook({
+          hookId: "bot-lark",
+          token: "events",
+          headers: {
+            "x-lark-request-timestamp": timestamp,
+            "x-lark-request-nonce": nonce,
+            "x-lark-signature": signature,
+          },
+          query: "",
+          bodyText,
+        });
+        assert.deepEqual(matched, { _tag: "accepted", matched: 1 });
+        assert.lengthOf(harness.sentMessages, 1);
+        assert.include(harness.sentMessages[0]?.text ?? "", "secret hello");
+      }),
+    {
+      settings: {
+        botConnectors: {
+          larkVerificationToken: "verify-me",
+          larkEncryptKey: "encrypt-key",
+        },
+      },
+    },
   ),
 );
 

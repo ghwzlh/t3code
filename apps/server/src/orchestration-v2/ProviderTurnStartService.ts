@@ -105,6 +105,8 @@ import {
 } from "@t3tools/provider-core/server/failure";
 import * as RunExecutionService from "./RunExecutionService.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
+import * as SwarmStore from "../swarm/SwarmStore.ts";
+import { isSwarmSlashPrompt, prepareSwarmTurnPrompt } from "../swarm/swarmTurnPrompt.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import {
   isRestartNoteContinuation,
@@ -489,6 +491,7 @@ export const layer: Layer.Layer<
     const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
     const runExecution = yield* RunExecutionService.RunExecutionServiceV2;
     const runtimePolicy = yield* RuntimePolicy.RuntimePolicyV2;
+    const swarmStore = yield* Effect.serviceOption(SwarmStore.SwarmStore);
     const worktreeRestore = yield* ThreadWorktreeRestore;
     const restoreMissingWorktree = yield* makeRestoreMissingWorktree(
       worktreeRestore.markSetupPending,
@@ -1808,7 +1811,8 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
-      const slashCommand = isSlashCommandMessage(providerMessage);
+      const swarmSlash = isSwarmSlashPrompt(providerMessage.text);
+      const slashCommand = !swarmSlash && isSlashCommandMessage(providerMessage);
       const goalDriver =
         session.driver === "codex" ||
         session.driver === "claudeAgent" ||
@@ -1821,11 +1825,25 @@ export const layer: Layer.Layer<
         manualResume,
         supportsReceipts: session.supportsRestartSteerReceipts?.() === true,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
+      const swarmAwarePromptText = Option.isSome(swarmStore)
+        ? yield* prepareSwarmTurnPrompt({
+            store: swarmStore.value,
+            thread: projection.thread,
+            promptText,
+          }).pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("Failed to prepare swarm turn prompt", {
+                threadId: projection.thread.id,
+                cause,
+              }).pipe(Effect.as(promptText)),
+            ),
+          )
+        : promptText;
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
       const userText =
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
-          ? promptText
-          : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
+          ? swarmAwarePromptText
+          : `${swarmAwarePromptText}\n\n${outputInstructions(run.outputSchema)}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
       const followUp = resumeSource ?? run;
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.

@@ -18,6 +18,10 @@ import * as BotGateway from "./bots/BotGateway.ts";
 import * as BotService from "./bots/BotService.ts";
 import * as BotConnectorService from "./bots/BotConnectorService.ts";
 import * as BotReactor from "./bots/BotReactor.ts";
+import * as SwarmGateway from "./swarm/SwarmGateway.ts";
+import * as SwarmReactor from "./swarm/SwarmReactor.ts";
+import * as SwarmService from "./swarm/SwarmService.ts";
+import * as SwarmStore from "./swarm/SwarmStore.ts";
 import * as MilestoneHub from "./milestones/MilestoneHub.ts";
 import * as OrchestrationMilestones from "./milestones/OrchestrationMilestones.ts";
 // Effect wraps this raw Node HTTP server after its startup and write-error guards attach.
@@ -822,6 +826,18 @@ const layerBots = Layer.mergeAll(
   BotConnectorService.layer.pipe(Layer.provide(layerBotCore)),
 );
 
+const layerSwarmCore = SwarmService.layer.pipe(Layer.provideMerge(SwarmGateway.layer));
+
+const layerSwarms = Layer.mergeAll(
+  layerSwarmCore,
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const reactor = yield* SwarmReactor.SwarmReactor;
+      yield* reactor.start();
+    }),
+  ).pipe(Layer.provide(SwarmReactor.layer), Layer.provide(layerSwarmCore)),
+);
+
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
@@ -838,6 +854,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   DelegatedTaskAnalytics.layer,
   layerRooms,
   layerBots,
+  layerSwarms,
   Layer.effectDiscard(
     Effect.gen(function* () {
       const service = yield* PullRequestSyncReactor.PullRequestSyncReactor;
@@ -907,7 +924,12 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(RuntimeLayer.layerEventInfrastructure),
   // Settlement registers queued settle scripts in PendingSettleScripts; storage cleanup reads them.
   Layer.provideMerge(
-    Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
+    Layer.mergeAll(
+      ProjectStore.layer,
+      ThreadSearch.layer,
+      PendingSettleScripts.layer,
+      SwarmStore.layer,
+    ),
   ),
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),

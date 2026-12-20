@@ -1,4 +1,9 @@
-import { CommandId, MessageId, type OrchestrationV2Command } from "@t3tools/contracts";
+import {
+  CommandId,
+  isSwarmWorkerThreadId,
+  MessageId,
+  type OrchestrationV2Command,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import type * as ProjectionStore from "./ProjectionStore.ts";
 
@@ -10,6 +15,8 @@ export function limitRecoveryCommand(
   nowMs: number,
   snooze = false,
 ): OrchestrationV2Command | null {
+  // A limited swarm worker stays paused until the board, a model switch, or the user wakes it.
+  if (isSwarmWorkerThreadId(thread.id)) return null;
   if (
     thread.status !== "failed" ||
     thread.lastErrorClass !== "usage_limit" ||

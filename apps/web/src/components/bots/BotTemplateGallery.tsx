@@ -60,7 +60,9 @@ const categories = {
 
 const connectorNames: Record<string, string> = {
   github: "GitHub",
+  gitlab: "GitLab",
   google: "Google",
+  lark: "Lark",
   linear: "Linear",
   slack: "Slack",
 };

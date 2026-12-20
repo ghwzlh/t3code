@@ -51,6 +51,10 @@ function BotConnectorsForm({
   const [slackSigningSecret, setSlackSigningSecret] = useState("");
   const [slackAppConfigToken, setSlackAppConfigToken] = useState("");
   const [googleClientSecret, setGoogleClientSecret] = useState("");
+  const [larkAppId, setLarkAppId] = useState(configured.larkAppId);
+  const [larkAppSecret, setLarkAppSecret] = useState("");
+  const [larkVerificationToken, setLarkVerificationToken] = useState("");
+  const [larkEncryptKey, setLarkEncryptKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const base = publicBaseUrl.trim().replace(/\/+$/u, "");
@@ -75,6 +79,11 @@ function BotConnectorsForm({
             googleClientId: googleClientId.trim(),
             googleClientSecret:
               googleClientSecret.trim() || secretText(configured.googleClientSecret),
+            larkAppId: larkAppId.trim(),
+            larkAppSecret: larkAppSecret.trim() || secretText(configured.larkAppSecret),
+            larkVerificationToken:
+              larkVerificationToken.trim() || secretText(configured.larkVerificationToken),
+            larkEncryptKey: larkEncryptKey.trim() || secretText(configured.larkEncryptKey),
           },
         },
       },
@@ -85,6 +94,9 @@ function BotConnectorsForm({
       setSlackSigningSecret("");
       setSlackAppConfigToken("");
       setGoogleClientSecret("");
+      setLarkAppSecret("");
+      setLarkVerificationToken("");
+      setLarkEncryptKey("");
       setStatus(gt`Saved.`);
     } else {
       setStatus(gt`Could not save these settings.`);
@@ -128,6 +140,10 @@ function BotConnectorsForm({
             <CallbackRow
               label={gt`Google redirect URL`}
               url={base + "/api/hooks/bot-oauth/google"}
+            />
+            <CallbackRow
+              label={gt`Lark Events request URL`}
+              url={base + "/api/hooks/bot-lark/events"}
             />
           </div>
         </SettingsSection>
@@ -212,8 +228,53 @@ function BotConnectorsForm({
             </label>
           </fieldset>
         </SettingsSection>
+        <SettingsSection title={gt`Lark app`} icon={<HashIcon className="size-4" />}>
+          <details className="group px-4 py-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+              {gt`Setup instructions`}
+              <ChevronDownIcon className="size-4 group-open:rotate-180" />
+            </summary>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground wrap-anywhere">{gt`Create a Lark custom app, add the Lark Events request URL above as its event subscription request URL, subscribe to message and reaction events, then paste its App ID, App Secret and Verification Token here. Add the Encrypt Key only if encryption is enabled; leave it empty to receive plaintext events.`}</p>
+          </details>
+          <fieldset
+            disabled={!canWrite || saving}
+            className="grid min-w-0 gap-4 p-4 @min-[34rem]:grid-cols-2"
+          >
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark App ID`}
+              <Input
+                value={larkAppId}
+                onChange={(event) => setLarkAppId(event.currentTarget.value)}
+              />
+            </label>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark App Secret`}
+              <SecretInput
+                configured={isRedacted(secretText(configured.larkAppSecret))}
+                value={larkAppSecret}
+                onChange={(event) => setLarkAppSecret(event.currentTarget.value)}
+              />
+            </label>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark Verification Token`}
+              <SecretInput
+                configured={isRedacted(secretText(configured.larkVerificationToken))}
+                value={larkVerificationToken}
+                onChange={(event) => setLarkVerificationToken(event.currentTarget.value)}
+              />
+            </label>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark Encrypt Key (optional)`}
+              <SecretInput
+                configured={isRedacted(secretText(configured.larkEncryptKey))}
+                value={larkEncryptKey}
+                onChange={(event) => setLarkEncryptKey(event.currentTarget.value)}
+              />
+            </label>
+          </fieldset>
+        </SettingsSection>
         <SettingsSection
-          title={gt`GitHub and Linear`}
+          title={gt`GitHub, GitLab and Linear`}
           icon={
             <>
               <GitHubIcon className="size-4" />
@@ -222,7 +283,7 @@ function BotConnectorsForm({
           }
         >
           <p className="p-4 text-sm leading-relaxed text-muted-foreground">
-            {gt`GitHub connectors reuse your GitHub sign-in from Settings → Source control & issues. Linear connectors reuse the Linear account connected in Settings → Issues. No separate OAuth app is needed.`}
+            {gt`GitHub and GitLab connectors reuse your sign-in from Settings → Source control & issues. Linear connectors reuse the Linear account connected in Settings → Issues. No separate OAuth app is needed.`}
           </p>
         </SettingsSection>
       </div>

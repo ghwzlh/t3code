@@ -1,3 +1,5 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { roomCoordinationLabels } from "@t3tools/client-runtime/state/rooms";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
@@ -7,13 +9,13 @@ import type {
   RoomRoleId,
   RoomUpdateInput,
 } from "@t3tools/contracts";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { useEnvironments } from "../../state/environments";
 import { useProjects } from "../../state/entities";
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { addRoomMember, roomMemberAction, roomRoles, updateRoom } from "../../state/rooms";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
@@ -67,6 +69,7 @@ export function RoomSettingsDialog({
 }) {
   const gt = useGT();
   const m = useMessages();
+  const navigate = useNavigate();
   const update = useAtomCommand(updateRoom);
   const memberAction = useAtomCommand(roomMemberAction);
   const addMember = useAtomCommand(addRoomMember);
@@ -82,11 +85,14 @@ export function RoomSettingsDialog({
   const [objective, setObjective] = useState(room.objective);
   const [maxTurns, setMaxTurns] = useState(room.maxTurns ? String(room.maxTurns) : "");
   const [maxDepth, setMaxDepth] = useState(String(room.maxDepth));
+  const [chosenCoordinator, setCoordinator] = useState<RoomMemberId | "">();
+  const coordinator = chosenCoordinator ?? room.coordinatorId ?? "";
   const [policy, setPolicy] = useState<Room["unmentionedPolicy"]>(room.unmentionedPolicy);
   const [defaultMemberId, setDefaultMemberId] = useState<RoomMemberId | "">(
     room.defaultMemberId ?? "",
   );
   const [saving, setSaving] = useState(false);
+  const [confirmObjectiveReset, setConfirmObjectiveReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localRoleId, setLocalRoleId] = useState("");
   const [remoteEnvironmentId, setRemoteEnvironmentId] = useState<EnvironmentId | "">("");
@@ -95,8 +101,14 @@ export function RoomSettingsDialog({
 
   const roles = rolesQuery.data?.roles ?? [];
   const activeMembers = room.members.filter((member) => member.status !== "removed");
+  const hasRemoteMembers = room.members.some(
+    (member) => member.environmentId !== undefined && member.environmentId !== environmentId,
+  );
+  const objectiveClearsScheduled =
+    objective !== room.objective && (room.scheduled?.length ?? 0) > 0;
   const remoteEnvironments = environments.filter(
-    (environment) => environment.environmentId !== environmentId,
+    (environment) =>
+      environment.environmentId !== environmentId && environment.connection.phase === "connected",
   );
   const remoteProjects = projects.filter(
     (project) => project.environmentId === remoteEnvironmentId && project.archivedAt == null,
@@ -104,6 +116,10 @@ export function RoomSettingsDialog({
 
   const save = async () => {
     if (!canManage || saving) return;
+    if (objectiveClearsScheduled && !confirmObjectiveReset) {
+      setConfirmObjectiveReset(true);
+      return;
+    }
     const input: RoomUpdateInput = {
       roomId: room.id,
       ...(title !== room.title ? { title } : {}),
@@ -118,6 +134,9 @@ export function RoomSettingsDialog({
       Number(maxDepth) !== room.maxDepth
         ? { maxDepth: Number(maxDepth) }
         : {}),
+      ...((coordinator || null) !== (room.coordinatorId ?? null)
+        ? { coordinatorId: coordinator || null }
+        : {}),
       ...(policy !== room.unmentionedPolicy ? { unmentionedPolicy: policy } : {}),
       ...((defaultMemberId || null) !== (room.defaultMemberId ?? null)
         ? { defaultMemberId: defaultMemberId === "" ? null : defaultMemberId }
@@ -125,18 +144,23 @@ export function RoomSettingsDialog({
     };
     setSaving(true);
     setError(null);
-    try {
-      if (onUpdate !== undefined) await onUpdate(input);
-      else {
-        const result = await update({ environmentId, input });
-        if (result._tag !== "Success") throw result.cause;
+    if (onUpdate !== undefined) {
+      try {
+        await onUpdate(input);
+        onOpenChange(false);
+      } catch (cause) {
+        setError(thrownErrorMessage(cause, m) ?? String(cause));
       }
-      onOpenChange(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
       setSaving(false);
+      return;
     }
+    const result = await update({ environmentId, input });
+    if (result._tag === "Success") {
+      onOpenChange(false);
+    } else {
+      setError(formatEnvironmentQueryError(result.cause, m));
+    }
+    setSaving(false);
   };
 
   const act = async (memberId: RoomMemberId, action: RoomMemberAction) => {
@@ -149,7 +173,7 @@ export function RoomSettingsDialog({
       environmentId,
       input: { roomId: room.id, memberId, action },
     });
-    if (result._tag !== "Success") setError(String(result.cause));
+    if (result._tag !== "Success") setError(formatEnvironmentQueryError(result.cause, m));
   };
 
   const add = async (input: {
@@ -163,7 +187,7 @@ export function RoomSettingsDialog({
       return;
     }
     const result = await addMember({ environmentId, input: { roomId: room.id, ...input } });
-    if (result._tag !== "Success") setError(String(result.cause));
+    if (result._tag !== "Success") setError(formatEnvironmentQueryError(result.cause, m));
   };
 
   return (
@@ -190,9 +214,17 @@ export function RoomSettingsDialog({
                 aria-label={gt`Objective`}
                 size="sm"
                 value={objective}
-                onChange={(event) => setObjective(event.currentTarget.value)}
+                onChange={(event) => {
+                  setObjective(event.currentTarget.value);
+                  setConfirmObjectiveReset(false);
+                }}
               />
             </label>
+            {objectiveClearsScheduled ? (
+              <p role="alert" className="rounded-md bg-destructive/10 p-2 text-xs text-destructive">
+                {gt`Changing the objective starts a new room epoch and clears scheduled messages.`}
+              </p>
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <label className="grid gap-1 text-xs">
                 {gt`Max turns`}
@@ -217,6 +249,23 @@ export function RoomSettingsDialog({
               </label>
             </div>
             <label className="grid gap-1 text-xs">
+              {m(roomCoordinationLabels.coordinator)}
+              <select
+                className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                value={coordinator}
+                onChange={(event) => setCoordinator(event.currentTarget.value as RoomMemberId | "")}
+              >
+                <option value="">{m(roomCoordinationLabels.free)}</option>
+                {activeMembers
+                  .filter((member) => member.status === "active")
+                  .map((member) => (
+                    <option key={member.id} value={member.id}>
+                      @{member.role.handle}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs">
               {gt`Unmentioned messages`}
               <select
                 className="h-8 rounded-md border border-input bg-background px-2 text-sm"
@@ -226,7 +275,9 @@ export function RoomSettingsDialog({
                 }
               >
                 <option value="none">{gt`Nobody`}</option>
-                <option value="last_speaker">{gt`Last speaker`}</option>
+                <option value="last_speaker">
+                  {coordinator ? m(roomCoordinationLabels.coordinator) : gt`Last speaker`}
+                </option>
                 <option value="all">{gt`Everyone`}</option>
                 <option value="member">{gt`A default member`}</option>
               </select>
@@ -272,7 +323,16 @@ export function RoomSettingsDialog({
                   }
                   disabled={!canManage}
                   onAction={(action) => void act(member.id, action)}
-                  onOpenThread={() => undefined}
+                  onOpenThread={() => {
+                    onOpenChange(false);
+                    void navigate({
+                      to: "/$environmentId/$threadId",
+                      params: {
+                        environmentId: member.environmentId ?? environmentId,
+                        threadId: member.threadId,
+                      },
+                    });
+                  }}
                 />
               ))}
           </section>
@@ -386,7 +446,9 @@ export function RoomSettingsDialog({
             <section className="grid gap-2 rounded-lg border border-destructive/30 p-2">
               <h3 className="text-sm font-semibold">{gt`Delete room`}</h3>
               <p className="text-xs text-muted-foreground">
-                {gt`This permanently deletes the room, its messages, and its member threads. This cannot be undone.`}
+                {hasRemoteMembers
+                  ? gt`This permanently deletes the room, its messages, and its local member threads. Remote member threads are disconnected and interrupted, not deleted. This cannot be undone.`
+                  : gt`This permanently deletes the room, its messages, and its member threads. This cannot be undone.`}
               </p>
               <div>
                 <Button
@@ -411,7 +473,11 @@ export function RoomSettingsDialog({
             {gt`Cancel`}
           </Button>
           <Button size="sm" disabled={!canManage || saving} onClick={() => void save()}>
-            {saving ? gt`Saving…` : gt`Save settings`}
+            {saving
+              ? gt`Saving…`
+              : objectiveClearsScheduled && confirmObjectiveReset
+                ? gt`Confirm & save`
+                : gt`Save settings`}
           </Button>
         </DialogFooter>
       </DialogPopup>

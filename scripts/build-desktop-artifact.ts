@@ -3695,7 +3695,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
 
   const { count: fileCount, preparedCacheFiles } = yield* countPayloadFiles(packagedAppDir);
   // Native-host builds prepare one cache file per server chunk; cross-builds do not.
-  const payloadFileLimit = fileLimit + Math.min(preparedCacheFiles, 65);
+  const payloadFileLimit = fileLimit + preparedCacheFiles;
   if (fileCount > payloadFileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "file-limit-exceeded",

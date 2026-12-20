@@ -3063,6 +3063,7 @@
   "775c4a4f12684201": "需要你的输入",
   "0a85b907cb9dc873": "完成",
   "7648cd8201317d85": "失败",
+  "1f8950e89cc46bd2": "等待负责人安排",
   "cfc3f175863ddf0f": "已停止",
   "914c456caa0095e0": ["正在加载 ", ["provider"], " 插件"],
   "51922e4821d3a5fd": ["正在启动 ", ["provider"], " MCP 服务器"],
@@ -3073,6 +3074,7 @@
   "050c92d7ab3abe95": ["正在启动 ", ["provider"]],
   "f000b56920d8deae": "正在启动",
   "552052a11ae4c14c": "闲置",
+  "f20b780938015366": "查看输出",
   "522d9cf03359e241": "等待中",
   "a9085ba0260e7e7b": "已完成",
   "8faa4d870b9d92cd": "已中断",
@@ -7092,6 +7094,7 @@
   "1764defd1d3b1deb": "设备",
   "c3117cc485d775d5": "查看 iOS 模拟器或 Android 模拟器。",
   "e00d3a5841d2ccdc": "在会话继续运行的同时追问一个旁支问题。",
+  "879e4616c9c496c7": "Swarm 蜂群",
   "39727ba5f67a4a40": [["label"], " 上的会话"],
   "f95dc5670367329e": "待批准",
   "89d8a5ccb300286d": "待输入",
@@ -7107,6 +7110,7 @@
   "5ecf4ad2b003c0c6": "保持打开",
   "c8f1a564df775b96": "重命名",
   "59ae8adc37d6edc8": "复制",
+  "54fd846b27575c7a": "已被替代",
   "0d1065ad89bd06ba": "关闭选中的标签页",
   "7e29158b49610cfd": "关闭其他标签",
   "05ae06c83ad342f6": "关闭右侧标签",
@@ -8879,6 +8883,9 @@
   "3e6dabf84db3ba18": "提交答案",
   "2e34de0062311a6e": "提交答案",
   "3f3fb47cac945d51": "正在停止",
+  "3dd156a886a0c670": "已忽略",
+  "b0b602253171992f": "等待回执",
+  "eae67ee55f02ba4a": "已回滚",
   "e7bc4bcbd3a22324": "停止生成",
   "5274e0fdc6fa45c5": "正在停止…",
   "54ecd49e45235577": "中断",
@@ -9413,6 +9420,8 @@
   "cdda050d769e26c1": "切换会话详情面板",
   "635f510f4af6bde9": ["切换会话详情 (", ["shortcut"], ")"],
   "5dbd0ec36daececc": "切换会话详情",
+  "ff3089d603751b40": ["Swarm 模式（", ["count"], " 个活跃）"],
+  "591bc3d0563b3b0b": "切换 Swarm 模式",
   "767a05d136c8f38e": ["切换终端抽屉 (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "切换终端抽屉",
   "69605e01d600b453": "终端抽屉不可用",
@@ -9870,6 +9879,8 @@
   "1cbc8b5db51b4c77": "合并",
   "9f6da3c4955bdd3a": "未开始",
   "8e87a705b94895b2": "进行中",
+  "84272207aa20ffaf": "无效派工",
+  "aaef6fa87c838969": "未投递",
   "923f23c203c37117": "任务",
   "4cfac1a091aae90a": "全部完成",
   "89ff0ce41685e2e8": ["折叠任务，已完成 ", ["done"], " 项，共 ", ["total"], " 项"],
@@ -10597,6 +10608,7 @@
   "7622fc5f36567f48": "在新的侧聊中问一个旁支问题",
   "fc03ea4f0b8998b7": "与 /side 相同",
   "cdba0f49a3696806": "以全新的上下文重新开始，之前的消息仍会显示",
+  "12fe55c3e86c0f67": "以此提示词启动多智能体 Swarm 协作",
   "5b64e8bec77304dd": "运行提供方命令",
   "e9be2b28ba668425": [["scope"], " 技能"],
   "574819fc38a37ad1": "运行提供方技能",
@@ -11460,6 +11472,8 @@
   "b0e67819483ba238": "复制提及失败",
   "95acc5776c80a51d": "请为此项目打开一个聊天后重试。",
   "da538f16f19de0d3": "加载中…",
+  "5dab0c42dd3a2389": "上一版本",
+  "32968d2eb392df92": "当前版本",
   "4a60f865b23293c1": ["搜索 ", ["projectName"], " 文件"],
   "2a318dcf1e4415f9": [["error"], " 点击重试。"],
   "2610f6db57c5e312": [["projectName"], " 文件"],
@@ -12097,6 +12111,9 @@
   "a57764994115b134": "无法加载你保存的设置。",
   "ea18b97c64846a15": "T3 Code 无法确认此工作区。",
   "cc423ba542c74378": "重新加载",
+  "74d103cb29a21568": "继续未完成任务",
+  "d5200dcebf37b814": "暂无派工。",
+  "5d2cfbc7f059ceab": "没有失败的调用。",
   "148cf2b3cf1dc68a": "复制登录代码时剪贴板 API 不可用。",
   "462408c0af7ee994": "无法将登录代码复制到剪贴板。",
   "9b69b797e414b981": ["无法开始登录 ", ["agent"], "。"],
@@ -15175,6 +15192,250 @@
   ],
   "d7acad5dde4c1d1b": "正在检查 API 密钥…",
   "8257030da7a4ad4e": "模型",
+  "b33805dac6eb3862": "继承协调者模型",
+  "2f574d35aa75abef": "共享工作区",
+  "67195d62d6da8452": "独立工作树（并行修改）",
+  "0236c84b0fdb5a6d": "从现有成员分叉对话（可选）",
+  "1c8016e5ab241834": "全新开始（空历史）",
+  "62caaf88cfe9c5d5": "正在创建...",
+  "20a7be030694e34c": [
+    "创建 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 个 Worker"
+  ],
+  "1c82cede8212cc92": "创建 Worker",
+  "39c8ebda90ef4f77": ["归档 #", ["channel"]],
+  "e904777a7570a709": "频道名称",
+  "a388d4212aee9852": "全部成员",
+  "1af91caaa556dbce": "Search board...",
+  "411bf366fb832c7c": ["Reply to @", ["sender"]],
+  "6613ea680899f59a": ["发送到 #", ["channel"], "...（Cmd/Ctrl+Enter 发送）"],
+  "89f4a402d3162341": "只读模式",
+  "fe36778a8f4690cd": [
+    "全部（",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "）"
+  ],
+  "c0beddfa1f2c9a0b": "频道",
+  "a65ad03dda72be9a": "All",
+  "bc6cc3c6881bb16a": "跟随",
+  "5a57e975b59e8500": "全部成员",
+  "11e5735f71ff87b9": "当前筛选条件下暂无消息。在下方发布更新或任务简报以唤醒 Worker。",
+  "2769ade1e5eccf30": "新消息",
+  "dfcf0abcb402400b": "截图",
+  "c1a31d9f3300b458": "发布",
+  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
+  "f3c8d923aeb98bbd": "Jump to start",
+  "0488845ad34496cf": "Previous event",
+  "6c73949f088402b7": "Pause replay",
+  "0da9519a8485f42d": "Play replay",
+  "9dd67de8997e4ce4": "Next event",
+  "b6ca4ef40de93e68": "Timeline replay scrubber",
+  "c6f5bde0c61edd71": "Graph view mode",
+  "f7ca57321b85e3c1": "Fit graph to view",
+  "addc7f3b72bc48c6": "Reset view",
+  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
+  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
+  "daeea3475c9abde9": "Swarm 层级与通信关系图",
+  "bb48cde32e9806cb": "关闭详情",
+  "fcbe439797124da1": "继承",
+  "9a06fd459ce858b9": "Live",
+  "a96f5141bacfbf86": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " events"
+  ],
+  "2e4bf519ce1fe6ef": [
+    "span ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "517506611a6a28e0": "Hive",
+  "38a46867af3fe370": "Mentions",
+  "ed329d3bdeb863e3": "All channels",
+  "640a2f40944a62a4": "Even pace",
+  "72724b835dd25c43": "Real time",
+  "65753cf8b64a122d": "Completed task",
+  "2b361ceae1b120fb": "Just posted",
+  "342ad694a899722b": "Waiting on",
+  "2d5f47b27f3097e8": "Hierarchy",
+  "f27172d9b80327c8": "@mention traffic",
+  "ff1728d6a7065373": "Working",
+  "ee2e4562ff3c6874": "Waiting",
+  "3f9d3b0d69588bfa": [
+    "模型：",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0401df9aa35bf772": "Reusable: wakes on @mention",
+  "bd70e60adbfeef8c": "Sent:",
+  "a245eaf4e4794b84": "Received:",
+  "6b7d91e89aafa124": "打开对话",
+  "637d610447e1076c": [
+    "Mention @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5fa4384db1054a12": "筛选讨论板",
+  "703247951d83bf3b": "搜索成员...",
+  "fc7a0f1c7ea6a5fb": [
+    "成员列表（",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "）"
+  ],
+  "eedf21d26d8b52ac": "添加 Worker",
+  "7d4b7dc95e3b8506": [
+    "由 @",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 创建"
+  ],
+  "5ff0552ba1a3d12a": [
+    "已读 #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · 最近发言 #",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "58a56cb3f0905132": "Show more",
+  "7c17e4fe787ba92a": "Mention",
+  "4b663b16039af6c0": "唤醒",
+  "7419e265523056f3": "确认终止",
+  "844cea36721e694a": "编辑目标",
+  "882885d641f6898a": "描述本次 Swarm 协作的总体目标...",
+  "21854fc30594825e": ["Mention @", ["name"]],
+  "6db6491ad27026c9": "Goal",
+  "ece5e10bd5b5769d": "正在保存...",
+  "7981f22c62b23205": "保存目标",
+  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
+  "38696ce098e3fb58": [
+    "Done ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "60d0b30642b6a0bc": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting"
+  ],
+  "05577a4c32ba0980": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " done"
+  ],
+  "2984f2fc750478b4": "Workstreams",
+  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
+  "aac7477bd43fae15": "Recent Milestones & Stalls",
+  "2543655df54b5176": "活跃",
+  "b9b1a8d23fa7a91a": "待命",
+  "cd1f767c01a2e404": "已退役",
+  "bb2980b66f171727": "截图时间线",
+  "aad9a85e60d49e4c": "跳转",
+  "b0b46978ad9b595e": "启用 Swarm 模式失败。",
+  "452bb74ca9d4df9f": "例如：认证模块重构 Swarm",
+  "2ea5acda7b963b7f": "本次 Swarm 需要完成什么目标？",
+  "d87f14c8d9a1e099": "概览",
+  "8bd7c4a230951341": "讨论板",
+  "f242dfad85671384": "关系图",
+  "9104f68691654135": "保存标题",
+  "d36e0d00405beac3": "取消编辑",
+  "30f8043993a3ad34": "编辑 Swarm 标题",
+  "73ac1a56c39825f2": "正在加载 Swarm 状态...",
+  "256d2bde1a1c994f": "加载 Swarm 状态失败。",
+  "7db615c5ad14576a": "启用 Swarm 模式",
+  "03fcb353b7144e75": "在共享讨论板上编排并行 Worker 智能体",
+  "ca36d8dd8a8f4d92": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "协调者 + Worker："
+    },
+    "在隔离或共享工作区中派生专职智能体（及嵌套助手）。"
+  ],
+  "4b41287aff44cf1f": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "共享讨论板："
+    },
+    "带顺序编号 ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "#seq"
+    },
+    " 的消息流，支持 ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "@mention"
+    },
+    " 唤醒、频道分流与进度追踪。"
+  ],
+  "d3d9fafaf03dbadb": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "实时关系图："
+    },
+    "可视化派生层级与实时通信流向。"
+  ],
+  "d3f299150f9ea6cd": "标题（可选）",
+  "64fada4a72faa6c2": "目标（可选）",
+  "3db518ea623cce45": "正在启用 Swarm...",
+  "6e1cf7870eb5af9c": "已暂停",
+  "496f4b9a48eba645": "已完成",
+  "9e0e71048f2e77ca": "已归档",
+  "0d7c368663b8725b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 个活跃"
+  ],
+  "ea49e0c77cca0c5c": "停滞监控",
   "e3202f9db28aaf1c": [
     "请让 ",
     {
@@ -20627,6 +20888,17 @@
     ["version"],
     "。"
   ],
+  "45492b1b799cf6e2": "创建 Worker 失败。",
+  "897ce2e9b88a89c3": "例如：backend、verifier、ui-polish",
+  "5fddf4545fbb07b4": "描述该 Worker 负责的范围、可修改的文件以及完成标准...",
+  "38defc1d8e4e4ea5": "继承协调者模型",
+  "f414a262d92484df": "全新开始",
+  "beaf1458a5c220e6": "添加 Swarm Worker",
+  "7a3566f4c141cbdf": "创建一个带有明确任务简报的 Worker 智能体，其任务将公开发布在 Swarm 讨论板上。",
+  "970111e553b2dcfe": "Worker 名称",
+  "724e1847393890af": "仅支持小写字母、数字、- 或 _（最多 24 字符，不能为 all 或 coordinator）。",
+  "0ae23e6dca14255e": "数量（1-12）",
+  "9a9ca016c9f6a292": "任务简报",
   "9e415f0ae5ad30e1": "提供方更新已中断",
   "aed147971ae54e39": "复制失败",
   "6f1987ad33d55517": [["label"], " 饱和度与亮度"],
@@ -22366,8 +22638,17 @@
   "512c0fd8ae5f4b68": "已归档",
   "ef84de1d6d09d9da": "已静音",
   "956adcc722552806": "已移除",
+  "1c675d950df1f8e0": "调用失败数",
+  "22e18a62399d020f": "负责人",
+  "5ea0c4256c6ffe93": "自由讨论",
+  "8d1d3c09658ba1f7": "最终总结",
+  "5fd3e9d8430ef53c": "排队中",
+  "7740bc6290cef82b": "任务期间新增消息",
+  "ccd54dafe3f93f12": "协调检查",
   "491523e0a5acb2f8": "开发者",
   "91a6799bc92c5374": "按需实现功能，说明改动和验证结果。",
+  "78b05007d073290a": "T3 Code 开发工程师",
+  "7eabd882fd211883": "遵循项目规范开发功能、修复缺陷，并在受影响的客户端验证结果。",
   "f6ef30b777ec048c": "测试员",
   "3243816a7fb53066": "运行命令验证改动，指出失败原因。",
   "638f736034fd91fa": "代码审查员",
@@ -22410,6 +22691,7 @@
   "db30b7124a1c718a": "每次唤醒时都会载入 MEMORY.md 中的笔记，回合结束时会保护这些内容。",
   "b35f3e01cce70c76": "重置",
   "5b60a5794e7d70d3": "保存记忆",
+  "8e6d427605b8355e": "完整文档",
   "284488f5d7033bb8": "最近的记忆变更",
   "61882724f0ed0a23": "尚未添加连接器。",
   "5ff7eb3f9e23083a": "目标",
@@ -22419,7 +22701,7 @@
   "795f6b613f378165": "移除",
   "eeb0fcbb227f85f4": "连接器类型",
   "3b051fed775dd339": "添加连接器",
-  "1711f5cc352e21e2": "将事件发送到带有 ?event=<name> 的连接器地址，可附带 source、from、target、text 字段。GitHub、Slack 和 Linear 通过 Webhook 转发传入事件。Google 事件可用时在本地触发。",
+  "53dba8a23b149e3b": "将事件发送到带有 ?event=<name> 的连接器地址，可附带 source、from、target、text 字段。GitHub、GitLab、Slack、Lark 和 Linear 通过入站事件转发触发。Google 事件可用时在本地触发。",
   "2f8c7afff475f9fa": "触发器",
   "522489ce155162f7": "暂无定时触发器。",
   "4c1effa647ffe7e9": "事件",
@@ -22469,6 +22751,10 @@
   "be186309bc160b94": "暂无项目",
   "4fb3e3ca0ffa5636": "群聊名称",
   "24ee39ebbe0c731c": "目标",
+  "76761b7ac7ebd970": "已确认决策",
+  "5e233b0dcd05da8d": "接口约定",
+  "77fd465402768fb9": "当前阻塞项",
+  "200832540cbf78cf": "验收标准",
   "5fe9c8f3a4175a57": "角色",
   "53d29597cfcdb35f": "暂无角色。",
   "580f0120f6e45eeb": "设置角色",
@@ -22507,15 +22793,23 @@
   "ec945e1cbd91d3da": "角色",
   "6ebfba23513ba904": "请先连接提供商，再添加预设角色。",
   "21efe829ee3f0328": "为群聊成员保存可重复使用的名称、头像和指令。",
+  "ea49315a6c681cb1": "编辑记忆",
   "526f14160f265ea0": "all",
   "07a996de52f734ce": "群聊消息",
   "45d48924b48b3aca": "发送群聊消息，用 @标识 唤醒成员。",
   "9a726dafca1759f6": "回复",
   "3609347453c48937": "The room is not accepting messages.",
   "12f84c5082d21f34": "删除群聊",
+  "5c97001e3f845ab6": "This permanently deletes the room, its messages, and its local member threads. Remote member threads are disconnected and interrupted, not deleted. This cannot be undone.",
   "89646f698e5b3c05": "这将永久删除该群聊及其全部消息和成员线程，且无法恢复。",
   "f457a28c50b468ff": "轮",
   "b6f8a2427b542c9e": "共享记忆",
+  "f0b0db4d3f6074be": "协作详情",
+  "74f2b0e8c8306e9b": "协作请求",
+  "f3c0aa92e2b38ab6": "派工",
+  "a3ce84deb90d5c03": "重新派发",
+  "a7f9deaf023764bd": "查看完整报告",
+  "263ce330e97c3750": "收起报告",
   "964170d5e9680955": "添加成员",
   "1095c1478c086648": "群聊设置",
   "120e6f20c123b7d4": "turns use this role snapshot",
@@ -22528,9 +22822,12 @@
   "53a96ae8901b5ca9": "Open member transcript",
   "6b6211278781ad8c": "One Markdown document every member receives on its next turn.",
   "ea5eae4c84ac5279": "共享记忆已更新。请先复制你的修改，再重新加载。",
+  "b197f1aff7bfbc43": "此版本不可用。",
   "75d2832985638758": "打开对话记录",
+  "a0a49ee61fcf2670": "Loading output?",
   "8291edd601f8134e": "项目暂不可用",
   "3593b26ae11f27b0": "Objective, budget, members, and shared defaults.",
+  "e35cf749d4c3a761": "Changing the objective starts a new room epoch and clears scheduled messages.",
   "27ab4d85b093a0fd": "A default member",
   "29b6ff9860acbddf": "Default member",
   "bb0abe6ca58c43c2": "Choose a member",
@@ -22543,6 +22840,7 @@
   "5c7d644c592c4e7c": "成员角色",
   "49f0483d258934df": "添加远程成员",
   "733bf0dfe8437dfa": "Manage roles",
+  "a7ff2c4b040bb667": "Confirm & save",
   "cca4965d5969b5ef": "Save settings",
   "150201e27bdebd77": "请连接环境以使用智能体群聊。",
   "5c60c66007e91321": "群聊",
@@ -22552,6 +22850,11 @@
   "5d1863c937833845": "目标轮次",
   "ef255efa28a20799": "私下接管",
   "7e74202c4b84a7a3": "加载更早的消息",
+  "ab7f17b1d63600ea": "加载更早的调用",
+  "dbaee56bcc98e827": "只看失败项",
+  "dd7b04178d5e559e": "全部调用",
+  "a9b25e0678075bb3": "早期活动记录已清理。",
+  "2daff531527a427c": "无法加载工具调用。",
   "4678151a1e87662c": "先说明目标，再用 @ 提及第一位成员。",
   "625b12d600599a13": "隐藏群聊成员的独立会话",
   "b15937f86737ccbb": "显示群聊成员的独立会话",
@@ -22569,6 +22872,7 @@
   "9046db4a2398e20e": "Slack 重定向地址",
   "59683791c9ed95f6": "Slack 事件请求地址",
   "20e3c913bc0fb8e2": "Google 重定向地址",
+  "a32696a1e6e1921d": "Lark 事件请求地址",
   "f9f589e6c0cf3f5f": "Slack OAuth 应用",
   "7fe29e9a98b07dad": "配置说明",
   "e3f4d958864c6ba7": "创建 Slack 应用并启用 OAuth，然后填写下方凭据。将上方的 Slack 重定向地址填入 Redirect URL，将事件请求地址填入 Request URL，并订阅 app_mention、message.channels、message.groups 和 reaction_added 事件。若要在连接工作区时自动更新应用清单，可填写应用配置令牌。",
@@ -22581,8 +22885,14 @@
   "8d8fb7fdf6d207a3": "创建 Web 应用类型的 Google OAuth 客户端，启用 Gmail API 和 Google Calendar API，将上方的 Google 重定向地址添加到已获授权的重定向 URI。连接器仅请求 gmail.readonly 和 calendar.readonly 只读权限。",
   "9db1475fac17c758": "Google 客户端 ID",
   "c01cfa2f06cbe0bc": "Google 客户端密钥",
-  "1d1532acd236f779": "GitHub 和 Linear",
-  "f2472fff31b50c87": "GitHub 和 Linear 直接使用你在设置中连接的账号，无需单独创建 OAuth 应用。",
+  "b7c9c3787a311aab": "Lark 应用",
+  "ecff8dbdd40b2c67": "创建 Lark 自建应用，将上方的 Lark 事件请求地址填入事件订阅请求地址，订阅消息和表情回复事件，然后填写应用的 App ID、App Secret 和 Verification Token。仅在开启加密时填写 Encrypt Key；留空以接收明文事件。",
+  "e75b8d951a3e7692": "Lark App ID",
+  "dfc80918dbd3d6b7": "Lark App Secret",
+  "7038a1f6821edfed": "Lark Verification Token",
+  "4a1855431364b7df": "Lark Encrypt Key（可选）",
+  "43e739818eb52031": "GitHub、GitLab 和 Linear",
+  "d6392d7a80507290": "GitHub 和 GitLab 连接器直接复用你在 设置 → 源代码管理 & 议题 中登录的账号，Linear 连接器复用 设置 → 议题 中连接的 Linear 账号，无需单独创建 OAuth 应用。",
   "2e4a4c3f51078e8e": [["count"], " 条过期活动记录"],
   "40a2709515e6f09e": [["count"], " 条消息"],
   "23a844fc7765ffcd": ["Cron: ", ["expression"]],

@@ -201,6 +201,21 @@ export class TaskFolders extends Context.Service<
       options: { readonly projectCommands: ProjectCommandsNow },
     ) => Effect.Effect<VcsCreateWorktreeResult | null, TaskFolderError>;
     /**
+     * Creates a worktree for a room: a task folder on its own branch, shared by the room's
+     * members. Null when the project has no Git repository to isolate.
+     */
+    readonly createRoomWorkspace: (input: {
+      readonly projectId: ProjectId;
+      readonly branch: string;
+    }) => Effect.Effect<
+      { readonly worktreePath: string; readonly branch: string } | null,
+      TaskFolderError
+    >;
+    /** Removes a room's worktree when it is clean; a dirty checkout stays on disk. */
+    readonly removeRoomWorkspace: (input: {
+      readonly worktreePath: string;
+    }) => Effect.Effect<void, TaskFolderError>;
+    /**
      * Gives a tracked Git folder its worktree in a thread's task folder, on the thread's branch.
      * `startFromOrigin` defaults to the project's setting for new worktrees.
      */
@@ -1660,6 +1675,79 @@ const make = Effect.gen(function* () {
     return { worktree: { path: taskFolder.projectPath, refName: branch } };
   });
 
+  const createRoomWorkspace: TaskFolders["Service"]["createRoomWorkspace"] = Effect.fn(
+    "TaskFolders.createRoomWorkspace",
+  )(function* (input) {
+    const taskPlan = yield* plan({ projectId: input.projectId });
+    let projectRoot: string;
+    let projectIsRepository: boolean;
+    if (taskPlan === null) {
+      const project = yield* readProject("create", input.projectId);
+      projectRoot = path.resolve(project.workspaceRoot);
+      if (!(yield* isRepository(projectRoot))) return null;
+      projectIsRepository = true;
+    } else {
+      projectRoot = taskPlan.projectRoot;
+      projectIsRepository = taskPlan.projectIsRepository;
+    }
+    const startFromOrigin = yield* startsFromOrigin("create", input.projectId);
+    const baseBranch = projectIsRepository
+      ? ((yield* gitDriver
+          .resolveDefaultBranchName(projectRoot, "origin")
+          .pipe(Effect.orElseSucceed(() => null))) ??
+        (yield* git.currentBranch(projectRoot).pipe(Effect.orElseSucceed(() => null))) ??
+        undefined)
+      : undefined;
+    const start = projectIsRepository
+      ? yield* repositoryStart(projectRoot, startFromOrigin, baseBranch).pipe(
+          Effect.mapError(fail("create", "Could not resolve the worktree base branch")),
+        )
+      : { refName: "HEAD", baseRefName: "HEAD" };
+    if (taskPlan === null) {
+      const created = yield* git
+        .createWorktree({
+          cwd: projectRoot,
+          refName: start.refName,
+          newRefName: input.branch,
+          baseRefName: start.baseRefName,
+          path: null,
+        })
+        .pipe(Effect.mapError(fail("create", "Could not create the room worktree")));
+      return { worktreePath: created.worktree.path, branch: created.worktree.refName };
+    }
+    const created = yield* create({
+      plan: taskPlan,
+      branch: input.branch,
+      projectStart: { refName: start.refName, baseRefName: start.baseRefName },
+      ...(baseBranch === undefined ? {} : { baseBranch }),
+      startFromOrigin,
+      projectCommands: "permitted",
+    });
+    return { worktreePath: created.taskFolder.projectPath, branch: created.branch };
+  });
+
+  const removeRoomWorkspace: TaskFolders["Service"]["removeRoomWorkspace"] = Effect.fn(
+    "TaskFolders.removeRoomWorkspace",
+  )(function* (input) {
+    const taskFolder = yield* store.findContaining(input.worktreePath);
+    if (taskFolder !== null) {
+      yield* remove({
+        root: taskFolder.root,
+        force: false,
+        forget: false,
+        projectCommands: "permitted",
+      });
+      return;
+    }
+    const repositoryRoot = yield* git
+      .repositoryRoot(input.worktreePath)
+      .pipe(Effect.orElseSucceed(() => null));
+    if (repositoryRoot === null) return;
+    yield* git
+      .removeWorktree({ cwd: repositoryRoot, path: input.worktreePath, force: false })
+      .pipe(Effect.mapError(fail("remove", "Could not remove the room worktree")));
+  });
+
   const addRepository: TaskFolders["Service"]["addRepository"] = Effect.fn(
     "TaskFolders.addRepository",
   )(function* (input) {
@@ -2047,6 +2135,8 @@ const make = Effect.gen(function* () {
     plan,
     create,
     createForProjectFolder,
+    createRoomWorkspace,
+    removeRoomWorkspace,
     addRepository,
     find: store.findContaining,
     remove,

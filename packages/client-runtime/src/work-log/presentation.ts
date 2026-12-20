@@ -1005,11 +1005,13 @@ export function summarizeToolGroup(
   const isGerman = /^de(?:-|$)/i.test(locale ?? "");
   const lowercaseGermanLead =
     /^(?:An|Auf|Nach|Beobachtet|Eingereihte|Geplante|Offene|Verknüpft(?:e)?|Versucht|Set up)\b/u;
-  const sentenceLabels = labels.map((label, index) =>
-    index === 0 || (isGerman && !lowercaseGermanLead.test(label))
-      ? label
-      : label.charAt(0).toLowerCase() + label.slice(1),
-  );
+  const sentenceLabels = labels
+    .filter((label): label is string => typeof label === "string" && label.length > 0)
+    .map((label, index) =>
+      index === 0 || (isGerman && !lowercaseGermanLead.test(label))
+        ? label
+        : label.charAt(0).toLowerCase() + label.slice(1),
+    );
   const summary = joinClauses(sentenceLabels, resolve, locale);
   return { summary, hasFailure: summaries.some((group) => group.failedCount > 0) };
 }

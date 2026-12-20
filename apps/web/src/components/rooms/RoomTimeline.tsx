@@ -9,19 +9,24 @@ export function RoomTimeline({
   room,
   environmentId,
   onReply,
+  onRetry,
 }: {
   readonly room: Room;
+  readonly onRetry?: ((text: string) => void) | undefined;
   readonly onReply: (message: RoomMessage) => void;
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
+  const coordinator = room.members.find((member) => member.id === room.coordinatorId);
   if (room.messages.length === 0) {
     const recipient =
       room.unmentionedPolicy === "member"
         ? room.members.find(
             (member) => member.id === room.defaultMemberId && member.status === "active",
           )
-        : undefined;
+        : room.unmentionedPolicy === "last_speaker"
+          ? coordinator
+          : undefined;
     return (
       <div
         className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center"
@@ -40,11 +45,13 @@ export function RoomTimeline({
       </div>
     );
   }
+  const rows = roomTimeline(room);
   return (
     <div className="flex flex-col gap-5" data-room-timeline="">
-      {roomTimeline(room).map((row) => (
+      {rows.map((row) => (
         <RoomMessageRow
           onReply={onReply}
+          onRetry={onRetry}
           key={row.id}
           row={row}
           room={room}

@@ -660,7 +660,7 @@ function Bots({ environmentId }: { readonly environmentId: EnvironmentId }) {
             <View
               layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16 }}
             >
-              {["webhook", "slack", "linear", "github", "google"].map((kind) => (
+              {["webhook", "slack", "linear", "github", "gitlab", "google", "lark"].map((kind) => (
                 <Button
                   key={kind}
                   label={kind}

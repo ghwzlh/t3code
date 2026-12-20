@@ -6,7 +6,11 @@ import { RoomView } from "../components/rooms/RoomView";
 function RoomRoute() {
   const { environmentId, roomId } = Route.useParams();
   return (
-    <RoomView environmentId={EnvironmentId.make(environmentId)} roomId={RoomId.make(roomId)} />
+    <RoomView
+      key={`${environmentId}:${roomId}`}
+      environmentId={EnvironmentId.make(environmentId)}
+      roomId={RoomId.make(roomId)}
+    />
   );
 }
 

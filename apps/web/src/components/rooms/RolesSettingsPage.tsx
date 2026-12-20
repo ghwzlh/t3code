@@ -10,7 +10,7 @@ import { useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { createRoom, deleteRoomRole, roomRoles, saveRoomRole } from "../../state/rooms";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -90,7 +90,7 @@ export function RolesSettings({
         },
       });
       if (result._tag !== "Success") {
-        setError(String(result.cause));
+        setError(formatEnvironmentQueryError(result.cause, m));
         break;
       }
     }
@@ -161,12 +161,16 @@ export function RolesSettings({
           }}
           onSave={async (input) => {
             const result = await saveRole({ environmentId, input });
-            if (result._tag !== "Success") throw new Error(String(result.cause));
+            if (result._tag !== "Success") {
+              throw new Error(formatEnvironmentQueryError(result.cause, m));
+            }
             rolesQuery.refresh();
           }}
           onDelete={async (role) => {
             const result = await removeRole({ environmentId, input: { roleId: role.id } });
-            if (result._tag !== "Success") throw new Error(String(result.cause));
+            if (result._tag !== "Success") {
+              throw new Error(formatEnvironmentQueryError(result.cause, m));
+            }
             rolesQuery.refresh();
             onDeleted?.(role);
           }}

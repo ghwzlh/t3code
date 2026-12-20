@@ -3,6 +3,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { assert, it } from "@effect/vitest";
 import {
+  ChatAttachmentId,
   MessageId,
   ProviderInstanceId,
   ROOM_ENVELOPE_MAX_BYTES,
@@ -19,6 +20,21 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as SqlClient from "effect/sql/SqlClient";
+
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as ServerConfig from "../config.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
+import {
+  createPendingAttachmentId,
+  parseThreadSegmentFromAttachmentId,
+  toSafeThreadAttachmentSegment,
+} from "../attachmentStore.ts";
+import CoordinationMigration from "../persistence/Migrations/167_RoomCoordination.ts";
+import RoomActivityPresentationMigration from "../persistence/Migrations/170_RoomActivityPresentation.ts";
+import RoomCollaborationMigration from "../persistence/Migrations/169_RoomCollaboration.ts";
+import RoomWorkspaceMigration from "../persistence/Migrations/168_RoomWorkspace.ts";
+import AttachmentMigration from "../persistence/Migrations/166_RoomAttachments.ts";
 
 import UnlimitedMigration from "../persistence/Migrations/164_UnlimitedRoomTurns.ts";
 import StorageMigration from "../persistence/Migrations/165_RoomStorage.ts";
@@ -58,10 +74,20 @@ const withRoom = <A, E>(
     readonly sent: Ref.Ref<ReadonlyArray<SentEnvelope>>;
     readonly finalText: Ref.Ref<ReadonlyMap<string, string>>;
     readonly deletedThreads: Ref.Ref<ReadonlyArray<RoomGateway.DeleteRoomThreadInput>>;
+    readonly createdThreads: Ref.Ref<ReadonlyArray<RoomGateway.CreateRoomThreadInput>>;
+    readonly createdWorkspaces: Ref.Ref<
+      ReadonlyArray<{ readonly projectId: string; readonly branch: string }>
+    >;
+    readonly removedWorkspaces: Ref.Ref<ReadonlyArray<{ readonly worktreePath: string }>>;
   }) => Effect.Effect<
     A,
     E,
-    RoomService.RoomService | RoomRoles.RoomRoleStore | SqlClient.SqlClient
+    | RoomService.RoomService
+    | RoomRoles.RoomRoleStore
+    | SqlClient.SqlClient
+    | ServerConfig.ServerConfig
+    | FileSystem.FileSystem
+    | Path.Path
   >,
 ) =>
   Effect.gen(function* () {
@@ -69,6 +95,11 @@ const withRoom = <A, E>(
     const sent = yield* Ref.make<ReadonlyArray<SentEnvelope>>([]);
     const finalText = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
     const deletedThreads = yield* Ref.make<ReadonlyArray<RoomGateway.DeleteRoomThreadInput>>([]);
+    const createdThreads = yield* Ref.make<ReadonlyArray<RoomGateway.CreateRoomThreadInput>>([]);
+    const createdWorkspaces = yield* Ref.make<
+      ReadonlyArray<{ readonly projectId: string; readonly branch: string }>
+    >([]);
+    const removedWorkspaces = yield* Ref.make<ReadonlyArray<{ readonly worktreePath: string }>>([]);
     const gateway = RoomGateway.RoomGateway.of({
       attachments: (threadId, remove) =>
         Effect.gen(function* () {
@@ -76,7 +107,17 @@ const withRoom = <A, E>(
           if (remove) yield* Ref.set(attachmentBytes, 0);
           return { bytes, removable: bytes };
         }),
-      createThread: () => Effect.void,
+      createThread: (input) =>
+        Ref.update(createdThreads, (all) => [...all, input]).pipe(Effect.asVoid),
+      createWorkspace: (input) =>
+        Ref.update(createdWorkspaces, (all) => [...all, input]).pipe(
+          Effect.as({
+            worktreePath: `/worktrees/${input.projectId}/${input.branch}`,
+            branch: input.branch,
+          }),
+        ),
+      removeWorkspace: (input) =>
+        Ref.update(removedWorkspaces, (all) => [...all, input]).pipe(Effect.asVoid),
       deleteThread: (input) =>
         Ref.update(deletedThreads, (all) => [...all, input]).pipe(Effect.asVoid),
       sendEnvelope: (input) => {
@@ -105,7 +146,15 @@ const withRoom = <A, E>(
       interruptRun: () => Effect.succeed(true),
     });
     const database = NodeSqliteClient.layer({ filename: ":memory:" });
-    return yield* use({ sent, finalText, deletedThreads, attachmentBytes }).pipe(
+    return yield* use({
+      sent,
+      finalText,
+      deletedThreads,
+      attachmentBytes,
+      createdThreads,
+      createdWorkspaces,
+      removedWorkspaces,
+    }).pipe(
       Effect.provide(
         RoomService.layer.pipe(
           Layer.provideMerge(RoomRoles.layer),
@@ -118,10 +167,17 @@ const withRoom = <A, E>(
                 Effect.andThen(ActivityMigration),
                 Effect.andThen(ScheduleMigration),
                 Effect.andThen(StorageMigration),
+                Effect.andThen(AttachmentMigration),
+                Effect.andThen(CoordinationMigration),
+                Effect.andThen(RoomWorkspaceMigration),
+                Effect.andThen(RoomCollaborationMigration),
+                Effect.andThen(RoomActivityPresentationMigration),
               ),
             ),
           ),
           Layer.provideMerge(database),
+          Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-room-" })),
+          Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
           Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
         ),
       ),
@@ -142,10 +198,149 @@ const createRoom = Effect.fn("test.createRoom")(function* (
   return yield* service.create({
     projectId: "project:room-test",
     title: "Ship the change",
+    coordinatorHandle: null,
     objective: "Implement, test, and fix until the tests pass.",
     members: members.map((roleId) => ({ roleId: roleId as RoomRoleId })),
   });
 });
+
+it.effect(
+  "persists, schedules and deletes owned attachments while keeping failed sends retryable",
+  () =>
+    withRoom(({ sent }) =>
+      Effect.gen(function* () {
+        yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+        const service = yield* RoomService.RoomService;
+        const config = yield* ServerConfig.ServerConfig;
+        const sql = yield* SqlClient.SqlClient;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const room = yield* createRoom(["dev"]);
+        yield* sql`CREATE TABLE orchestration_v2_projection_turn_items (turn_item_id TEXT,thread_id TEXT,run_id TEXT,type TEXT,status TEXT,inline_work_output INTEGER,payload_json TEXT)`;
+        yield* sql`CREATE TABLE orchestration_v2_projection_context_transfers (source_thread_id TEXT,type TEXT)`;
+        yield* sql`CREATE TABLE orchestration_v2_projection_messages (thread_id TEXT,payload_json TEXT)`;
+        yield* service.update({
+          roomId: room.id,
+          unmentionedPolicy: "member",
+          defaultMemberId: room.members[0]!.id,
+        });
+        const pendingId = createPendingAttachmentId();
+        const attachment = {
+          type: "image" as const,
+          id: ChatAttachmentId.make(pendingId),
+          name: "diagram.png",
+          mimeType: "image/png",
+          sizeBytes: 4,
+        };
+        yield* fs.makeDirectory(config.attachmentsDir, { recursive: true });
+        yield* fs.writeFile(
+          path.join(config.attachmentsDir, `${pendingId}.png`),
+          new Uint8Array([1, 2, 3, 4]),
+        );
+        const settle = Effect.fn("test.settle")(function* () {
+          for (let pass = 0; pass < 4; pass += 1) {
+            yield* service.drain(room.id);
+            for (const turn of yield* Ref.get(sent)) {
+              yield* service.runTerminal({
+                ...turn,
+                userMessageId: turn.messageId,
+                status: "completed",
+                finalText: "[[NO_REPLY]]",
+              });
+            }
+            yield* Ref.set(sent, []);
+            const busy = yield* sql<{ one: number }>`
+            SELECT 1 AS one FROM room_deliveries WHERE room_id=${room.id}
+              AND state IN ('pending','uncertain','accepted')
+          `;
+            if (busy.length === 0) return;
+          }
+        });
+        const empty = yield* Effect.flip(service.post({ roomId: room.id, text: "" }));
+        assert.equal(empty.code, "invalid_request");
+        const posted = yield* service.post({
+          roomId: room.id,
+          text: "",
+          attachments: [attachment],
+        });
+        const saved = posted.messages.find((message) => message.attachments?.length)!
+          .attachments![0]!;
+        assert.deepEqual(
+          posted.messages.map((message) => message.text),
+          [""],
+        );
+        assert.equal(saved.name, "diagram.png");
+        assert.equal(
+          parseThreadSegmentFromAttachmentId(saved.id),
+          toSafeThreadAttachmentSegment(room.id),
+        );
+        assert.equal(yield* fs.exists(path.join(config.attachmentsDir, `${saved.id}.png`)), true);
+        const wake = (yield* Ref.get(sent))[0]!;
+        assert.match(wake.text, /diagram\.png/u);
+        assert.deepEqual(wake.attachments, [saved]);
+        yield* settle();
+        const failed = yield* Effect.flip(
+          service.post({
+            roomId: room.id,
+            text: "",
+            attachments: [{ ...attachment, sizeBytes: 3 }],
+          }),
+        );
+        assert.equal(failed.code, "invalid_request");
+        assert.match(failed.message, /cannot be sent/u);
+        // The pending upload survives a failed claim, so the composer's retry can resend it.
+        assert.equal(yield* fs.exists(path.join(config.attachmentsDir, `${pendingId}.png`)), true);
+        const emptySchedule = yield* Effect.flip(
+          service.schedule({ roomId: room.id, text: "", halfHours: 1 }),
+        );
+        assert.equal(emptySchedule.code, "invalid_request");
+        const queuedPendingId = createPendingAttachmentId();
+        yield* fs.writeFile(
+          path.join(config.attachmentsDir, `${queuedPendingId}.png`),
+          new Uint8Array([5, 6, 7, 8]),
+        );
+        yield* service.schedule({
+          roomId: room.id,
+          text: "",
+          attachments: [{ ...attachment, id: ChatAttachmentId.make(queuedPendingId) }],
+          halfHours: 1,
+        });
+        const queued = yield* service.get(room.id);
+        assert.include(queued.scheduled![0]!.preview, "diagram.png");
+        const queuedStored = yield* sql<{
+          readonly attachments_json: string;
+        }>`SELECT attachments_json FROM room_scheduled_messages WHERE room_id=${room.id}`;
+        const queuedOwned = JSON.parse(queuedStored[0]!.attachments_json)[0].id as string;
+        assert.equal(
+          parseThreadSegmentFromAttachmentId(queuedOwned),
+          toSafeThreadAttachmentSegment(room.id),
+        );
+        // The pending upload expiring before the message is due must not lose the scheduled file.
+        yield* fs.remove(path.join(config.attachmentsDir, `${queuedPendingId}.png`), {
+          force: true,
+        });
+        yield* sql`UPDATE room_scheduled_messages SET send_at='2020-01-01T00:00:00.000Z'`;
+        yield* service.drain(room.id);
+        const published = yield* service.get(room.id);
+        assert.deepEqual(published.scheduled, []);
+        assert.equal(published.messages.filter((message) => message.attachments?.length).length, 2);
+        assert.equal(
+          yield* fs.exists(path.join(config.attachmentsDir, `${queuedOwned}.png`)),
+          true,
+        );
+        yield* settle();
+        yield* service.lifecycle({ roomId: room.id, action: "archive" });
+        const storage = yield* service.storage.report();
+        assert.equal(storage.rooms[0]!.attachmentBytes, 8);
+        yield* service.storage.manage({ action: "attachments", roomId: room.id });
+        assert.equal(yield* fs.exists(path.join(config.attachmentsDir, `${saved.id}.png`)), false);
+        assert.equal(
+          yield* fs.exists(path.join(config.attachmentsDir, `${queuedOwned}.png`)),
+          false,
+        );
+      }),
+    ),
+);
 
 it.effect("delivers due room messages once and never publishes cancelled drafts", () =>
   withRoom(({ sent }) =>
@@ -253,6 +448,7 @@ it.effect("posts a human message, wakes its member, and publishes one response",
         toolName: "read_file",
         input: { private: "hidden" },
       } as const;
+      const command = "Get-Content test.ps1\n".repeat(60).trim();
       const items: OrchestrationV2TurnItem[] = [
         {
           ...base,
@@ -264,6 +460,46 @@ it.effect("posts a human message, wakes its member, and publishes one response",
         },
         tool,
         { ...tool, status: "completed", output: "hidden" },
+        {
+          ...base,
+          id: TurnItemId.make("room-read"),
+          ordinal: 4,
+          status: "completed",
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__room_read",
+          input: {},
+        },
+        {
+          ...base,
+          id: TurnItemId.make("tokensave-context"),
+          ordinal: 5,
+          status: "completed",
+          type: "dynamic_tool",
+          title: "Tokensave context",
+          toolName: "tokensave.tokensave_context",
+          input: { query: "hidden" },
+        },
+        {
+          ...base,
+          id: TurnItemId.make("command"),
+          ordinal: 6,
+          status: "completed",
+          type: "command_execution",
+          title: null,
+          input: command,
+          description: "Inspect files",
+        },
+        {
+          ...base,
+          id: TurnItemId.make("files"),
+          ordinal: 7,
+          type: "file_change",
+          fileName: "src/run.ts",
+          changes: [
+            { path: "src/run.ts", operation: "edit" },
+            { path: "test/run.ts", operation: "edit" },
+          ],
+        },
         {
           ...base,
           id: TurnItemId.make("progress"),
@@ -278,9 +514,32 @@ it.effect("posts a human message, wakes its member, and publishes one response",
       const live = yield* service.get(room.id);
       assert.deepEqual(
         live.activities?.map((item) => item.text),
-        ["Check the project", "read_file", "Checking @test"],
+        [
+          "Check the project",
+          "read_file",
+          "Read the agent room",
+          "Tokensave context",
+          command,
+          "run.ts",
+          "Checking @test",
+        ],
       );
       assert.equal(live.activities?.[1]?.status, "completed");
+      assert.equal(live.activities?.[4]?.sourceItemId, "command");
+      assert.equal(live.runs?.[0]?.thoughts, 1);
+      assert.equal(live.runs?.[0]?.tools, 5);
+      assert.deepEqual(live.activities?.[5]?.changedFiles, ["src/run.ts", "test/run.ts"]);
+      assert.equal(live.activities?.[4]?.itemType, "command_execution");
+      assert.equal(live.activities?.[4]?.commandDescription, "Inspect files");
+      assert.equal(live.activities?.[1]?.itemType, "dynamic_tool");
+      const details = yield* service.get(room.id, undefined, {
+        roomId: room.id,
+        tools: { deliveryId: live.runs![0]!.id, includeReasoning: true },
+      });
+      assert.deepEqual(
+        details.activities,
+        live.activities?.filter((item) => item.kind !== "message"),
+      );
       assert.notInclude(JSON.stringify(live.activities), "hidden");
       assert.equal(live.turnsUsed, 1);
       const answer = {
@@ -289,7 +548,7 @@ it.effect("posts a human message, wakes its member, and publishes one response",
         ordinal: 4,
         type: "assistant_message",
         messageId: MessageId.make("answer"),
-        text: "Done. @test please verify.",
+        text: "Done.\n/assign @test please verify.",
         streaming: false,
       } as const;
       yield* service.recordActivity({ ...turn, items: [answer] });
@@ -308,11 +567,20 @@ it.effect("posts a human message, wakes its member, and publishes one response",
       const after = yield* service.get(room.id);
       assert.deepEqual(
         after.activities?.map((item) => item.text),
-        ["Check the project", "read_file", "Checking @test"],
+        [
+          "Check the project",
+          "read_file",
+          "Read the agent room",
+          "Tokensave context",
+          command,
+          "run.ts",
+          "Checking @test",
+        ],
       );
       assert.equal(after.messages.length, 2);
       assert.equal(after.messages[1]?.sender.memberId, member!.id);
-      assert.equal(after.messages[1]?.text, "Done. @test please verify.");
+      assert.equal(after.messages[1]?.text, answer.text);
+      assert.deepEqual(after.messages[1]?.sourceMessageIds, [after.messages[0]!.id]);
       assert.equal(after.turnsUsed, 2);
       const next = (yield* Ref.get(sent))[1]!;
       assert.notInclude(next.text, "Checking @test");
@@ -382,6 +650,8 @@ it.effect(
         );
         assert.include(report.rooms[0]!.summary, "Done");
         yield* service.storage.manage({ action: "clean" });
+        assert.equal((yield* service.get(roomId)).runs?.[0]?.removed, 1);
+        assert.equal((yield* service.get(roomId)).runs?.[0]?.tools, 1);
         assert.deepEqual(
           (yield* service.get(roomId)).activities?.map((a) => a.kind),
           ["reasoning", "message"],
@@ -462,6 +732,18 @@ it.effect("retains pending delivery on pause and validates memory versions", () 
         expectedVersion: 0,
       });
       assert.equal(changed.memory.version, 1);
+      yield* service.updateMemory({
+        roomId: room.id,
+        content: "## Decisions\nVerified",
+        expectedVersion: 1,
+      });
+      const revision = yield* service.get(room.id, undefined, {
+        roomId: room.id,
+        memoryVersion: 1,
+      });
+      assert.equal(revision.memory.version, 2);
+      assert.equal(revision.memoryRevision?.updatedBy, dev.id);
+      assert.equal(revision.memoryRevision?.content, "Tests use pnpm.");
       const conflict = yield* Effect.flip(
         service.updateMemory({
           roomId: room.id,
@@ -471,6 +753,339 @@ it.effect("retains pending delivery on pause and validates memory versions", () 
         }),
       );
       assert.equal(conflict.code, "conflict");
+    }),
+  ),
+);
+
+it.effect(
+  "keeps requests passive, checks stalled work once and requires resolution before finish",
+  () =>
+    withRoom(({ sent }) =>
+      Effect.gen(function* () {
+        yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+        const service = yield* RoomService.RoomService;
+        yield* (yield* RoomRoles.RoomRoleStore).save(roleInput("reviewer", "Reviewer"));
+        const { id: roomId, members } = yield* createRoom(["dev", "test", "reviewer"]);
+        const lead = members[0]!;
+        yield* service.update({ roomId, coordinatorId: lead.id });
+        const complete = (wake: SentEnvelope, finalText: string) =>
+          service.runTerminal({
+            ...wake,
+            userMessageId: wake.messageId,
+            status: "completed",
+            finalText,
+          });
+        yield* service.post({ roomId, text: "@test start" });
+        yield* complete((yield* Ref.get(sent))[0]!, "/request @reviewer review");
+        const room = yield* service.get(roomId);
+        assert.equal(room.receipts?.[0]?.status, "requested");
+        assert.equal(
+          (yield* Effect.flip(service.finish({ roomId, memberId: lead.id, summary: "too early" })))
+            .code,
+          "conflict",
+        );
+        yield* complete((yield* Ref.get(sent))[1]!, "Progress report");
+        const check = (yield* Ref.get(sent))[2]!;
+        assert.include(check.text, "One-time coordination check");
+        yield* complete(check, "/decline @reviewer review\n/continue");
+        assert.equal((yield* Ref.get(sent)).length, 3);
+        assert.equal((yield* service.get(roomId)).receipts?.[0]?.status, "declined");
+        yield* service.post({ roomId, text: "@dev @test another task" });
+        const pair = (yield* Ref.get(sent)).slice(-2);
+        yield* complete(
+          pair.find((wake) => wake.threadId === lead.threadId)!,
+          "/wait need confirmation",
+        );
+        yield* complete(
+          pair.find((wake) => wake.threadId !== lead.threadId)!,
+          "/request @reviewer review again",
+        );
+        assert.equal((yield* Ref.get(sent)).length, 5);
+        assert.equal((yield* service.get(roomId)).receipts?.at(-1)?.status, "requested");
+        yield* service.post({ roomId, text: "@dev approved" });
+        yield* complete((yield* Ref.get(sent)).at(-1)!, "/assign @reviewer review again");
+        const accepted = yield* service.get(roomId);
+        assert.equal((yield* Ref.get(sent)).at(-1)?.threadId, members[2]!.threadId);
+        assert.deepEqual(
+          accepted.receipts?.slice(-2).map((item) => item.status),
+          ["accepted", "accepted"],
+        );
+        assert.equal(accepted.receipts?.at(-1)?.deliveryId, accepted.receipts?.at(-2)?.deliveryId);
+      }),
+    ),
+);
+
+it.effect(
+  "keeps old requests visible on coordinator handover and retires them in free discussion",
+  () =>
+    withRoom(({ sent }) =>
+      Effect.gen(function* () {
+        const roles = yield* RoomRoles.RoomRoleStore;
+        yield* makeRoles(roles);
+        yield* roles.save(roleInput("reviewer", "Reviewer"));
+        const service = yield* RoomService.RoomService;
+        const { id: roomId, members } = yield* createRoom(["dev", "test", "reviewer"]);
+        yield* service.update({ roomId, coordinatorId: members[0]!.id });
+        yield* service.post({ roomId, text: "@test start" });
+        const complete = (wake: SentEnvelope, finalText: string) =>
+          service.runTerminal({
+            ...wake,
+            userMessageId: wake.messageId,
+            status: "completed",
+            finalText,
+          });
+        yield* complete((yield* Ref.get(sent))[0]!, "/request @reviewer review");
+        yield* complete((yield* Ref.get(sent))[1]!, "/wait for approval");
+        for (let i = 0; i < 3; i++) yield* service.post({ roomId, text: "X".repeat(90_000) });
+        yield* service.update({ roomId, coordinatorId: members[1]!.id });
+        const handover = (yield* service.forThread(members[1]!.threadId))!.room;
+        assert.isAbove(handover.messages[0]!.sequence, 2);
+        assert.equal(handover.receipts?.[0]?.sequence, 2);
+        assert.equal(handover.receipts?.[0]?.status, "requested");
+        yield* service.update({ roomId, coordinatorId: null });
+        const earlier = yield* service.get(roomId, 4);
+        assert.equal(earlier.receipts?.[0]?.status, "cancelled");
+        assert.equal((yield* Ref.get(sent)).length, 2);
+      }),
+    ),
+);
+
+it.effect("pages individual tool runs without losing failures or interrupted history", () =>
+  withRoom(({ sent }) =>
+    Effect.gen(function* () {
+      yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+      const service = yield* RoomService.RoomService;
+      const { id: roomId } = yield* createRoom();
+      yield* service.post({ roomId, text: "@dev work" });
+      const wake = (yield* Ref.get(sent))[0]!;
+      const sql = yield* SqlClient.SqlClient;
+      const deliveryId = (yield* service.get(roomId)).runs![0]!.id;
+      yield* sql`WITH RECURSIVE items(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM items WHERE n<489)
+ INSERT INTO room_activities(room_id,delivery_id,item_id,after_sequence,kind,text,status,created_at)
+ SELECT ${roomId},${deliveryId},'item-'||n,1,'tool','test',CASE WHEN n<=26 THEN 'failed' ELSE 'completed' END,'2026-01-01T00:00:00.000Z' FROM items`;
+      const run = (yield* service.get(roomId)).runs![0]!;
+      assert.equal(run.runId, wake.runId);
+      assert.equal(run.tools, 489);
+      assert.equal(run.failures, 26);
+      const latest = yield* service.get(roomId, undefined, { roomId, tools: { deliveryId } });
+      assert.equal(latest.activities?.length, 30);
+      assert.isTrue(latest.moreTools);
+      const older = yield* service.get(roomId, undefined, {
+        roomId,
+        tools: { deliveryId, beforeId: Number(latest.activities![0]!.id) },
+      });
+      assert.equal(older.activities?.at(-1)?.sourceItemId, "item-459");
+      yield* service.lifecycle({ roomId, action: "interrupt" });
+      const errors = yield* service.get(roomId, undefined, {
+        roomId,
+        tools: { deliveryId, failuresOnly: true },
+      });
+      assert.equal(errors.activities?.length, 26);
+      assert.isFalse(errors.moreTools);
+      assert.equal((yield* service.get(roomId)).runs?.[0]?.status, "interrupted");
+      const other = yield* createRoom();
+      assert.deepEqual(
+        (yield* service.get(other.id, undefined, { roomId: other.id, tools: { deliveryId } }))
+          .activities,
+        [],
+      );
+    }),
+  ),
+);
+
+it.effect("collects parallel reports once and lets only an up-to-date coordinator finish", () =>
+  withRoom(({ sent }) =>
+    Effect.gen(function* () {
+      const roles = yield* RoomRoles.RoomRoleStore;
+      yield* makeRoles(roles);
+      yield* roles.save(roleInput("lead", "Lead"));
+      const service = yield* RoomService.RoomService;
+      const room = yield* service.create({
+        projectId: "project:room-test",
+        title: "Team",
+        objective: "Ship",
+        members: ["dev", "lead", "test"].map((id) => ({ roleId: RoomRoleId.make(id) })),
+      });
+      const roomId = room.id;
+      const lead = room.members[1]!;
+      assert.equal(room.coordinatorId, lead.id);
+      const complete = (wake: SentEnvelope, finalText: string) =>
+        service.runTerminal({
+          ...wake,
+          userMessageId: wake.messageId,
+          status: "completed",
+          finalText,
+        });
+      yield* service.post({ roomId, text: "@lead start" });
+      const first = (yield* Ref.get(sent))[0]!;
+      yield* complete(first, "/assign @dev implement\n/assign @test verify");
+      const [, dev, test] = yield* Ref.get(sent);
+      assert.equal((yield* service.get(roomId)).tasks?.length, 2);
+      assert.equal(
+        (yield* Effect.flip(
+          service.finish({ roomId, memberId: room.members[0]!.id, summary: "premature" }),
+        )).code,
+        "forbidden",
+      );
+      yield* complete(test!, "Checked @dev\n/assign @dev repeat");
+      assert.equal((yield* Ref.get(sent)).length, 3);
+      yield* complete(dev!, "Ready @test");
+      const results = yield* Ref.get(sent);
+      assert.equal(results.length, 4);
+      assert.equal(results[3]?.threadId, lead.threadId);
+      assert.include(results[3]!.text, "Checked @dev");
+      assert.include(results[3]!.text, "Ready @test");
+      const finish = { roomId, memberId: lead.id, summary: "Verified" };
+      const queued = yield* service.schedule({ roomId, text: "one more check", halfHours: 1 });
+      assert.equal((yield* Effect.flip(service.finish(finish))).code, "conflict");
+      yield* service.schedule({ roomId, cancelId: queued.scheduled![0]!.id });
+      const note = yield* service.post({ roomId, text: "FYI", replyTo: queued.messages[0]!.id });
+      assert.equal((yield* Effect.flip(service.finish(finish))).code, "conflict");
+      const finished = yield* service.finish({ ...finish, reviewedThrough: note.nextSequence - 1 });
+      assert.deepEqual(
+        finished.messages.at(-1)?.sourceMessageIds,
+        finished.messages.slice(2, 4).map((m) => m.id),
+      );
+      assert.equal(finished.messages.at(-1)?.sourceRunId, results[3]?.runId);
+      yield* complete(results[3]!, "Done");
+      const updated = yield* service.get(roomId);
+      assert.equal(updated.messages.length, finished.messages.length);
+      assert.equal(updated.messages.at(-1)?.text, "Verified");
+      assert.equal(updated.messages.at(-1)?.finalAnswer, "Done");
+    }),
+  ),
+);
+
+it.effect("delivers assignments even when parallel reports span multiple batches", () =>
+  withRoom(({ sent }) =>
+    Effect.gen(function* () {
+      const roles = yield* RoomRoles.RoomRoleStore;
+      yield* makeRoles(roles);
+      yield* roles.save(roleInput("lead", "Lead"));
+      yield* roles.save(roleInput("design", "Design"));
+      const service = yield* RoomService.RoomService;
+      const room = yield* service.create({
+        projectId: "project:room-test",
+        title: "Team",
+        objective: "Ship",
+        members: ["dev", "lead", "test", "design"].map((id) => ({ roleId: RoomRoleId.make(id) })),
+      });
+      const roomId = room.id;
+      const lead = room.members[1]!;
+      assert.equal(room.coordinatorId, lead.id);
+      const complete = (wake: SentEnvelope, finalText: string) =>
+        service.runTerminal({
+          ...wake,
+          userMessageId: wake.messageId,
+          status: "completed",
+          finalText,
+        });
+      yield* service.post({ roomId, text: "@lead start" });
+      const first = (yield* Ref.get(sent))[0]!;
+      yield* complete(first, "/assign @dev implement\n/assign @test verify\n/assign @design UI");
+      for (const wake of (yield* Ref.get(sent)).slice(1)) yield* complete(wake, "A".repeat(6800));
+      const reports = (yield* Ref.get(sent))[4]!;
+      yield* complete(reports, "/assign @test review");
+      assert.equal((yield* Ref.get(sent)).at(-1)?.threadId, room.members[2]!.threadId);
+      const receipts = (yield* service.get(roomId)).receipts!;
+      assert.deepEqual(
+        receipts.map((row) => row.status),
+        ["completed", "completed", "completed", "accepted"],
+      );
+      assert.equal(receipts.at(-1)?.handle, "test");
+      yield* complete((yield* Ref.get(sent)).at(-1)!, "Review finished");
+      const next = (yield* Ref.get(sent)).at(-1)!;
+      assert.equal(next.threadId, lead.threadId);
+      yield* complete(next, "/wait confirm rollout");
+      assert.isFalse((yield* service.get(roomId)).hasWork);
+      yield* service.post({ roomId, text: "@lead review again" });
+      yield* complete(
+        (yield* Ref.get(sent)).at(-1)!,
+        "/assign @dev implement\n/assign @test verify\n/assign @design UI",
+      );
+      for (const wake of (yield* Ref.get(sent)).slice(-3)) yield* complete(wake, "B".repeat(6800));
+      const waiting = yield* Ref.get(sent);
+      assert.equal(waiting.at(-1)!.threadId, lead.threadId);
+      yield* complete(waiting.at(-1)!, "/wait need a decision");
+      yield* service.drain(roomId);
+      assert.equal((yield* Ref.get(sent)).length, waiting.length);
+      assert.isFalse((yield* service.get(roomId)).hasWork);
+      yield* service.post({ roomId, text: "@lead approved" });
+      assert.equal((yield* Ref.get(sent)).length, waiting.length + 1);
+      assert.include((yield* Ref.get(sent)).at(-1)!.text, "approved");
+    }),
+  ),
+);
+
+it.effect("routes corrections to the coordinator and suppresses superseded assignments", () =>
+  withRoom(({ sent }) =>
+    Effect.gen(function* () {
+      yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+      const service = yield* RoomService.RoomService;
+      const { id: roomId, members } = yield* createRoom();
+      const [lead, worker] = members;
+      yield* service.update({ roomId, coordinatorId: lead!.id, unmentionedPolicy: "last_speaker" });
+      yield* service.post({ roomId, text: "@test check" });
+      const complete = (wake: SentEnvelope, finalText: string) =>
+        service.runTerminal({
+          ...wake,
+          userMessageId: wake.messageId,
+          status: "completed",
+          finalText,
+        });
+      yield* complete((yield* Ref.get(sent))[0]!, "Ready");
+      const report = (yield* Ref.get(sent))[1]!;
+      assert.equal(report.threadId, lead!.threadId);
+      yield* service.post({ roomId, text: "Cancel the rollout" });
+      yield* complete(report, "/assign @test start rollout");
+      const wakes = yield* Ref.get(sent);
+      assert.deepEqual(
+        wakes.map((wake) => wake.threadId),
+        [worker!.threadId, lead!.threadId, lead!.threadId],
+      );
+      assert.include(wakes[2]!.text, "Cancel the rollout");
+      assert.equal((yield* service.get(roomId)).receipts?.at(-1)?.status, "superseded");
+      assert.equal((yield* service.get(roomId)).tasks?.length, 1);
+      yield* complete(wakes[2]!, "/wait confirm rollout\n/assign @test rollout\n/continue");
+      assert.equal((yield* Ref.get(sent)).length, 3);
+      assert.equal((yield* service.get(roomId)).tasks?.length, 0);
+      yield* service.post({ roomId, text: "@dev approved" });
+      yield* complete((yield* Ref.get(sent))[3]!, "~~~\n/wait\n~~~\n/assign @test rollout");
+      assert.equal((yield* Ref.get(sent))[4]?.threadId, worker!.threadId);
+    }),
+  ),
+);
+
+it.effect("keeps quotes passive, ignores prose mentions and deduplicates open assignments", () =>
+  withRoom(({ sent }) =>
+    Effect.gen(function* () {
+      yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+      const service = yield* RoomService.RoomService;
+      const { id: roomId } = yield* createRoom();
+      yield* service.update({ roomId, unmentionedPolicy: "all" });
+      const posted = yield* service.post({ roomId, text: "@dev start" });
+      const complete = (wake: SentEnvelope, finalText: string) =>
+        service.runTerminal({
+          ...wake,
+          userMessageId: wake.messageId,
+          status: "completed",
+          finalText,
+        });
+      yield* complete((yield* Ref.get(sent))[0]!, "Thanks @test");
+      const reply = yield* service.post({ roomId, text: "FYI", replyTo: posted.messages[0]!.id });
+      assert.deepEqual(reply.messages[2]?.sourceMessageIds, [posted.messages[0]!.id]);
+      assert.equal((yield* Ref.get(sent)).length, 1);
+      for (const text of ["@dev assign", "@dev confirm"]) {
+        yield* service.post({ roomId, text });
+        yield* complete(
+          (yield* Ref.get(sent)).at(-1)!,
+          text === "@dev assign" ? "/assign @test run checks" : "/ASSIGN ＠TEST run   checks",
+        );
+      }
+      assert.equal((yield* service.get(roomId)).receipts?.at(-1)?.status, "duplicate");
+      assert.equal((yield* service.get(roomId)).tasks?.[0]?.pending, 0);
+      yield* complete((yield* Ref.get(sent))[2]!, "Done");
+      assert.equal((yield* Ref.get(sent)).length, 4);
     }),
   ),
 );
@@ -493,6 +1108,28 @@ it.effect("completes a room when a member finishes and preserves the timeline", 
       assert.equal(finished.status, "completed");
       assert.equal(finished.finishRequestedBy, member.id);
       assert.equal(finished.messages.at(-1)?.text, "Tests pass. No further work.");
+      assert.equal(finished.messages.at(-1)?.throughSequence, 1);
+      const followUp = yield* service.post({ roomId: room.id, text: "@test check again" });
+      assert.equal(followUp.status, "active");
+      assert.isUndefined(followUp.finishRequestedBy);
+      assert.equal(followUp.epoch, finished.epoch);
+      assert.deepEqual(followUp.messages.slice(0, -1), finished.messages);
+      assert.equal(followUp.messages.at(-1)?.text, "@test check again");
+      const finalText = "Complete public plan. ".repeat(500);
+      const input = {
+        threadId: member.threadId,
+        runId: RunId.make(finished.messages.at(-1)!.sourceRunId!),
+        userMessageId: MessageId.make("user"),
+        status: "completed" as const,
+        finalText,
+      };
+      yield* service.runTerminal(input);
+      yield* service.runTerminal(input);
+      const updated = yield* service.get(room.id);
+      assert.equal(updated.messages.length, 3);
+      assert.equal(updated.messages[1]?.text, finalText);
+      assert.equal(updated.messages[1]?.finishSummary, "Tests pass. No further work.");
+      assert.equal(updated.status, "active");
     }),
   ),
 );
@@ -522,7 +1159,7 @@ it.effect(
           ...first,
           userMessageId: first.messageId,
           status: "completed",
-          finalText: "@test verify",
+          finalText: "/assign @test verify",
         });
         const next = yield* service.get(room.id);
         assert.equal(next.status, "active");
@@ -824,6 +1461,63 @@ it.effect("deletes a room with its content and local member threads", () =>
   ),
 );
 
+it.effect("keeps each room in its own worktree and reuses it for added members", () =>
+  withRoom(({ createdThreads, createdWorkspaces, removedWorkspaces }) =>
+    Effect.gen(function* () {
+      yield* makeRoles(yield* RoomRoles.RoomRoleStore);
+      const service = yield* RoomService.RoomService;
+      const first = yield* service.create({
+        projectId: "project:jet-lps",
+        title: "Jet LPS",
+        objective: "Change jet-lps.",
+        members: [{ roleId: RoomRoleId.make("dev") }],
+      });
+      const second = yield* service.create({
+        projectId: "project:t3code",
+        title: "T3 Code",
+        objective: "Change t3code.",
+        members: [{ roleId: RoomRoleId.make("dev") }],
+      });
+      assert.isDefined(first.worktreePath);
+      assert.isDefined(second.worktreePath);
+      assert.notEqual(first.worktreePath, second.worktreePath);
+      const workspaces = yield* Ref.get(createdWorkspaces);
+      assert.equal(workspaces.length, 2);
+      assert.equal(first.worktreeBranch, workspaces[0]?.branch);
+      assert.equal(second.worktreeBranch, workspaces[1]?.branch);
+
+      const firstMemberThread = (yield* Ref.get(createdThreads)).find(
+        (input) => input.threadId === first.members[0]?.threadId,
+      );
+      const secondMemberThread = (yield* Ref.get(createdThreads)).find(
+        (input) => input.threadId === second.members[0]?.threadId,
+      );
+      assert.equal(firstMemberThread?.projectId, "project:jet-lps");
+      assert.equal(firstMemberThread?.worktreePath, first.worktreePath);
+      assert.equal(firstMemberThread?.worktreeBranch, first.worktreeBranch);
+      assert.equal(secondMemberThread?.projectId, "project:t3code");
+      assert.equal(secondMemberThread?.worktreePath, second.worktreePath);
+      assert.equal(secondMemberThread?.worktreeBranch, second.worktreeBranch);
+
+      const withMember = yield* service.addMember({
+        roomId: first.id,
+        roleId: "test",
+      });
+      const addedMember = withMember.members.find((member) => member.role.handle === "test");
+      const addedThread = (yield* Ref.get(createdThreads)).find(
+        (input) => input.threadId === addedMember?.threadId,
+      );
+      assert.equal(addedThread?.worktreePath, first.worktreePath);
+      assert.equal(addedThread?.worktreeBranch, first.worktreeBranch);
+
+      yield* service.remove(first.id);
+      assert.deepEqual(yield* Ref.get(removedWorkspaces), [
+        { worktreePath: first.worktreePath ?? "" },
+      ]);
+    }),
+  ),
+);
+
 it.effect.each(["maxTurns", "maxDepth"] as const)(
   "resumes a handoff blocked by %s exactly once",
   (limit) =>
@@ -840,7 +1534,7 @@ it.effect.each(["maxTurns", "maxDepth"] as const)(
           ...first,
           userMessageId: first.messageId,
           status: "completed",
-          finalText: "@test verify",
+          finalText: "/assign @test verify",
         });
         assert.equal((yield* service.get(roomId)).status, "paused");
         assert.equal((yield* Ref.get(sent)).length, 1);

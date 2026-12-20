@@ -49,7 +49,8 @@ const resolved = await Effect.gen(function* () {
 export const APP_DIR = resolved.appDir;
 /** T3 homes only scenarios use, recreated on every run. `.t3` is gitignored. */
 export const T3_HOME = resolved.home;
-export const MOBILE_T3_HOME = `${T3_HOME}-mobile`;
+const mobileHome = (home: string) => `${home}-mobile`;
+export const MOBILE_T3_HOME = mobileHome(T3_HOME);
 export const MOBILE = resolved.mobile;
 const startApp = resolved.startApp;
 /**
@@ -147,62 +148,66 @@ const simlock = (device: string): DeviceProvider => {
   };
 };
 
-export default {
-  tests: "scenarios/**/*.e2e.ts",
-  targets: [
-    {
-      name: "web",
-      engine: web({ viewport: { width: 1280, height: 800 } }),
-      app: {
-        url: `http://${LOOPBACK}:0`,
-        // Lets a scenario put an image on the clipboard for a real keyboard paste.
-        permissions: { "clipboard-write": "grant" },
-        // Vite answers before the server does; this path is proxied to the server.
-        readyUrl: `http://${LOOPBACK}:{port}/.well-known/t3/environment`,
-        command: {
-          executable: resolved.node,
-          args: [startApp, "web", T3_HOME, LOOPBACK, "{port}"],
-          cwd: APP_DIR,
-          inheritEnv: resolved.inheritEnv,
-          startupTimeout: 300_000,
-          log: ".e2e/app.log",
+export function scenarioConfig(home: string) {
+  return {
+    tests: "scenarios/**/*.e2e.ts",
+    targets: [
+      {
+        name: "web",
+        engine: web({ viewport: { width: 1280, height: 800 } }),
+        app: {
+          url: `http://${LOOPBACK}:0`,
+          // Lets a scenario put an image on the clipboard for a real keyboard paste.
+          permissions: { "clipboard-write": "grant" },
+          // Vite answers before the server does; this path is proxied to the server.
+          readyUrl: `http://${LOOPBACK}:{port}/.well-known/t3/environment`,
+          command: {
+            executable: resolved.node,
+            args: [startApp, "web", home, LOOPBACK, "{port}"],
+            cwd: APP_DIR,
+            inheritEnv: resolved.inheritEnv,
+            startupTimeout: 300_000,
+            log: ".e2e/app.log",
+          },
         },
       },
-    },
-    {
-      name: "ios",
-      engine: mobile({
-        platform: "ios",
-        device: simlock("iPhone 18 Pro"),
-        session: "t3-scenarios",
-      }),
-      app: {
-        bundleId: "com.t3tools.t3code.dev",
-        // Metro starts after the server listens, so it answering means both are up.
-        readyUrl: `http://127.0.0.1:${MOBILE.metroPort}/status`,
-        command: {
-          executable: resolved.node,
-          args: [
-            startApp,
-            "mobile",
-            MOBILE_T3_HOME,
-            String(MOBILE.serverPort),
-            String(MOBILE.metroPort),
-            MOBILE.host,
-          ],
-          cwd: APP_DIR,
-          inheritEnv: resolved.inheritEnv,
-          startupTimeout: 300_000,
-          log: ".e2e/mobile-app.log",
+      {
+        name: "ios",
+        engine: mobile({
+          platform: "ios",
+          device: simlock("iPhone 18 Pro"),
+          session: "t3-scenarios",
+        }),
+        app: {
+          bundleId: "com.t3tools.t3code.dev",
+          // Metro starts after the server listens, so it answering means both are up.
+          readyUrl: `http://127.0.0.1:${MOBILE.metroPort}/status`,
+          command: {
+            executable: resolved.node,
+            args: [
+              startApp,
+              "mobile",
+              mobileHome(home),
+              String(MOBILE.serverPort),
+              String(MOBILE.metroPort),
+              MOBILE.host,
+            ],
+            cwd: APP_DIR,
+            inheritEnv: resolved.inheritEnv,
+            startupTimeout: 300_000,
+            log: ".e2e/mobile-app.log",
+          },
         },
       },
-    },
-  ],
-  // One server holds every test's state, and a dev stack is heavy.
-  workers: 1,
-  timeout: 300_000,
-  assertionTimeout: 15_000,
-  video: "on",
-  trace: "on",
-  reporters: ["list", "markdown"],
-} satisfies E2EConfig;
+    ],
+    // One server holds every test's state, and a dev stack is heavy.
+    workers: 1,
+    timeout: 300_000,
+    assertionTimeout: 15_000,
+    video: "on",
+    trace: "on",
+    reporters: ["list", "markdown"],
+  } satisfies E2EConfig;
+}
+
+export default scenarioConfig(T3_HOME);

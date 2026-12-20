@@ -1,5 +1,6 @@
 import { BOT_WS_METHODS } from "./bots.ts";
 import { ROOM_WS_METHODS } from "./rooms.ts";
+import { SWARM_WS_METHODS } from "./swarm.ts";
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
@@ -51,6 +52,12 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [BOT_WS_METHODS.memoryUndo]: AuthOrchestrationOperateScope,
   [BOT_WS_METHODS.suggestionAction]: AuthOrchestrationOperateScope,
   [BOT_WS_METHODS.maintenanceRun]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.enable]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.update]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.post]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.memberAdd]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.memberAction]: AuthOrchestrationOperateScope,
+  [SWARM_WS_METHODS.channel]: AuthOrchestrationOperateScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,

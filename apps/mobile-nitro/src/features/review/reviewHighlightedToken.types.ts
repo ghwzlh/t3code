@@ -1,6 +1,1 @@
-export interface ReviewHighlightedToken {
-  content: string;
-  readonly color: string | null;
-  readonly fontStyle: number | null;
-  readonly diffHighlight?: boolean;
-}
+export type { ReviewHighlightedToken } from "@t3tools/client-runtime/mobile/review-word-diffs";

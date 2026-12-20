@@ -300,7 +300,7 @@ const roomToolDependencies = [
 
 const RoomReadTool = Tool.make("room_read", {
   description:
-    "Read the agent room this thread belongs to, including its objective, roster, shared memory and public messages. Omit arguments.",
+    "Read the agent room this thread belongs to, including its objective, roster, shared memory, public messages, task runs and delivery receipts. Verify assignments using receipts before reporting progress. Omit arguments.",
   success: RoomReadResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return" as const,
@@ -326,7 +326,7 @@ const RoomMemoryUpdateTool = Tool.make("room_memory_update", {
 
 const RoomFinishTool = Tool.make("room_finish", {
   description:
-    "Declare the agent room's objective complete and post a final summary. Use only when no member work remains.",
+    "Declare the agent room's objective complete and post a final summary. Use only when no member work remains. Follow with your full public answer.",
   parameters: FinishInput,
   success: Schema.Struct({ status: Schema.String }),
   failure: OrchestratorMcpFailure,

@@ -19,7 +19,7 @@ describe("RoomAvatar", () => {
     await using screen = await render(
       <RoomAvatar
         name="Developer"
-        handle="dev"
+        handle="custom-dev"
         accentColor="sage"
         providerInstanceId={ProviderInstanceId.make("codex")}
         size={28}

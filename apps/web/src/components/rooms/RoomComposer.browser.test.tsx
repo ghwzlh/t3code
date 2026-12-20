@@ -64,7 +64,7 @@ describe("RoomComposer", () => {
       <RoomComposer environmentId={environmentId} room={room} onSend={() => undefined} canPost />,
     );
     await page.getByRole("textbox").fill("@de");
-    await expect.element(page.getByText("Developer")).toBeVisible();
+    await expect.element(page.getByRole("option").getByText("Developer")).toBeVisible();
     await userEvent.keyboard("{Enter}");
     await expect.element(page.getByRole("textbox")).toHaveValue("@dev ");
   });
@@ -76,7 +76,7 @@ describe("RoomComposer", () => {
     );
     await page.getByRole("textbox").fill("Fix it");
     await page.getByRole("button", { name: "Send" }).click();
-    expect(onSend).toHaveBeenCalledWith("Fix it");
+    expect(onSend).toHaveBeenCalledWith({ text: "Fix it", attachments: [] });
 
     const onStop = vi.fn();
     await _screen.rerender(
@@ -97,7 +97,7 @@ describe("RoomComposer", () => {
     await _screen.rerender(
       <RoomComposer
         environmentId={environmentId}
-        room={{ ...room, hasWork: false }}
+        room={{ ...room, hasWork: false, status: "completed" }}
         onSend={onSend}
         canPost
         canControl
@@ -105,6 +105,8 @@ describe("RoomComposer", () => {
     );
     await expect.element(page.getByRole("textbox")).toHaveValue("Later");
     await expect.element(page.getByRole("button", { name: "Send" })).toBeEnabled();
+    await userEvent.keyboard("{Enter}");
+    expect(onSend).toHaveBeenLastCalledWith({ text: "Later", attachments: [] });
     await _screen.rerender(
       <RoomComposer
         environmentId={environmentId}

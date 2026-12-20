@@ -18,7 +18,7 @@ import { roomStatus, type RoomRow } from "./roomRows.ts";
 export const roomBusy = (
   sql: SqlClient,
 ) => sql`EXISTS(SELECT 1 FROM room_scheduled_messages s WHERE s.room_id=rooms.room_id)
- OR EXISTS(SELECT 1 FROM room_deliveries d WHERE d.room_id=rooms.room_id AND d.state IN ('pending','failed','accepted','uncertain','stopping','interrupting'))`;
+ OR EXISTS(SELECT 1 FROM room_deliveries d WHERE d.room_id=rooms.room_id AND (d.state IN ('pending','failed','accepted','uncertain','stopping','interrupting') OR d.outcome='finishing'))`;
 
 const isRoomError = Schema.is(RoomError);
 const failure = (cause: unknown) =>
@@ -31,6 +31,12 @@ export function makeRoomStorage(
   locks: KeyedLock<RoomId>,
   changes: PubSub.PubSub<RoomId>,
   gateway: RoomGateway["Service"],
+  roomAttachments: (
+    roomId: RoomId,
+    remove: boolean,
+    directoryEntries?: ReadonlyArray<string>,
+  ) => Effect.Effect<{ bytes: number; removable: number }>,
+  readAttachmentDirectory: () => Effect.Effect<ReadonlyArray<string>>,
 ) {
   const expired = () => {
     const now = DateTime.nowUnsafe();
@@ -65,6 +71,9 @@ export function makeRoomStorage(
           AND ((a.kind='reasoning' AND i.type='reasoning') OR (a.kind='tool' AND i.type IN ('command_execution','dynamic_tool','file_search','web_search')))
           AND i.payload_json NOT LIKE '%attachmentId%' AND i.payload_json NOT LIKE '%preview_recording_stop%'
           AND NOT EXISTS(SELECT 1 FROM orchestration_v2_projection_context_transfers t WHERE t.source_thread_id=i.thread_id AND t.type='fork')`;
+          yield* sql`UPDATE room_deliveries SET removed_tools=removed_tools+t.n,removed_failures=removed_failures+t.failed
+            FROM (SELECT delivery_id,COUNT(*) n,SUM(status='failed') failed FROM room_activities WHERE id IN ${ids} AND kind='tool' GROUP BY delivery_id) t
+            WHERE room_deliveries.delivery_id=t.delivery_id`;
           yield* sql`DELETE FROM room_activities WHERE id IN ${ids}`;
           return batch;
         }),
@@ -76,12 +85,14 @@ export function makeRoomStorage(
     for (const id of touched) yield* PubSub.publish(changes, id);
   });
 
-  const files = Effect.fn("RoomStorage.files")(function* (id: RoomId, remove: boolean) {
+  const files = Effect.fn("RoomStorage.files")(function* (
+    id: RoomId,
+    remove: boolean,
+    directoryEntries?: ReadonlyArray<string>,
+  ) {
     const members = yield* sql<{
       thread_id: string;
     }>`SELECT thread_id FROM room_members WHERE room_id=${id} AND environment_id IS NULL`;
-    let attachmentBytes = 0,
-      removableBytes = 0;
     const ids = members.map((member) => ThreadId.make(member.thread_id));
     if (remove)
       for (const threadId of ids) {
@@ -91,6 +102,9 @@ export function makeRoomStorage(
             message: "A room member is still working.",
           });
       }
+    const shared = yield* roomAttachments(id, remove, directoryEntries);
+    let attachmentBytes = shared.bytes,
+      removableBytes = shared.removable;
     for (const threadId of ids) {
       const usage = yield* gateway.attachments(threadId, remove);
       attachmentBytes += usage.bytes;
@@ -126,9 +140,10 @@ export function makeRoomStorage(
           + COALESCE((SELECT SUM(octet_length(payload_json)) FROM orchestration_v2_projection_turn_items WHERE thread_id=m.thread_id),0))
           FROM room_members m WHERE m.room_id=rooms.room_id AND m.environment_id IS NULL),0) AS threadBytes
       FROM rooms ORDER BY updated_at DESC`;
+    const directoryEntries = rows.length ? yield* readAttachmentDirectory() : [];
     for (const row of rows) {
       const id = RoomId.make(row.room_id);
-      const attachments = yield* files(id, false);
+      const attachments = yield* files(id, false, directoryEntries);
       const { title, messages, messageBytes, activityBytes, threadBytes } = row;
       bytes += messageBytes + activityBytes + threadBytes + attachments.attachmentBytes;
       const summary = [

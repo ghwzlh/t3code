@@ -176,6 +176,7 @@ import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/pro
 import { threadEnvironment, threadFamilies } from "../state/threads";
 import { roomMemberThreadKeysAtom } from "../state/rooms";
 import { botThreadKeysAtom } from "../state/bots";
+import { swarmWorkerThreadKeysAtom } from "../state/swarm";
 import { BotsSidebarSection } from "./bots/BotsSidebarSection";
 import { RoomsSidebarSection } from "./rooms/RoomsSidebarSection";
 import { filterRoomMemberThreads } from "./rooms/roomSidebarFilter";
@@ -1237,11 +1238,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const roomMemberThreadKeys = useAtomValue(roomMemberThreadKeysAtom);
   const botThreadKeys = useAtomValue(botThreadKeysAtom);
+  const swarmWorkerThreadKeys = useAtomValue(swarmWorkerThreadKeysAtom);
   const [roomMemberThreadsVisible] = useRoomMemberThreadsVisible();
   const directRouteThreadKey = routeThreadRef === null ? null : scopedThreadKey(routeThreadRef);
   const ordinaryThreads = allThreads.filter((thread) => {
     const key = threadShellKey(thread);
-    return key === directRouteThreadKey || !botThreadKeys.has(key);
+    return (
+      key === directRouteThreadKey || (!botThreadKeys.has(key) && !swarmWorkerThreadKeys.has(key))
+    );
   });
   const threads = roomMemberThreadsVisible
     ? ordinaryThreads

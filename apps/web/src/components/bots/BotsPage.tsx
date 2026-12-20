@@ -813,17 +813,19 @@ function BotDetails({
                   compact
                   label={gt`Connector type`}
                   value={connectorKind}
-                  options={["webhook", "slack", "linear", "github", "google"].map((kind) => ({
-                    value: kind,
-                    label: kind,
-                  }))}
+                  options={["webhook", "slack", "linear", "github", "gitlab", "google", "lark"].map(
+                    (kind) => ({
+                      value: kind,
+                      label: kind,
+                    }),
+                  )}
                   onChange={setConnectorKind}
                 />
                 <Button size="sm" variant="outline" onClick={() => void addConnector()}>
                   {gt`Add connector`}
                 </Button>
                 <span className="text-muted-foreground">
-                  {gt`Post events to the connector URL with ?event=<name> and optional payload fields source, from, target, text. GitHub, Slack and Linear connectors are inbound webhook relays. Google events are local triggers when available.`}
+                  {gt`Post events to the connector URL with ?event=<name> and optional payload fields source, from, target, text. GitHub, GitLab, Slack, Lark and Linear connectors are inbound event relays. Google events are local triggers when available.`}
                 </span>
               </div>
             </section>

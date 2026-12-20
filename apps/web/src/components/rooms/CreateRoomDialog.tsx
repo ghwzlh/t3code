@@ -1,3 +1,4 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
@@ -12,7 +13,7 @@ import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { useProjects } from "../../state/entities";
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { createRoom, roomRoles } from "../../state/rooms";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
@@ -80,6 +81,16 @@ export function CreateRoomDialog({
   );
   const [maxTurns, setMaxTurns] = useState("");
   const [maxDepth, setMaxDepth] = useState("12");
+  const [selection, setSelection] = useState<string>();
+  const handles = roleIds
+    .map((id) => roles.find((role) => role.id === id)?.handle)
+    .filter((handle) => handle !== undefined);
+  const coordinator =
+    selection === "" || (selection && handles.includes(selection))
+      ? selection
+      : handles.includes("lead")
+        ? "lead"
+        : handles[0];
   const [selectedPolicy, setPolicy] = useState<RoomCreateInput["unmentionedPolicy"]>();
   const singleRole = initialRole && roleIds.length === 1 && roleIds[0] === initialRole.id;
   const policy = selectedPolicy ?? (singleRole ? "member" : "last_speaker");
@@ -99,6 +110,7 @@ export function CreateRoomDialog({
       projectId: selectedProjectId,
       title: title.trim(),
       objective,
+      ...(roleIds.length > 1 ? { coordinatorHandle: coordinator || null } : {}),
       members: roleIds.map((roleId) => ({ roleId })),
       ...(Number.isInteger(turns) && turns > 0 ? { maxTurns: turns } : {}),
       ...(Number.isInteger(depth) && depth > 0 ? { maxDepth: depth } : {}),
@@ -106,20 +118,24 @@ export function CreateRoomDialog({
     };
     setSaving(true);
     setError(null);
-    try {
-      if (onCreate !== undefined) {
+    if (onCreate !== undefined) {
+      try {
         await onCreate(input);
-      } else {
-        const result = await create({ environmentId, input });
-        if (result._tag !== "Success") throw result.cause;
-        onCreated?.(result.value);
+        onOpenChange(false);
+      } catch (cause) {
+        setError(thrownErrorMessage(cause, m) ?? String(cause));
       }
-      onOpenChange(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
       setSaving(false);
+      return;
     }
+    const result = await create({ environmentId, input });
+    if (result._tag === "Success") {
+      onCreated?.(result.value);
+      onOpenChange(false);
+    } else {
+      setError(formatEnvironmentQueryError(result.cause, m));
+    }
+    setSaving(false);
   };
 
   return (
@@ -217,6 +233,23 @@ export function CreateRoomDialog({
             ) : null}
           </div>
 
+          {roleIds.length > 1 && (
+            <label className="mt-4 grid gap-1 text-xs">
+              {gt`Coordinator`}
+              <select
+                className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                value={coordinator}
+                onChange={(event) => setSelection(event.currentTarget.value)}
+              >
+                <option value="">{gt`Free discussion`}</option>
+                {handles.map((handle) => (
+                  <option key={handle} value={handle}>
+                    @{handle}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-2">
             <label className="grid gap-1 text-xs">
               {gt`Max turns`}
@@ -254,7 +287,9 @@ export function CreateRoomDialog({
               >
                 {singleRole && <option value="member">{initialRole.name}</option>}
                 <option value="none">{gt`Nobody`}</option>
-                <option value="last_speaker">{gt`Last speaker`}</option>
+                <option value="last_speaker">
+                  {roleIds.length > 1 && coordinator ? gt`Coordinator` : gt`Last speaker`}
+                </option>
                 <option value="all">{gt`Everyone`}</option>
               </select>
             </label>

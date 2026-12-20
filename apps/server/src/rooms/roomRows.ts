@@ -5,6 +5,7 @@ import {
   EnvironmentId,
   RoomRoleSnapshot,
   RoomMessageId,
+  ChatAttachment,
   type Room,
   type RoomMember,
   type RoomMessage,
@@ -14,6 +15,8 @@ import * as Schema from "effect/Schema";
 export interface RoomRow {
   readonly room_id: string;
   readonly project_id: string;
+  readonly worktree_path: string | null;
+  readonly worktree_branch: string | null;
   readonly title: string;
   readonly objective: string;
   readonly room_thread_id: string;
@@ -22,6 +25,7 @@ export interface RoomRow {
   readonly turns_used: number;
   readonly max_turns: number;
   readonly max_depth: number;
+  readonly coordinator_id: string | null;
   readonly max_targets: number;
   readonly unmentioned_policy: Room["unmentionedPolicy"];
   readonly default_member_id: string | null;
@@ -51,19 +55,25 @@ export interface MemberRow {
 }
 
 export interface MessageRow {
+  readonly finish_summary?: string | null;
+  readonly final_answer?: string | null;
   readonly message_id: string;
   readonly room_id: string;
   readonly sequence: number;
   readonly sender_json: string;
   readonly text: string;
+  readonly attachments_json: string | null;
   readonly source_thread_id: string | null;
   readonly source_run_id: string | null;
+  readonly through_sequence?: number | null;
   readonly source_message_ids_json: string;
   readonly depth: number;
   readonly created_at: string;
 }
 
 export interface DeliveryRow {
+  readonly outcome?: string | null;
+  readonly recheck?: number;
   readonly delivery_id: string;
   readonly room_id: string;
   readonly member_id: string;
@@ -95,6 +105,9 @@ export interface DeliveryRow {
 
 export const decodeSources = Schema.decodeSync(Schema.fromJsonString(Schema.Array(Schema.String)));
 const decodeRoleSnapshot = Schema.decodeUnknownSync(Schema.fromJsonString(RoomRoleSnapshot));
+const decodeAttachments = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Array(ChatAttachment)),
+);
 
 export const decodeMember = (row: MemberRow): RoomMember => ({
   id: RoomMemberId.make(row.member_id),
@@ -115,8 +128,14 @@ export const decodeMessage = (row: MessageRow): RoomMessage => ({
   sequence: Number(row.sequence),
   sender: JSON.parse(row.sender_json) as RoomMessage["sender"],
   text: row.text,
+  ...(row.final_answer ? { finalAnswer: row.final_answer } : {}),
+  ...(row.finish_summary ? { finishSummary: row.finish_summary } : {}),
+  ...(row.attachments_json === null || row.attachments_json === "[]"
+    ? {}
+    : { attachments: decodeAttachments(row.attachments_json) }),
   ...(row.source_thread_id === null ? {} : { sourceThreadId: ThreadId.make(row.source_thread_id) }),
   ...(row.source_run_id === null ? {} : { sourceRunId: row.source_run_id }),
+  ...(row.through_sequence == null ? {} : { throughSequence: row.through_sequence }),
   sourceMessageIds: (JSON.parse(row.source_message_ids_json) as ReadonlyArray<string>).map((id) =>
     RoomMessageId.make(id),
   ),
@@ -133,6 +152,8 @@ export const assembleRoom = (
 ): Room => ({
   id: RoomId.make(row.room_id),
   projectId: row.project_id,
+  ...(row.worktree_path === null ? {} : { worktreePath: row.worktree_path }),
+  ...(row.worktree_branch === null ? {} : { worktreeBranch: row.worktree_branch }),
   title: row.title,
   objective: row.objective,
 
@@ -142,6 +163,7 @@ export const assembleRoom = (
   maxTurns: Number(row.max_turns),
   maxDepth: Number(row.max_depth),
   maxTargets: Number(row.max_targets),
+  coordinatorId: row.coordinator_id ? RoomMemberId.make(row.coordinator_id) : null,
   unmentionedPolicy: row.unmentioned_policy,
   ...(row.default_member_id === null
     ? {}

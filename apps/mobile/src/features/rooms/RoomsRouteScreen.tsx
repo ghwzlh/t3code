@@ -3,8 +3,7 @@ import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import { useAtomValue } from "@effect/atom-react";
 import {
   roomProjectOptions,
-  roomHistoryPage,
-  type RoomHistoryPage,
+  roomStorageLabels,
   roomStatusLabels,
   roomTurnCount,
   newRoomRole,
@@ -30,7 +29,6 @@ import {
   roomLifecycle,
   roomsList,
   roomRoles,
-  roomHistory,
   roomMemberAction,
   saveRoomRole,
 } from "../../state/rooms";
@@ -120,17 +118,13 @@ function Rooms({
   const [instructions, setInstructions] = useState("");
   const save = useAtomCommand(saveRoomRole);
   const change = useAtomCommand(roomMemberAction);
-  const history = useAtomCommand(roomHistory);
-  const [older, setOlder] = useState<ReadonlyArray<RoomHistoryPage>>([]);
   const [chosen, setChosen] = useState<ReadonlyArray<RoomRoleId>>([]);
   const working =
     room &&
     (sendingRoom === room.id ||
       interruptingRoom === room.id ||
       (room.status === "active" && room.hasWork));
-  const { messages, activities } = roomHistoryPage(room, older);
   const selectRoom = (id: RoomId | null) => {
-    setOlder([]);
     setSelectedRoomId(id);
     setTargetKey("");
     setRoleId(null);
@@ -333,7 +327,7 @@ function Rooms({
             {m(roomStatusLabels[room.status])} · {roomTurnCount(room)} {gt`turns`}
             {room.pauseReason === undefined ? "" : ` · ${room.pauseReason}`}
           </AppText>
-          {canOperate && room.status !== "stopping" && (
+          {canOperate && room.status !== "stopping" && room.status !== "completed" && (
             <View className="flex-row gap-2">
               {room.status === "active" ? (
                 <Button
@@ -343,6 +337,19 @@ function Rooms({
                     void lifecycle({
                       environmentId,
                       input: { roomId: room.id, action: "pause" },
+                    }).then((result) => {
+                      if (result._tag === "Success") roomsQuery.refresh();
+                    })
+                  }
+                />
+              ) : room.status === "archived" ? (
+                <Button
+                  size="compact"
+                  label={m(roomStorageLabels.restore)}
+                  onPress={() =>
+                    void lifecycle({
+                      environmentId,
+                      input: { roomId: room.id, action: "restore" },
                     }).then((result) => {
                       if (result._tag === "Success") roomsQuery.refresh();
                     })
@@ -419,20 +426,7 @@ function Rooms({
             ))}
           </View>
 
-          {(messages[0]?.sequence ?? 0) > 1 && (
-            <Button
-              label={gt`Load earlier messages`}
-              onPress={() =>
-                void history({
-                  environmentId,
-                  input: { roomId: room.id, beforeSequence: messages[0]!.sequence },
-                }).then((result) => {
-                  if (result._tag === "Success") setOlder([...older, result.value]);
-                })
-              }
-            />
-          )}
-          <RoomTimeline room={{ ...room, messages, activities }} />
+          <RoomTimeline key={room.id} environmentId={environmentId} room={room} />
 
           <TextInput
             accessibilityLabel={gt`Room message`}
@@ -475,7 +469,11 @@ function Rooms({
             <Button
               label={gt`Send`}
               tone="primary"
-              disabled={!canPost || !composer.trim() || room.status !== "active"}
+              disabled={
+                !canPost ||
+                !composer.trim() ||
+                (room.status !== "active" && room.status !== "completed")
+              }
               onPress={() => {
                 setSendingRoom(room.id);
                 void post({

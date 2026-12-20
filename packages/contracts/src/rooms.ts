@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
-import { IsoDateTime, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, ThreadId, TrimmedNonEmptyString, TurnItemId } from "./baseSchemas.ts";
+import { ChatAttachment } from "./chatAttachment.ts";
 import { EnvironmentId } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
@@ -143,8 +144,12 @@ export const RoomMessage = Schema.Struct({
   sequence: Schema.Int.check(Schema.isGreaterThan(0)),
   sender: RoomMessageSender,
   text: Schema.String,
+  attachments: Schema.optionalKey(Schema.Array(ChatAttachment)),
   sourceThreadId: Schema.optional(ThreadId),
   sourceRunId: Schema.optional(Schema.String),
+  finishSummary: Schema.optional(Schema.String),
+  finalAnswer: Schema.optional(Schema.String),
+  throughSequence: Schema.optional(Schema.Int),
   sourceMessageIds: Schema.Array(RoomMessageId),
   depth: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   createdAt: IsoDateTime,
@@ -161,6 +166,19 @@ export type RoomMemory = typeof RoomMemory.Type;
 
 export const RoomActivity = Schema.Struct({
   id: Schema.String,
+  sourceItemId: Schema.optional(TurnItemId),
+  commandDescription: Schema.optional(Schema.String),
+  changedFiles: Schema.optional(Schema.Array(Schema.String)),
+  itemType: Schema.optional(
+    Schema.Literals([
+      "command_execution",
+      "file_change",
+      "file_search",
+      "web_search",
+      "dynamic_tool",
+      "subagent",
+    ]),
+  ),
   memberId: RoomMemberId,
   runId: Schema.String,
   afterSequence: Schema.Int,
@@ -171,17 +189,74 @@ export const RoomActivity = Schema.Struct({
 });
 export type RoomActivity = typeof RoomActivity.Type;
 
+const RoomMessageContent = Schema.Struct({
+  replyTo: Schema.optional(RoomMessageId),
+  text: Schema.String.check(Schema.isMaxLength(100_000)),
+  attachments: Schema.optionalKey(Schema.Array(ChatAttachment)),
+}).check(
+  Schema.makeFilter(
+    (input) =>
+      input.text.trim().length > 0 ||
+      (input.attachments?.length ?? 0) > 0 ||
+      "Write a message or attach a file.",
+  ),
+);
+
 export const RoomScheduleInput = Schema.Union([
   Schema.Struct({ roomId: RoomId, cancelId: TrimmedNonEmptyString }),
   Schema.Struct({
     roomId: RoomId,
-    text: TrimmedNonEmptyString.check(Schema.isMaxLength(100_000)),
+    ...RoomMessageContent.fields,
     halfHours: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 17520 })),
   }),
 ]);
 export type RoomScheduleInput = typeof RoomScheduleInput.Type;
 
+export const RoomRun = Schema.Struct({
+  id: Schema.String,
+  memberId: RoomMemberId,
+  runId: Schema.optional(Schema.String),
+  throughSequence: Schema.Int,
+  sourceMessageIds: Schema.Array(RoomMessageId),
+  status: Schema.String,
+  startedAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+  tools: Schema.Int,
+  thoughts: Schema.optional(Schema.Int),
+  failures: Schema.Int,
+  removed: Schema.Int,
+  recheck: Schema.Boolean,
+  stoppedByUser: Schema.optional(Schema.Boolean),
+});
+export type RoomRun = typeof RoomRun.Type;
+export const RoomReceipt = Schema.Struct({
+  messageId: RoomMessageId,
+  sequence: Schema.optional(Schema.Int),
+  ordinal: Schema.Int,
+  handle: Schema.String,
+  task: Schema.String,
+  kind: Schema.Literals(["assign", "request"]),
+  status: Schema.String,
+  deliveryId: Schema.optional(Schema.String),
+});
+export type RoomReceipt = typeof RoomReceipt.Type;
+
 export const Room = Schema.Struct({
+  runs: Schema.optional(Schema.Array(RoomRun)),
+  receipts: Schema.optional(Schema.Array(RoomReceipt)),
+  memoryRevision: Schema.optional(RoomMemory),
+  moreTools: Schema.optional(Schema.Boolean),
+  coordinatorId: Schema.optional(Schema.NullOr(RoomMemberId)),
+  tasks: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        memberId: RoomMemberId,
+        runId: Schema.optional(Schema.String),
+        throughSequence: Schema.Int,
+        pending: Schema.Int,
+      }),
+    ),
+  ),
   scheduled: Schema.optional(
     Schema.Array(
       Schema.Struct({
@@ -195,6 +270,9 @@ export const Room = Schema.Struct({
   activities: Schema.optional(Schema.Array(RoomActivity)),
   id: RoomId,
   projectId: Schema.String,
+  /** The worktree this room's local members share; omitted when the project has no worktree. */
+  worktreePath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+  worktreeBranch: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   title: TrimmedNonEmptyString,
   objective: Schema.String,
 
@@ -230,6 +308,7 @@ export const RoomMemberSpec = Schema.Struct({
 export type RoomMemberSpec = typeof RoomMemberSpec.Type;
 
 export const RoomCreateInput = Schema.Struct({
+  coordinatorHandle: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   projectId: Schema.String,
   title: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
   objective: Schema.String,
@@ -244,6 +323,7 @@ export const RoomCreateInput = Schema.Struct({
 export type RoomCreateInput = typeof RoomCreateInput.Type;
 
 export const RoomUpdateInput = Schema.Struct({
+  coordinatorId: Schema.optional(Schema.NullOr(RoomMemberId)),
   roomId: RoomId,
   title: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
   objective: Schema.optional(Schema.String),
@@ -256,7 +336,7 @@ export type RoomUpdateInput = typeof RoomUpdateInput.Type;
 
 export const RoomPostInput = Schema.Struct({
   roomId: RoomId,
-  text: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100_000)),
+  ...RoomMessageContent.fields,
   /** An explicit new objective. Ordinary follow-ups keep the current epoch and remaining budget. */
   startNewEpoch: Schema.optional(Schema.Boolean),
 });
@@ -340,6 +420,15 @@ export type RoomListInput = typeof RoomListInput.Type;
 export const RoomGetInput = Schema.Struct({
   roomId: RoomId,
   beforeSequence: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
+  tools: Schema.optional(
+    Schema.Struct({
+      deliveryId: TrimmedNonEmptyString,
+      beforeId: Schema.optional(Schema.Int),
+      failuresOnly: Schema.optional(Schema.Boolean),
+      includeReasoning: Schema.optional(Schema.Boolean),
+    }),
+  ),
+  memoryVersion: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
 });
 export type RoomGetInput = typeof RoomGetInput.Type;
 export const RoomSummaryMember = Schema.Struct({
@@ -372,6 +461,7 @@ export const RoomFrame = Schema.Union([
   Schema.Struct({
     delta: Schema.Struct({
       ...Room.fields,
+      removedRunIds: Schema.optional(Schema.Array(Schema.String)),
       removedActivityIds: Schema.optional(Schema.Array(Schema.String)),
       memory: Schema.optional(RoomMemory),
       members: Schema.optional(Room.fields.members),
@@ -473,6 +563,45 @@ function maskRoomMentions(text: string): string {
     .replace(INLINE_CODE, (code) => " ".repeat(code.length));
 }
 
+export function roomAssignments(text: string) {
+  return roomDirectives(text)
+    .filter((d) => d.kind === "assign")
+    .map(({ handle, task }) => ({ handle, task }));
+}
+
+export function roomCoordinationSignal(text: string) {
+  const prose = maskRoomMentions(text);
+  return /^\/wait(?:\s|$)/mu.test(prose)
+    ? "wait"
+    : /^\/continue\s*$/mu.test(prose)
+      ? "continue"
+      : undefined;
+}
+export function declinedRoomRequests(text: string) {
+  return [
+    ...text
+      .replace(FENCED_CODE, " ")
+      .matchAll(/^\/decline[ \t]+[@＠]([a-z][a-z0-9_-]*)[ \t]+(\S.*)$/gimu),
+  ].map((match) => ({
+    handle: match[1]!.toLowerCase(),
+    task: match[2]!.trim().replace(/\s+/gu, " "),
+  }));
+}
+export function roomDirectives(text: string) {
+  const assignments = [];
+  const prose = text.replace(FENCED_CODE, " ");
+  for (const match of prose.matchAll(
+    /^\/(assign|request)[ \t]+[@＠]([^\s]+)(?:[ \t]+(.*))?$/gimu,
+  )) {
+    assignments.push({
+      kind: match[1]!.toLowerCase() === "request" ? ("request" as const) : ("assign" as const),
+      handle: match[2]!.toLowerCase(),
+      task: (match[3] ?? "").trim().replace(/\s+/gu, " "),
+    });
+  }
+  return assignments;
+}
+
 export function parseRoomMentions(
   text: string,
   members: ReadonlyArray<RoomMentionMember>,
@@ -480,12 +609,24 @@ export function parseRoomMentions(
 ): RoomMentions {
   const noReply = text.trim() === "[[NO_REPLY]]";
   if (noReply) return { targets: [], mentionAll: false, noReply };
-  const prose = maskRoomMentions(text);
   const active = members.filter(
     (member) => member.status === "active" && member.id !== sender.memberId,
   );
+  if (sender.kind === "agent") {
+    const targets = new Set(
+      roomAssignments(text)
+        .filter((d) => d.task)
+        .map(({ handle }) => handle),
+    );
+    return {
+      targets: active.filter((member) => targets.has(member.handle)).map((member) => member.id),
+      mentionAll: false,
+      noReply,
+    };
+  }
+  const prose = maskRoomMentions(text).replace(/^[ \t]*>.*$/gmu, "");
   const allPattern = /(^|[^\p{L}\p{N}_.%+-])[@＠](all|所有人)(?![\p{L}\p{N}_-])/giu;
-  const mentionAll = sender.kind === "human" && allPattern.test(prose);
+  const mentionAll = allPattern.test(prose);
   const mentioned = new Set<string>();
   for (const member of [...active].sort(
     (left, right) => right.handle.length - left.handle.length,

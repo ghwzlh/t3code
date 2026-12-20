@@ -243,6 +243,7 @@ export const make = Effect.gen(function* () {
       rooms: true,
       roomStorage: true,
       bots: true,
+      swarm: true,
       vcsBranchStatus: true,
       inlineMessageContext: true,
       requiredWorktreeBootstrap: true,

@@ -25,6 +25,7 @@ import * as RoomRoles from "./rooms/RoomRoles.ts";
 import * as RoomService from "./rooms/RoomService.ts";
 import * as BotService from "./bots/BotService.ts";
 import * as BotConnectorService from "./bots/BotConnectorService.ts";
+import * as SwarmService from "./swarm/SwarmService.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
@@ -148,6 +149,8 @@ import {
   ROOM_WS_METHODS,
   BOT_WS_METHODS,
   BotError,
+  SWARM_WS_METHODS,
+  SwarmError,
   type Room,
   RoomError,
   WsRpcGroup,
@@ -3430,6 +3433,20 @@ const layerWsRpc = (
               : use(botConnectors.value);
             return effect as Effect.Effect<A, E | BotError, R>;
           });
+        const swarms = yield* Effect.serviceOption(SwarmService.SwarmService);
+        const unavailableSwarm = new SwarmError({
+          code: "unavailable",
+          message: "Swarm mode is unavailable on this environment.",
+        });
+        const useSwarms = <A, E, R>(
+          use: (service: SwarmService.SwarmService["Service"]) => Effect.Effect<A, E, R>,
+        ): Effect.Effect<A, E | SwarmError, R> =>
+          Effect.suspend(() => {
+            const effect = Option.isNone(swarms)
+              ? Effect.fail(unavailableSwarm)
+              : use(swarms.value);
+            return effect as Effect.Effect<A, E | SwarmError, R>;
+          });
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
@@ -3681,7 +3698,7 @@ const layerWsRpc = (
               service.list(input.projectId).pipe(Effect.map((entries) => ({ rooms: entries }))),
             ),
           [ROOM_WS_METHODS.get]: (input) =>
-            useRooms((service) => service.get(input.roomId, input.beforeSequence)),
+            useRooms((service) => service.get(input.roomId, input.beforeSequence, input)),
           [ROOM_WS_METHODS.subscribe]: (input) =>
             Stream.unwrap(useRooms((service) => Effect.succeed(service.subscribe(input.roomId)))),
           [ROOM_WS_METHODS.create]: (input) => writeRoom((service) => service.create(input)),
@@ -3775,6 +3792,19 @@ const layerWsRpc = (
             useBots((service) => service.suggestionAction(input).pipe(Effect.as({}))),
           [BOT_WS_METHODS.maintenanceRun]: (input) =>
             useBots((service) => service.maintenanceRun(input)),
+          [SWARM_WS_METHODS.get]: (input) => useSwarms((service) => service.get(input.threadId)),
+          [SWARM_WS_METHODS.subscribe]: (input) =>
+            Stream.unwrap(
+              useSwarms((service) => Effect.succeed(service.subscribe(input.threadId))),
+            ),
+          [SWARM_WS_METHODS.enable]: (input) => useSwarms((service) => service.enable(input)),
+          [SWARM_WS_METHODS.update]: (input) => useSwarms((service) => service.update(input)),
+          [SWARM_WS_METHODS.post]: (input) => useSwarms((service) => service.post(input)),
+          [SWARM_WS_METHODS.memberAdd]: (input) => useSwarms((service) => service.memberAdd(input)),
+          [SWARM_WS_METHODS.memberAction]: (input) =>
+            useSwarms((service) => service.memberAction(input)),
+          [SWARM_WS_METHODS.channel]: (input) => useSwarms((service) => service.channel(input)),
+          [SWARM_WS_METHODS.models]: (input) => useSwarms((service) => service.models(input)),
           [WS_METHODS.issuesList]: (input) => issues.list(input),
           [WS_METHODS.issuesSummaries]: (input) => issues.summaries(input),
           [WS_METHODS.issuesDetail]: (input) => issues.detail(input),

@@ -1,4 +1,5 @@
 import { pickModelSelection } from "@t3tools/shared/model";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
@@ -6,8 +7,11 @@ import {
   ROOM_ACCENT_COLORS,
   roomAccentHex,
   type EnvironmentId,
+  type RoomRole,
   type RoomRoleId,
+  type ServerProvider,
 } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
@@ -15,7 +19,7 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { NativeStackScreenOptions } from "../../native/StackHeader";
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { deleteRoomRole, roomRoles, saveRoomRole } from "../../state/rooms";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -29,7 +33,6 @@ export type SettingsRoleEditorParams = {
 /** Settings → Agent roles → editor: fields on the left, live preview above them. */
 export function SettingsRoleEditorScreen({ route }: StaticScreenProps<SettingsRoleEditorParams>) {
   const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const { environmentId, roleId } = route.params;
   const rolesQuery = useEnvironmentQuery(roomRoles({ environmentId, input: {} }));
@@ -37,9 +40,54 @@ export function SettingsRoleEditorScreen({ route }: StaticScreenProps<SettingsRo
     useAtomValue(serverEnvironment.providersValueAtom(environmentId))?.filter(
       (provider) => provider.enabled && provider.installed && provider.models.length > 0,
     ) ?? [];
+  const role =
+    roleId === null
+      ? undefined
+      : rolesQuery.data?.roles.find((candidate) => candidate.id === roleId);
+  if (roleId !== null && role === undefined) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-sheet p-6">
+        <NativeStackScreenOptions options={{ title: gt`Edit role` }} />
+        {rolesQuery.isPending ? (
+          <AppText className="text-foreground-muted">{gt`Loading…`}</AppText>
+        ) : (
+          <>
+            <AppText className="text-center text-foreground-muted">
+              {rolesQuery.error ?? gt`The environment request failed.`}
+            </AppText>
+            <View className="flex-row gap-2">
+              <Button label={gt`Cancel`} onPress={() => navigation.goBack()} />
+              <Button tone="primary" label={gt`Retry`} onPress={rolesQuery.refresh} />
+            </View>
+          </>
+        )}
+      </View>
+    );
+  }
+  return (
+    <RoleEditorForm
+      key={role?.id ?? "new"}
+      environmentId={environmentId}
+      role={role}
+      providers={providers}
+    />
+  );
+}
+
+function RoleEditorForm({
+  environmentId,
+  role,
+  providers,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly role: RoomRole | undefined;
+  readonly providers: ReadonlyArray<ServerProvider>;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const navigation = useNavigation();
   const save = useAtomCommand(saveRoomRole);
   const remove = useAtomCommand(deleteRoomRole);
-  const role = rolesQuery.data?.roles.find((candidate) => candidate.id === roleId);
   const display = role && roomRoleDisplay(role, m);
   const [editedName, setName] = useState<string>();
   const name = editedName ?? display?.name ?? "";
@@ -87,9 +135,14 @@ export function SettingsRoleEditorScreen({ route }: StaticScreenProps<SettingsRo
         navigation.dispatch(StackActions.pop());
         return;
       }
-      setError(String(result.cause));
+      setError(
+        errorDisplayMessage(Cause.squash(result.cause), m) ??
+          formatEnvironmentQueryError(result.cause, m),
+      );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(
+        errorDisplayMessage(cause, m) ?? (cause instanceof Error ? cause.message : String(cause)),
+      );
     }
     setSaving(false);
   };
@@ -105,7 +158,12 @@ export function SettingsRoleEditorScreen({ route }: StaticScreenProps<SettingsRo
           void (async () => {
             const result = await remove({ environmentId, input: { roleId: role.id } });
             if (result._tag === "Success") navigation.dispatch(StackActions.pop());
-            else setError(String(result.cause));
+            else {
+              setError(
+                errorDisplayMessage(Cause.squash(result.cause), m) ??
+                  formatEnvironmentQueryError(result.cause, m),
+              );
+            }
           })();
         },
       },

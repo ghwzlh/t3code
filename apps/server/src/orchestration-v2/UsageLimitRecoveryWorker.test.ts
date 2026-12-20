@@ -207,6 +207,15 @@ describe("limitRecoveryCommand arming", () => {
     assert.equal(arm?.type, "thread.metadata.update");
   });
 
+  it("never arms or resumes a swarm worker", () => {
+    const worker = {
+      ...failedThread(6 * HOUR_MS, -HOUR_MS),
+      id: ThreadId.make("thread:swarm:s1:member:fixer"),
+    };
+    assert.isNull(limitRecoveryCommand(worker, true, nowMs));
+    assert.isNull(limitRecoveryCommand(worker, true, nowMs, true));
+  });
+
   it.effect.each([
     { cancel: "after its limit", cancelStatus: "failed", resumed: false },
     { cancel: "as its limit lands", cancelStatus: "cancel_requested", resumed: false },

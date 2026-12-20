@@ -24,7 +24,12 @@ function previewLine(message: RoomMessage) {
         ? "Room system"
         : `@${message.sender.memberName ?? "agent"}`;
   return `[#${message.sequence} ${sender}] ${clipUtf8(
-    message.text,
+    [
+      message.text,
+      ...(message.attachments ?? []).map((attachment) => `[Attachment: ${attachment.name}]`),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     ROOM_MESSAGE_PREVIEW_MAX_BYTES,
   )}`;
 }
@@ -41,10 +46,12 @@ export function lastFittingSequence(messages: readonly RoomMessage[]) {
 }
 
 export function formatRoomEnvelope(input: {
-  readonly room: Pick<Room, "title" | "objective" | "memory">;
+  readonly recheck?: boolean;
+  readonly room: Pick<Room, "title" | "objective" | "memory" | "coordinatorId">;
   readonly member: RoomMember;
   readonly members: ReadonlyArray<RoomMember>;
   readonly messages: ReadonlyArray<RoomMessage>;
+  readonly triggers: ReadonlySet<string>;
 }): string {
   const role = input.member.role;
   const roster = input.members
@@ -60,6 +67,9 @@ export function formatRoomEnvelope(input: {
     if (remaining < 0) break;
     history.push(line);
   }
+  const coordinator = input.members.find(
+    (member) => member.id === input.room.coordinatorId && member.status === "active",
+  );
   const header = [
     `<room role="${role.name}" objective=${JSON.stringify(input.room.title)}>`,
     `You are @${role.handle}, ${role.description}`,
@@ -73,11 +83,33 @@ export function formatRoomEnvelope(input: {
     "Active members:",
     roster,
     "",
+    `Respond to ${input.messages
+      .filter((message) => input.triggers.has(message.id))
+      .map((message) => "#" + message.sequence)
+      .join(", ")}. Other messages are background only.`,
     "How to collaborate:",
+    ...(input.recheck
+      ? [
+          "One-time coordination check. Read room_read, check actual receipts and outstanding requests. Resolve missing work or finish. If waiting for a person, start a line with /wait and explain why.",
+        ]
+      : []),
     "- This is a public room. Your response is posted to everyone after your turn.",
-    "- Mention active members with @handle when you need them to act or answer. Mentioning is what wakes them.",
-    "- Do not use @all. Address at most three members in one response.",
+    "- These routing rules override role instructions about mentions. Plain @mentions and quotations never assign work.",
+    ...(coordinator && coordinator.id !== input.member.id
+      ? [
+          `- Report results or blockers once. They are forwarded automatically to @${coordinator.role.handle}. Only the coordinator can assign or finish. For help, start a line with /request @handle task naming another worker, not the coordinator. This sends a proposal to the coordinator only.`,
+        ]
+      : [
+          "- To request action, start a separate line with /assign @handle followed by the specific task. One recipient per line, at most three recipients. Never repeat an outstanding assignment.",
+          ...(coordinator
+            ? [
+                "- You coordinate this room. Verify delivery using room_read receipts, never infer execution from prose. Accept a /request by copying its exact handle and task into /assign, or decline with /decline @handle task. Start a separate line with /wait for a human decision and /continue on its own line for an unfinished step. Consolidate reports, resolve conflicting evidence and use room_finish with a final summary of outcomes, verification and remaining limits once all work is complete.",
+              ]
+            : []),
+        ]),
+    "- Only act on new requests addressed to you. Before handing off or concluding, check room_read for newer messages and reconcile changes. Flag any superseded results. When calling room_finish, pass the latest reviewed message number as reviewedThrough.",
     "- Do not claim tests passed unless you actually ran them and saw the result.",
+    "- After room_finish provide the complete public answer, including requested plans. The summary is a fallback. Organize shared memory under ## Objective, ## Decisions, ## Interfaces, ## Blockers, ## Acceptance, ## Superseded. Preserve other sections and reread on conflict.",
     "- Private history and tool output are not shared automatically. Put information the room needs in your response.",
     "- If you need a human decision or approval, say so clearly and stop; never approve on the human's behalf.",
     "- If you have nothing useful to say, answer exactly [[NO_REPLY]].",

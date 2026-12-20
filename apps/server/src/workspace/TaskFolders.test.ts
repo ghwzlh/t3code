@@ -111,6 +111,30 @@ const withState = <A, E>(
   return test(state).pipe(Effect.provide(layerFor(state, policy)), Effect.scoped);
 };
 
+it.live("creates and removes an isolated workspace for a room", () =>
+  withState((state) =>
+    Effect.gen(function* () {
+      const { run, repository, worktreeCount } = yield* fixture;
+      const project = yield* repository("room-project");
+      state.workspaceRoot = project;
+      const taskFolders = yield* TaskFolders.TaskFolders;
+      const workspace = yield* taskFolders.createRoomWorkspace({
+        projectId,
+        branch: "t3/room-abc12345",
+      });
+      assert.isNotNull(workspace);
+      assert.notEqual(workspace!.worktreePath, project);
+      assert.equal(
+        yield* run(workspace!.worktreePath, "symbolic-ref", "--short", "HEAD"),
+        "t3/room-abc12345",
+      );
+      assert.equal(yield* worktreeCount(project), 2);
+      yield* taskFolders.removeRoomWorkspace({ worktreePath: workspace!.worktreePath });
+      assert.equal(yield* worktreeCount(project), 1);
+    }),
+  ),
+);
+
 it.live("lays a plain wrapper out as links around its repositories' worktrees", () =>
   withState((state) =>
     Effect.gen(function* () {

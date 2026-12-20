@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { RoomRoleId } from "@t3tools/contracts";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
+import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { Text, TextInput, View } from "nitro-ui-renderer";
@@ -25,6 +27,7 @@ export function RoomCreateScreen() {
   const theme = useTheme();
   const navigation = useNavigation<StackNavigationProp<TabStackRoutes>>();
   const projects = useAtomValue(environmentProjects.projectsAtom);
+  const canCreate = useAtomValue(createRoom.permissionAtom(params.environmentId));
   const roles = AsyncResult.getOrElse(
     useAtomValue(roomRoles({ environmentId: params.environmentId, input: {} })),
     () => ({ roles: [] as const }),
@@ -41,7 +44,7 @@ export function RoomCreateScreen() {
   const selectedProjectId =
     projectOptions.find((project) => project.id === projectId)?.id ?? projectOptions[0]?.id ?? "";
   const disabled =
-    saving || title.trim() === "" || roleIds.length === 0 || selectedProjectId === "";
+    !canCreate || saving || title.trim() === "" || roleIds.length === 0 || selectedProjectId === "";
 
   const submit = async () => {
     if (disabled) return;
@@ -63,7 +66,10 @@ export function RoomCreateScreen() {
     );
     setSaving(false);
     if (result._tag !== "Success") {
-      setError(String(result.cause));
+      setError(
+        errorDisplayMessage(Cause.squash(result.cause), m) ??
+          m(msg("The environment request failed.")),
+      );
       return;
     }
     navigation.replace("Room", {

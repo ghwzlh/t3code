@@ -20,6 +20,8 @@ export const subscribeRoom =
                 objective,
                 members,
                 messages,
+                runs,
+                receipts,
                 scheduled = [],
                 activities = [],
                 ...metadata
@@ -28,7 +30,13 @@ export const subscribeRoom =
               const changed = activities.filter((item) => {
                 const old = oldActivities.get(item.id);
                 oldActivities.delete(item.id);
-                return old?.text !== item.text || old.status !== item.status;
+                return (
+                  old?.text !== item.text ||
+                  old.status !== item.status ||
+                  old.itemType !== item.itemType ||
+                  old.commandDescription !== item.commandDescription ||
+                  JSON.stringify(old.changedFiles) !== JSON.stringify(item.changedFiles)
+                );
               });
               const membersChanged =
                 members.length !== previous.members.length ||
@@ -49,9 +57,42 @@ export const subscribeRoom =
                     item.id !== previous.scheduled?.[index]?.id ||
                     item.failed !== previous.scheduled?.[index]?.failed,
                 );
+              const oldMessages = new Map(
+                previous.messages.map((message) => [message.id, message]),
+              );
+              const changedMessages = messages.filter(
+                (message) =>
+                  message.sequence >= previous.nextSequence ||
+                  (oldMessages.has(message.id) &&
+                    (oldMessages.get(message.id)?.text !== message.text ||
+                      oldMessages.get(message.id)?.finalAnswer !== message.finalAnswer)),
+              );
+              const previousRuns = new Map(previous.runs?.map((run) => [run.id, run]));
+              const changedRuns = runs?.filter(
+                (run) => JSON.stringify(run) !== JSON.stringify(previousRuns.get(run.id)),
+              );
+              const removedRunIds = previous.runs
+                ?.filter(
+                  (run) =>
+                    !runs?.some((currentRun) => currentRun.id === run.id) &&
+                    (run.status === "pending" ||
+                      run.status === "uncertain" ||
+                      run.status === "accepted" ||
+                      run.status === "failed" ||
+                      run.status === "interrupting"),
+                )
+                .map((run) => run.id);
+              const runsChanged = !!changedRuns?.length || !!removedRunIds?.length;
+              const receiptsChanged =
+                JSON.stringify(receipts) !== JSON.stringify(previous.receipts);
               const memoryChanged = memory.version !== previous.memory.version;
               if (
                 !changed.length &&
+                !runsChanged &&
+                !receiptsChanged &&
+                !changedMessages.length &&
+                current.coordinatorId === previous.coordinatorId &&
+                JSON.stringify(current.tasks) === JSON.stringify(previous.tasks) &&
                 !oldActivities.size &&
                 !scheduledChanged &&
                 !memoryChanged &&
@@ -88,9 +129,9 @@ export const subscribeRoom =
                       ...(memoryChanged ? { memory } : {}),
                       ...(membersChanged ? { members } : {}),
                       ...(previous.objective === objective ? {} : { objective }),
-                      messages: messages.filter(
-                        (message) => message.sequence >= previous.nextSequence,
-                      ),
+                      ...(runsChanged ? { runs: changedRuns, removedRunIds } : {}),
+                      ...(receiptsChanged ? { receipts } : {}),
+                      messages: changedMessages,
                     },
                   },
                 ],

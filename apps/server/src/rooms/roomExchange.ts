@@ -22,6 +22,8 @@ export const RoomReadResult = Schema.Struct({
   memory: Schema.String,
   memoryVersion: NonNegativeInt,
   messages: Schema.Array(Schema.String),
+  runs: Schema.optional(Schema.Array(Schema.String)),
+  receipts: Schema.optional(Schema.Array(Schema.String)),
 });
 export const MemoryInput = Schema.Struct({
   content: Schema.String.check(Schema.isMaxLength(64 * 1024)),
@@ -29,6 +31,7 @@ export const MemoryInput = Schema.Struct({
 });
 export const FinishInput = Schema.Struct({
   summary: Schema.String.check(Schema.isMaxLength(20000)),
+  reviewedThrough: Schema.optional(NonNegativeInt),
 });
 const Operation = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("read") }),
@@ -65,11 +68,20 @@ export function roomReadResult(room: Room) {
     members: room.members.map(
       (member) => `@${member.role.handle} (${member.role.name}, ${member.status})`,
     ),
+    runs: room.runs?.map(
+      (run) =>
+        `@${room.members.find((m) => m.id === run.memberId)?.role.handle} #${run.throughSequence} ${run.status} (${run.tools} tools, ${run.failures} failed)`,
+    ),
+    receipts: room.receipts?.map(
+      (item) =>
+        `#${item.sequence ?? room.messages.find((m) => m.id === item.messageId)?.sequence} ${item.kind} @${item.handle} ${item.task} [${item.status}]`,
+    ),
     memory: room.memory.content,
     memoryVersion: room.memory.version,
-    messages: room.messages.map(
-      (message) => `#${message.sequence} ${message.sender.kind}: ${message.text}`,
-    ),
+    messages: room.messages.map((message) => {
+      const author = room.members.find((member) => member.id === message.sender.memberId);
+      return `#${message.sequence} ${author ? "@" + author.role.handle : message.sender.kind}: ${message.text}${message.finalAnswer ? "\n" + message.finalAnswer : ""}`;
+    }),
   };
 }
 

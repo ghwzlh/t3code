@@ -209,6 +209,7 @@ import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { useTheme } from "../hooks/useTheme";
+import { swarmActiveWorkerCountAtom, ZERO_SWARM_COUNT_ATOM } from "../state/swarm";
 import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -3108,6 +3109,22 @@ export default function ChatView(props: ChatViewProps) {
   };
   const toggleKeepFullHistoryStable = useStableCallback(toggleKeepFullHistory);
   const armFreshSessionStable = useStableCallback(() => armFreshSession(routeThreadKey));
+  const swarmCapabilityEnabled = serverConfig?.environment.capabilities?.swarm === true;
+  const swarmSupported = swarmCapabilityEnabled && isServerThread && activeThreadRef !== null;
+  const swarmActiveWorkerCount = useAtomValue(
+    swarmSupported && activeThreadRef !== null
+      ? swarmActiveWorkerCountAtom(scopedThreadKey(activeThreadRef))
+      : ZERO_SWARM_COUNT_ATOM,
+  );
+  const toggleSwarmPanel = () => {
+    if (!activeThreadRef) return;
+    if (rightPanelOpen && renderedRightPanelSurface?.kind === "swarm") {
+      useRightPanelStore.getState().close(activeThreadRef);
+      return;
+    }
+    useRightPanelStore.getState().open(activeThreadRef, "swarm");
+  };
+  const toggleSwarmPanelStable = useStableCallback(toggleSwarmPanel);
   const handleRestoreThreadBranch = () => {
     if (!canWriteSourceControl) return;
     if (gitStatusQuery.data?.hasWorkingTreeChanges) {
@@ -4040,6 +4057,10 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    showSwarmControl: swarmSupported,
+    swarmOpen: rightPanelOpen && renderedRightPanelSurface?.kind === "swarm",
+    swarmActiveWorkerCount,
+    onToggleSwarm: toggleSwarmPanelStable,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -4495,6 +4516,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined
                                 }
+                                swarmAvailable={swarmCapabilityEnabled}
                                 onUsageLimitsCommand={
                                   usageLimitsOffered && usageLimitsKey !== null
                                     ? openUsageLimits

@@ -9,7 +9,6 @@ import {
   roomLifecycle,
   roomsList,
   roomRoles,
-  roomHistory,
   roomMemberAction,
   saveRoomRole,
 } from "../../state/rooms.ts";
@@ -17,8 +16,7 @@ import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { serverEnvironment } from "../../state/server.ts";
 import {
   roomProjectOptions,
-  roomHistoryPage,
-  type RoomHistoryPage,
+  roomStorageLabels,
   roomStatusLabels,
   newRoomRole,
 } from "@t3tools/client-runtime/state/rooms";
@@ -68,7 +66,6 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const [handle, setHandle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [chosen, setChosen] = useState<ReadonlyArray<RoomRoleId>>([]);
-  const [older, setOlder] = useState<ReadonlyArray<RoomHistoryPage>>([]);
   const [draftKey, setDraftKey] = useState(0);
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId | null | undefined>(undefined);
   const [title, setTitle] = useState("");
@@ -100,7 +97,6 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
     setRoleId(null);
     setFailed(false);
     setComposer("");
-    setOlder([]);
     setDraftKey((key) => key + 1);
   };
   const working =
@@ -108,7 +104,6 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
     (sendingRoom === room.id ||
       interruptingRoom === room.id ||
       (room.status === "active" && room.hasWork));
-  const { messages, activities } = roomHistoryPage(room, older);
   const roleList = AsyncResult.getOrElse(roles, () => ({ roles: [] as const })).roles;
   const environments = useAtomValue(settingsTargetsAtom);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -297,29 +292,42 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
             <Text fontSize={15} color={theme.muted} layout={{ padding: 16 }}>
               {room.objective} · {m(roomStatusLabels[room.status])} {room.pauseReason ?? ""}
             </Text>
-            <View layout={{ flexDirection: "row", gap: 8, padding: 16 }}>
-              <Button
-                label={room.status === "active" ? m(msg("Pause")) : m(msg("Resume"))}
-                compact
-                disabled={!canOperate || room.status === "stopping"}
-                onPress={() =>
-                  void runAtomCommand(
-                    appAtomRegistry,
-                    roomLifecycle,
-                    {
-                      environmentId,
-                      input: {
-                        roomId: room.id,
-                        action: room.status === "active" ? "pause" : "resume",
+            {room.status !== "completed" && (
+              <View layout={{ flexDirection: "row", gap: 8, padding: 16 }}>
+                <Button
+                  label={
+                    room.status === "active"
+                      ? m(msg("Pause"))
+                      : room.status === "archived"
+                        ? m(roomStorageLabels.restore)
+                        : m(msg("Resume"))
+                  }
+                  compact
+                  disabled={!canOperate || room.status === "stopping"}
+                  onPress={() =>
+                    void runAtomCommand(
+                      appAtomRegistry,
+                      roomLifecycle,
+                      {
+                        environmentId,
+                        input: {
+                          roomId: room.id,
+                          action:
+                            room.status === "active"
+                              ? "pause"
+                              : room.status === "archived"
+                                ? "restore"
+                                : "resume",
+                        },
                       },
-                    },
-                    { label: "room lifecycle" },
-                  ).then((result) => {
-                    if (result._tag === "Success") refreshRooms();
-                  })
-                }
-              />
-            </View>
+                      { label: "room lifecycle" },
+                    ).then((result) => {
+                      if (result._tag === "Success") refreshRooms();
+                    })
+                  }
+                />
+              </View>
+            )}
           </GroupedSection>
           {canAdd && remote.length > 0 && room.status !== "archived" && (
             <GroupedSection title={m(msg("Add remote member"))}>
@@ -372,25 +380,7 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
                 }
               />
             ))}
-          {(messages[0]?.sequence ?? 0) > 1 && (
-            <Button
-              label={m(msg("Load earlier messages"))}
-              onPress={() =>
-                void runAtomCommand(
-                  appAtomRegistry,
-                  roomHistory,
-                  {
-                    environmentId,
-                    input: { roomId: room.id, beforeSequence: messages[0]!.sequence },
-                  },
-                  { label: "room history" },
-                ).then((result) => {
-                  if (result._tag === "Success") setOlder([...older, result.value]);
-                })
-              }
-            />
-          )}
-          <RoomTimeline room={{ ...room, messages, activities }} />
+          <RoomTimeline key={room.id} environmentId={environmentId} room={room} />
           <GroupedSection title={m(msg("Message the room"))}>
             <TextInput
               multiline
@@ -436,7 +426,11 @@ function Rooms({ environmentId }: { readonly environmentId: EnvironmentId }) {
                 <Button
                   label={m(msg("Send"))}
                   tone="primary"
-                  disabled={!canPost || composer.trim() === "" || room.status !== "active"}
+                  disabled={
+                    !canPost ||
+                    composer.trim() === "" ||
+                    (room.status !== "active" && room.status !== "completed")
+                  }
                   onPress={() => {
                     setSendingRoom(room.id);
                     void runAtomCommand(

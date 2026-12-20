@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentId, RoomRoleId } from "@t3tools/contracts";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
+import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -9,7 +11,7 @@ import { ScrollView, View } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { useProjects } from "../../state/entities";
-import { useEnvironmentQuery } from "../../state/query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { createRoom, roomRoles } from "../../state/rooms";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { RoomGlyph } from "./RoomGlyph";
@@ -60,9 +62,14 @@ export function RoomCreateScreen({ route }: StaticScreenProps<{ environmentId: E
         );
         return;
       }
-      setError(String(result.cause));
+      setError(
+        errorDisplayMessage(Cause.squash(result.cause), m) ??
+          formatEnvironmentQueryError(result.cause, m),
+      );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(
+        errorDisplayMessage(cause, m) ?? (cause instanceof Error ? cause.message : String(cause)),
+      );
     }
     setSaving(false);
   };

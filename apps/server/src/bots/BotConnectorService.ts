@@ -20,6 +20,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as SqlClient from "effect/sql/SqlClient";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Lark AES-CBC decryption and webhook signatures are synchronous pure helpers.
+import * as NodeCrypto from "node:crypto";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -30,7 +32,10 @@ import * as BotService from "./BotService.ts";
 
 export const BOT_CONNECTOR_HOOK_PREFIX = "bot-connector:";
 const BOT_SLACK_HOOK_ID = "bot-slack";
+const BOT_LARK_HOOK_ID = "bot-lark";
 const BOT_OAUTH_HOOK_ID = "bot-oauth";
+const GITLAB_BASE_URL = "https://gitlab.com";
+const LARK_BASE_URL = "https://open.feishu.cn";
 
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 const isBotError = Schema.is(BotError);
@@ -113,7 +118,35 @@ function connectorKindMatchesSource(kind: string, source: string): boolean {
   if (kind === "google") {
     return ["google", "gmail", "calendar", "drive", "docs", "sheets"].includes(source);
   }
+  if (kind === "lark") {
+    return ["lark", "feishu"].includes(source);
+  }
   return kind === source;
+}
+
+function decryptLarkEvent(encryptKey: string, encrypted: string): string | null {
+  try {
+    const raw = Buffer.from(encrypted, "base64");
+    if (raw.length <= 16) return null;
+    const key = NodeCrypto.createHash("sha256").update(encryptKey).digest();
+    const iv = raw.subarray(0, 16);
+    const decipher = NodeCrypto.createDecipheriv("aes-256-cbc", key, iv);
+    const plain = Buffer.concat([decipher.update(raw.subarray(16)), decipher.final()]);
+    return plain.toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
+function larkRequestSignature(
+  timestamp: string,
+  nonce: string,
+  encryptKey: string,
+  bodyText: string,
+): string {
+  return NodeCrypto.createHash("sha256")
+    .update(`${timestamp}${nonce}${encryptKey}${bodyText}`)
+    .digest("hex");
 }
 
 function fieldOf(payload: unknown, keys: ReadonlyArray<string>): string | undefined {
@@ -124,6 +157,12 @@ function fieldOf(payload: unknown, keys: ReadonlyArray<string>): string | undefi
     if (typeof value === "string" && value.length > 0) return value;
   }
   return undefined;
+}
+
+function idOf(payload: unknown): string | undefined {
+  if (payload === null || typeof payload !== "object") return undefined;
+  const value = (payload as { id?: unknown }).id;
+  return typeof value === "string" ? value : typeof value === "number" ? String(value) : undefined;
 }
 
 function labelTextOf(payload: unknown): string {
@@ -269,6 +308,10 @@ const make = Effect.gen(function* () {
               slackAppConfigToken: "",
               googleClientId: "",
               googleClientSecret: "",
+              larkAppId: "",
+              larkAppSecret: "",
+              larkVerificationToken: "",
+              larkEncryptKey: "",
             }
           : settings.botConnectors,
       ),
@@ -313,7 +356,9 @@ const make = Effect.gen(function* () {
     const path =
       row.kind === "slack"
         ? `/api/hooks/${BOT_SLACK_HOOK_ID}/events`
-        : connectorPath(row.connector_id, row.token);
+        : row.kind === "lark"
+          ? `/api/hooks/${BOT_LARK_HOOK_ID}/events`
+          : connectorPath(row.connector_id, row.token);
     return {
       id: row.connector_id,
       botId: row.bot_id as BotId,
@@ -525,6 +570,67 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  const registerGitLabWebhooks = (
+    row: ConnectorRow,
+    targets: ReadonlyArray<string>,
+    token: string,
+    baseUrl: string,
+  ) =>
+    Effect.gen(function* () {
+      let secret = yield* getSecret(row.connector_id, "webhook-secret");
+      if (secret === "") {
+        const bytes = yield* random
+          .randomBytes(32)
+          .pipe(Effect.orElseSucceed(() => new Uint8Array([])));
+        secret = Buffer.from(bytes).toString("base64url");
+        yield* setSecret(row.connector_id, "webhook-secret", secret);
+      }
+      const url = connectorUrl(baseUrl, connectorPath(row.connector_id, row.token));
+      const hookIds: Record<string, string> = {};
+      for (const project of targets) {
+        const response = yield* httpRequest(
+          `${GITLAB_BASE_URL}/api/v4/projects/${encodeURIComponent(project)}/hooks`,
+          {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${token}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              url,
+              token: secret,
+              push_events: false,
+              merge_requests_events: true,
+              issues_events: true,
+              note_events: true,
+              pipeline_events: true,
+            }),
+          },
+        );
+        const hookId = idOf(response.json);
+        if (response.status >= 400 || hookId === undefined) {
+          for (const [createdProject, createdId] of Object.entries(hookIds)) {
+            yield* httpRequest(
+              `${GITLAB_BASE_URL}/api/v4/projects/${encodeURIComponent(createdProject)}/hooks/${encodeURIComponent(createdId)}`,
+              { method: "DELETE", headers: { authorization: `Bearer ${token}` } },
+            ).pipe(Effect.ignore);
+          }
+          return yield* new BotError({
+            code: "conflict",
+            message: `GitLab refused the webhook for ${project}: ${fieldOf(response.json, ["message", "error"]) ?? response.status}`,
+          });
+        }
+        hookIds[project] = hookId;
+      }
+      return hookIds;
+    }).pipe(
+      Effect.mapError((cause) =>
+        isBotError(cause)
+          ? cause
+          : asBotError("unavailable", "Could not register GitLab webhooks.")(cause),
+      ),
+    );
+
   const authorize = Effect.fn("BotConnectorService.authorize")(function* (
     input: BotConnectorAuthorizeInput,
   ) {
@@ -626,6 +732,55 @@ const make = Effect.gen(function* () {
       });
       return { status: "connected" as const } satisfies BotConnectorAuthorizeResult;
     }
+    if (row.kind === "gitlab") {
+      if (Option.isNone(sourceControlSignIn)) {
+        return {
+          status: "unconfigured" as const,
+          setupHint: {
+            provider: "gitlab",
+            missing: ["source control sign-in"],
+            detail: "Sign in to GitLab in Settings → Source control & issues, then retry.",
+          },
+        } satisfies BotConnectorAuthorizeResult;
+      }
+      const token = yield* sourceControlSignIn.value
+        .token({ provider: "gitlab" as never, host: "gitlab.com" })
+        .pipe(Effect.orElseSucceed(() => Option.none<string>()));
+      if (Option.isNone(token)) {
+        return {
+          status: "unconfigured" as const,
+          setupHint: {
+            provider: "gitlab",
+            missing: ["GitLab sign-in"],
+            detail: "Sign in to GitLab in Settings → Source control & issues, then retry.",
+          },
+        } satisfies BotConnectorAuthorizeResult;
+      }
+      const targets = targetsOf(row);
+      if (targets.length === 0) {
+        return {
+          status: "pending" as const,
+          message: "Add at least one repository target, then authorize again.",
+        } satisfies BotConnectorAuthorizeResult;
+      }
+      const hooks = yield* registerGitLabWebhooks(row, targets, token.value, baseUrl).pipe(
+        Effect.catch((error) => Effect.succeed(error)),
+      );
+      if (isBotError(hooks)) {
+        yield* updateConnector(row.connector_id, { authStatus: "error", lastError: hooks.message });
+        return {
+          status: "error" as const,
+          message: hooks.message,
+        } satisfies BotConnectorAuthorizeResult;
+      }
+      yield* updateConnector(row.connector_id, {
+        authStatus: "connected",
+        accountLabel: "GitLab",
+        webhookExternalId: encodeJson(hooks),
+        lastError: null,
+      });
+      return { status: "connected" as const } satisfies BotConnectorAuthorizeResult;
+    }
     if (row.kind === "slack") {
       if (settings.slackClientId === "" || secretLiteral(settings.slackClientSecret) === "") {
         return {
@@ -679,6 +834,46 @@ const make = Effect.gen(function* () {
         `&access_type=offline&prompt=consent&state=${encodeURIComponent(state)}`;
       yield* updateConnector(row.connector_id, { authStatus: "pending", lastError: null });
       return { status: "pending" as const, authorizationUrl } satisfies BotConnectorAuthorizeResult;
+    }
+    if (row.kind === "lark") {
+      const appId = settings.larkAppId;
+      const appSecret = secretLiteral(settings.larkAppSecret);
+      const verificationToken = secretLiteral(settings.larkVerificationToken);
+      const missing: Array<string> = [];
+      if (appId === "") missing.push("Lark App ID");
+      if (appSecret === "") missing.push("Lark App Secret");
+      if (verificationToken === "") missing.push("Lark Verification Token");
+      if (missing.length > 0) {
+        return {
+          status: "unconfigured" as const,
+          setupHint: {
+            provider: "lark",
+            missing,
+            detail: "Add your Lark app credentials in Settings → Bot connectors.",
+          },
+        } satisfies BotConnectorAuthorizeResult;
+      }
+      const response = yield* httpRequest(
+        `${LARK_BASE_URL}/open-apis/auth/v3/tenant_access_token/internal`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json; charset=utf-8" },
+          body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
+        },
+      );
+      const payload = response.json as { code?: number; msg?: string } | null;
+      if (response.status >= 400 || payload?.code !== 0) {
+        const message = `Lark refused the credentials: ${payload?.msg ?? response.status}`;
+        yield* updateConnector(row.connector_id, { authStatus: "error", lastError: message });
+        return { status: "error" as const, message } satisfies BotConnectorAuthorizeResult;
+      }
+      yield* updateConnector(row.connector_id, {
+        authStatus: "connected",
+        accountLabel: "Lark",
+        externalId: appId,
+        lastError: null,
+      });
+      return { status: "connected" as const } satisfies BotConnectorAuthorizeResult;
     }
     return { status: "relay" as const } satisfies BotConnectorAuthorizeResult;
   });
@@ -749,6 +944,30 @@ const make = Effect.gen(function* () {
             variables: { id: row.webhook_external_id },
           }),
         }).pipe(Effect.ignore);
+      }
+    }
+    if (
+      row.kind === "gitlab" &&
+      Option.isSome(sourceControlSignIn) &&
+      row.auth_status === "connected"
+    ) {
+      const token = yield* sourceControlSignIn.value
+        .token({ provider: "gitlab" as never, host: "gitlab.com" })
+        .pipe(Effect.orElseSucceed(() => Option.none<string>()));
+      if (Option.isSome(token)) {
+        const hooks =
+          row.webhook_external_id === null
+            ? {}
+            : (Option.getOrElse(decodeJson(row.webhook_external_id), () => ({})) as Record<
+                string,
+                string
+              >);
+        for (const [project, hookId] of Object.entries(hooks)) {
+          yield* httpRequest(
+            `${GITLAB_BASE_URL}/api/v4/projects/${encodeURIComponent(project)}/hooks/${encodeURIComponent(hookId)}`,
+            { method: "DELETE", headers: { authorization: `Bearer ${token.value}` } },
+          ).pipe(Effect.ignore);
+        }
       }
     }
     yield* sql`DELETE FROM bot_connector_oauth_states WHERE connector_id = ${row.connector_id}`.pipe(
@@ -848,6 +1067,69 @@ const make = Effect.gen(function* () {
     if (action === "completed")
       return { event: "ci_passed", target, details: JSON.stringify(json) };
     return { event: action || "call", target, details: JSON.stringify(json) };
+  };
+
+  const normalizeGitLabEvent = (
+    json: unknown,
+  ): { event: string; target: string; from: string; labels: string } => {
+    const payload = json as {
+      object_kind?: string;
+      object_attributes?: {
+        action?: string;
+        state?: string;
+        status?: string;
+        labels?: Array<{ title?: string } | string> | string;
+      };
+      project?: { path_with_namespace?: string; web_url?: string };
+      user?: { username?: string };
+    } | null;
+    const kind = payload?.object_kind ?? "";
+    const action = payload?.object_attributes?.action ?? "";
+    const state = payload?.object_attributes?.state ?? "";
+    const target = payload?.project?.path_with_namespace ?? payload?.project?.web_url ?? "";
+    const from = payload?.user?.username ?? "";
+    const rawLabels = payload?.object_attributes?.labels;
+    const labels = Array.isArray(rawLabels)
+      ? rawLabels
+          .map((label) => (typeof label === "string" ? label : (label?.title ?? "")))
+          .filter((label) => label.length > 0)
+          .join(",")
+      : typeof rawLabels === "string"
+        ? rawLabels
+        : "";
+    if (kind === "merge_request") {
+      let event = "merge_request_updated";
+      if (action === "open") event = "merge_request_opened";
+      else if (action === "reopen") event = "merge_request_reopened";
+      else if (action === "close") event = "merge_request_closed";
+      else if (action === "merge" || state === "merged") event = "merge_request_merged";
+      return { event, target, from, labels };
+    }
+    if (kind === "issue") {
+      const event =
+        action === "open"
+          ? "issue_opened"
+          : action === "close"
+            ? "issue_closed"
+            : action === "reopen"
+              ? "issue_reopened"
+              : "issue_updated";
+      return { event, target, from, labels };
+    }
+    if (kind === "note") {
+      return { event: "note_created", target, from, labels };
+    }
+    if (kind === "pipeline") {
+      const status = payload?.object_attributes?.status ?? "";
+      const event =
+        status === "success"
+          ? "pipeline_passed"
+          : status === "failed"
+            ? "pipeline_failed"
+            : "pipeline_updated";
+      return { event, target, from, labels: "" };
+    }
+    return { event: action || kind || "call", target, from, labels };
   };
 
   const normalizeLinearEvent = (json: unknown): { event: string; target: string } => {
@@ -1101,6 +1383,137 @@ const make = Effect.gen(function* () {
       return { _tag: "accepted" as const, matched };
     });
 
+  const handleLarkEvents = (input: {
+    readonly headers: Readonly<Record<string, string>>;
+    readonly bodyText: string;
+  }) =>
+    Effect.gen(function* () {
+      const settings = yield* connectorSettings();
+      const verificationToken = secretLiteral(settings.larkVerificationToken);
+      const encryptKey = secretLiteral(settings.larkEncryptKey);
+      if (verificationToken === "" && encryptKey === "") return { _tag: "invalid" as const };
+      const outer = Option.getOrElse(decodeJson(input.bodyText), () => null);
+      if (outer === null || typeof outer !== "object" || Array.isArray(outer)) {
+        return { _tag: "invalid" as const };
+      }
+      let bodyText = input.bodyText;
+      let json: unknown = outer;
+      const encrypted = (outer as { encrypt?: unknown }).encrypt;
+      if (typeof encrypted === "string") {
+        if (encryptKey === "") return { _tag: "invalid" as const };
+        const plaintext = decryptLarkEvent(encryptKey, encrypted);
+        if (plaintext === null) return { _tag: "invalid" as const };
+        const inner = Option.getOrElse(decodeJson(plaintext), () => null);
+        if (inner === null) return { _tag: "invalid" as const };
+        bodyText = plaintext;
+        json = inner;
+      }
+      if (encryptKey !== "") {
+        const signature = input.headers["x-lark-signature"] ?? "";
+        if (signature !== "") {
+          const expected = larkRequestSignature(
+            input.headers["x-lark-request-timestamp"] ?? "",
+            input.headers["x-lark-request-nonce"] ?? "",
+            encryptKey,
+            input.bodyText,
+          );
+          if (!constantTimeEqual(expected, signature.toLowerCase())) {
+            return { _tag: "invalid" as const };
+          }
+        }
+      }
+      const envelope = json as {
+        type?: string;
+        challenge?: string;
+        token?: string;
+        event?: Record<string, unknown> & { type?: string };
+        header?: { event_type?: string; token?: string; event_id?: string; app_id?: string };
+      };
+      const token = envelope.header?.token ?? envelope.token ?? "";
+      if (verificationToken !== "" && !constantTimeEqual(token, verificationToken)) {
+        return { _tag: "invalid" as const };
+      }
+      if (envelope.type === "url_verification") {
+        return {
+          _tag: "json" as const,
+          status: 200,
+          body: { challenge: envelope.challenge ?? "" },
+        };
+      }
+      const eventType = envelope.header?.event_type ?? envelope.event?.type ?? "";
+      if (eventType === "") return { _tag: "accepted" as const, matched: 0 };
+      const appId = envelope.header?.app_id ?? "";
+      const event = envelope.event ?? {};
+      const connectors = yield* sql<ConnectorRow>`
+        SELECT * FROM bot_connectors WHERE kind = 'lark' AND auth_status = 'connected'
+      `.pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<ConnectorRow>));
+      let matched = 0;
+      for (const connector of connectors) {
+        if (
+          connector.external_id !== null &&
+          connector.external_id !== "" &&
+          appId !== "" &&
+          connector.external_id !== appId
+        ) {
+          continue;
+        }
+        let eventName = eventType;
+        let chatId = "";
+        let from = "";
+        let labels = "";
+        let text = bodyText;
+        if (eventType === "im.message.receive_v1") {
+          const message = event.message as
+            | {
+                chat_id?: string;
+                message_type?: string;
+                content?: string;
+                mentions?: unknown;
+              }
+            | undefined;
+          const sender = event.sender as
+            | {
+                sender_type?: string;
+                sender_id?: { open_id?: string; user_id?: string; union_id?: string };
+              }
+            | undefined;
+          if (sender?.sender_type !== undefined && sender.sender_type !== "user") {
+            // Ignore bot/system senders so a bot's own replies cannot wake itself.
+            continue;
+          }
+          chatId = message?.chat_id ?? "";
+          from = sender?.sender_id?.open_id ?? sender?.sender_id?.user_id ?? "";
+          labels = message?.message_type ?? "";
+          if (message?.message_type === "text" && typeof message.content === "string") {
+            const content = Option.getOrElse(decodeJson(message.content), () => null) as {
+              text?: string;
+            } | null;
+            if (content !== null && typeof content.text === "string") text = content.text;
+          }
+          eventName =
+            Array.isArray(message?.mentions) && message.mentions.length > 0
+              ? "mentioned"
+              : "message";
+        } else if (eventType.startsWith("im.message.reaction")) {
+          eventName = "reaction";
+          labels = typeof event.reaction_type === "string" ? event.reaction_type : "";
+        }
+        const targets = targetsOf(connector);
+        if (targets.length > 0 && !targets.includes(chatId)) continue;
+        const payload: BotEventPayload = {
+          text,
+          json,
+          from,
+          target: chatId,
+          labels,
+          headers: input.headers,
+          query: new URLSearchParams(),
+        };
+        matched += yield* wakeMatchingTriggers(connector, "lark", eventName, payload, bodyText);
+      }
+      return { _tag: "accepted" as const, matched };
+    });
+
   const handleHook: BotConnectorService["Service"]["handleHook"] = Effect.fn(
     "BotConnectorService.handleHook",
   )(function* (input) {
@@ -1108,6 +1521,11 @@ const make = Effect.gen(function* () {
     if (queryParams === null) return { _tag: "invalid" as const };
     if (input.hookId === BOT_SLACK_HOOK_ID) {
       return yield* handleSlackEvents({ headers: input.headers, bodyText: input.bodyText }).pipe(
+        Effect.catchCause(() => Effect.succeed({ _tag: "error" as const })),
+      );
+    }
+    if (input.hookId === BOT_LARK_HOOK_ID) {
+      return yield* handleLarkEvents({ headers: input.headers, bodyText: input.bodyText }).pipe(
         Effect.catchCause(() => Effect.succeed({ _tag: "error" as const })),
       );
     }
@@ -1129,9 +1547,42 @@ const make = Effect.gen(function* () {
     `.pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<ConnectorRow>));
     if (connector === undefined) return { _tag: "not_found" as const };
 
-    if (connector.kind === "github" || connector.kind === "linear") {
+    if (connector.kind === "github" || connector.kind === "linear" || connector.kind === "gitlab") {
       const secret = yield* getSecret(connector.connector_id, "webhook-secret");
       if (secret === "") return { _tag: "invalid" as const };
+      if (connector.kind === "gitlab") {
+        const provided = input.headers["x-gitlab-token"] ?? "";
+        if (!constantTimeEqual(secret, provided)) return { _tag: "invalid" as const };
+        const delivery = input.headers["x-gitlab-event-uuid"] ?? "";
+        if (delivery !== "") {
+          const inserted =
+            yield* sql`INSERT OR IGNORE INTO bot_connector_deliveries (connector_id, external_delivery_id, received_at) VALUES (${connector.connector_id}, ${delivery}, ${nowIso()}) RETURNING external_delivery_id`.pipe(
+              Effect.orElseSucceed(() => []),
+            );
+          if ((inserted as ReadonlyArray<unknown>).length === 0) {
+            return { _tag: "accepted" as const, matched: 0 };
+          }
+        }
+        const json = Option.getOrElse(decodeJson(input.bodyText), () => null);
+        const normalized = normalizeGitLabEvent(json);
+        const payload: BotEventPayload = {
+          text: input.bodyText,
+          json,
+          from: normalized.from,
+          target: normalized.target,
+          labels: normalized.labels,
+          headers: input.headers,
+          query: queryParams,
+        };
+        const matched = yield* wakeMatchingTriggers(
+          connector,
+          "gitlab",
+          normalized.event,
+          payload,
+          input.bodyText,
+        );
+        return { _tag: "accepted" as const, matched };
+      }
       if (connector.kind === "github") {
         const provided = (input.headers["x-hub-signature-256"] ?? "").replace(/^sha256=/u, "");
         const valid = yield* verifyHmacSha256(secret, input.bodyText, provided).pipe(

@@ -117,6 +117,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   roomStorage: Schema.optionalKey(Schema.Boolean),
   /** Bots: persistent personas with home folders, triggers, items and templates. */
   bots: Schema.optionalKey(Schema.Boolean),
+  /** Swarm mode: coordinator/worker multi-agent threads with shared message board. */
+  swarm: Schema.optionalKey(Schema.Boolean),
   vcsBranchStatus: Schema.optionalKey(Schema.Boolean),
   /** Every protocol-2 server sends this; older mobile builds still read it. */
   inlineMessageContext: Schema.optionalKey(Schema.Boolean),

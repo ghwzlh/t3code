@@ -1,3 +1,4 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   ROOM_STARTER_ROLES,
   roomRoleDisplay,
@@ -22,6 +23,7 @@ import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";
+import { formatEnvironmentQueryError } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { deleteRoomRole, saveRoomRole } from "../../state/rooms";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -144,35 +146,45 @@ export function RoleEditorDialog({
     };
     setSaving(true);
     setError(null);
-    try {
-      if (onSave !== undefined) await onSave(input);
-      else {
-        const result = await saveRole({ environmentId, input });
-        if (result._tag !== "Success") throw result.cause;
+    if (onSave !== undefined) {
+      try {
+        await onSave(input);
+        onOpenChange(false);
+      } catch (cause) {
+        setError(thrownErrorMessage(cause, m) ?? String(cause));
       }
-      onOpenChange(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
       setSaving(false);
+      return;
     }
+    const result = await saveRole({ environmentId, input });
+    if (result._tag === "Success") {
+      onOpenChange(false);
+    } else {
+      setError(formatEnvironmentQueryError(result.cause, m));
+    }
+    setSaving(false);
   };
 
   const remove = async () => {
     if (!role || !canDelete || saving) return;
     setSaving(true);
-    try {
-      if (onDelete) await onDelete(role);
-      else {
-        const result = await removeRole({ environmentId, input: { roleId: role.id } });
-        if (result._tag !== "Success") throw result.cause;
+    if (onDelete) {
+      try {
+        await onDelete(role);
+        onOpenChange(false);
+      } catch (cause) {
+        setError(thrownErrorMessage(cause, m) ?? String(cause));
       }
-      onOpenChange(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
       setSaving(false);
+      return;
     }
+    const result = await removeRole({ environmentId, input: { roleId: role.id } });
+    if (result._tag === "Success") {
+      onOpenChange(false);
+    } else {
+      setError(formatEnvironmentQueryError(result.cause, m));
+    }
+    setSaving(false);
   };
 
   return (

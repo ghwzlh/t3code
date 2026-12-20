@@ -15,6 +15,13 @@ import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 
+import * as ServerConfig from "../config.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
+import AttachmentMigration from "../persistence/Migrations/166_RoomAttachments.ts";
+import CoordinationMigration from "../persistence/Migrations/167_RoomCoordination.ts";
+import RoomActivityPresentationMigration from "../persistence/Migrations/170_RoomActivityPresentation.ts";
+import RoomCollaborationMigration from "../persistence/Migrations/169_RoomCollaboration.ts";
+import RoomWorkspaceMigration from "../persistence/Migrations/168_RoomWorkspace.ts";
 import StorageMigration from "../persistence/Migrations/165_RoomStorage.ts";
 import ScheduleMigration from "../persistence/Migrations/163_RoomScheduledMessages.ts";
 import ActivityMigration from "../persistence/Migrations/162_RoomActivities.ts";
@@ -56,9 +63,37 @@ it.live("retries remote send failures, pauses after five, and resumes from faile
             case "t3_thread_launch":
               return { threadId: remoteThreadId } as never;
             case "t3_thread_read":
+              if (
+                input.arguments["view"] === "activity" &&
+                input.arguments["beforePosition"] === 25
+              )
+                return {
+                  earlierPosition: null,
+                  items: [
+                    {
+                      sourceThreadId: remoteThreadId,
+                      runId: "run:remote",
+                      itemId: "older-tool",
+                      visibility: "local",
+                      type: "dynamic_tool",
+                      title: "Earlier",
+                      status: "failed",
+                    },
+                  ],
+                } as never;
               if (input.arguments["view"] === "activity")
                 return {
+                  earlierPosition: 25,
                   items: [
+                    {
+                      sourceThreadId: remoteThreadId,
+                      runId: "run:remote",
+                      itemId: "remote-thought",
+                      visibility: "local",
+                      type: "reasoning",
+                      text: "Checking task IDs",
+                      status: "completed",
+                    },
                     {
                       sourceThreadId: remoteThreadId,
                       runId: "run:remote",
@@ -172,6 +207,8 @@ it.live("retries remote send failures, pauses after five, and resumes from faile
     const gateway = RoomGateway.RoomGateway.of({
       attachments: () => Effect.succeed({ bytes: 0, removable: 0 }),
       createThread: () => Effect.void,
+      createWorkspace: () => Effect.succeed(null),
+      removeWorkspace: () => Effect.void,
       deleteThread: () => Effect.void,
       sendEnvelope: () => Effect.die("local send unused"),
       readRun: () => Effect.undefined,
@@ -192,10 +229,17 @@ it.live("retries remote send failures, pauses after five, and resumes from faile
             Effect.andThen(ActivityMigration),
             Effect.andThen(ScheduleMigration),
             Effect.andThen(StorageMigration),
+            Effect.andThen(AttachmentMigration),
+            Effect.andThen(CoordinationMigration),
+            Effect.andThen(RoomWorkspaceMigration),
+            Effect.andThen(RoomCollaborationMigration),
+            Effect.andThen(RoomActivityPresentationMigration),
           ),
         ),
       ),
       Layer.provideMerge(database),
+      Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-room-" })),
+      Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
       Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     );
     yield* Effect.gen(function* () {
@@ -242,7 +286,7 @@ it.live("retries remote send failures, pauses after five, and resumes from faile
           assert.isTrue(published);
           assert.deepEqual(
             (yield* service.get(room.id)).activities?.map((item) => item.text),
-            ["Read"],
+            ["Earlier", "Checking task IDs", "Read"],
           );
           yield* Ref.set(privateSteer, true);
           assert.isNull(
@@ -322,6 +366,8 @@ it.live.each(["read", "receipt"] as const)("handles a lost remote %s", (failure)
     const gateway = RoomGateway.RoomGateway.of({
       attachments: () => Effect.succeed({ bytes: 0, removable: 0 }),
       createThread: () => Effect.void,
+      createWorkspace: () => Effect.succeed(null),
+      removeWorkspace: () => Effect.void,
       deleteThread: () => Effect.void,
       sendEnvelope: () => Effect.die("local send unused"),
       readRun: () => Effect.undefined,
@@ -342,10 +388,17 @@ it.live.each(["read", "receipt"] as const)("handles a lost remote %s", (failure)
             Effect.andThen(ActivityMigration),
             Effect.andThen(ScheduleMigration),
             Effect.andThen(StorageMigration),
+            Effect.andThen(AttachmentMigration),
+            Effect.andThen(CoordinationMigration),
+            Effect.andThen(RoomWorkspaceMigration),
+            Effect.andThen(RoomCollaborationMigration),
+            Effect.andThen(RoomActivityPresentationMigration),
           ),
         ),
       ),
       Layer.provideMerge(database),
+      Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-room-" })),
+      Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
       Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     );
     yield* Effect.gen(function* () {

@@ -262,10 +262,10 @@ const sameSite = { lax: "Lax", strict: "Strict", none: "None" } as const;
  * Signs in the way the pairing page does and returns the session cookies. Opening the page
  * instead races its reload after sign-in against the test's next `app.open`.
  */
-const signIn = Effect.fn("scenario.signIn")(function* (baseUrl: string) {
+const signIn = Effect.fn("scenario.signIn")(function* (baseUrl: string, home: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const credential = yield* fs.readFileString(path.join(T3_HOME, "browser-dev-token"));
+  const credential = yield* fs.readFileString(path.join(home, "browser-dev-token"));
   const client = yield* HttpApiClient.make(EnvironmentHttpApi, { baseUrl });
   // Only the cookies are read: a proof runs this against a base server whose body may differ.
   const response = yield* client.auth
@@ -344,31 +344,34 @@ export const rpcClient = Effect.fn("scenario.rpcClient")(function* (home: string
   return yield* RpcClient.make(WsRpcGroup).pipe(Effect.provideContext(protocol));
 });
 
-export const test = base.extend<{ t3: T3 }>({
-  t3: async ({ app, browser }, use) => {
-    const { state, cleanup, trackProject } = makeState(T3_HOME);
-    await use({
-      ...state,
-      trackProject,
-      open: async (target = "/", settings) => {
-        if (settings) {
-          await browser.addInitScript(
-            (value) => localStorage.setItem("t3code:client-settings:v1", value),
-            JSON.stringify(settings),
+export const createScenarioTest = (home: string) =>
+  base.extend<{ t3: T3 }>({
+    t3: async ({ app, browser }, use) => {
+      const { state, cleanup, trackProject } = makeState(home);
+      await use({
+        ...state,
+        trackProject,
+        open: async (target = "/", settings) => {
+          if (settings) {
+            await browser.addInitScript(
+              (value) => localStorage.setItem("t3code:client-settings:v1", value),
+              JSON.stringify(settings),
+            );
+          }
+          const baseUrl = app.baseUrl ?? "";
+          await browser.setCookies(await runPromise(signIn(baseUrl, home)));
+          await app.open(
+            typeof target === "string"
+              ? target
+              : `/${await runPromise(environmentId(baseUrl))}/${target.threadId}`,
           );
-        }
-        const baseUrl = app.baseUrl ?? "";
-        await browser.setCookies(await runPromise(signIn(baseUrl)));
-        await app.open(
-          typeof target === "string"
-            ? target
-            : `/${await runPromise(environmentId(baseUrl))}/${target.threadId}`,
-        );
-      },
-    });
-    await runPromise(cleanup);
-  },
-});
+        },
+      });
+      await runPromise(cleanup);
+    },
+  });
+
+export const test = createScenarioTest(T3_HOME);
 
 /** Test option for a web scenario: the iOS target skips it. */
 export const WEB = { platforms: ["web"] } as const;

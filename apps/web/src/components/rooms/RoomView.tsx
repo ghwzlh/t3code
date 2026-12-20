@@ -13,7 +13,16 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
-import { roomDetail, threadStatusByKeyAtom } from "../../state/rooms";
+import { RoomCollaboration } from "./RoomCollaboration";
+import { Button } from "../ui/button";
+import {
+  mergeHistoryPages,
+  preserveDisplacedHistory,
+  roomHistoryPage,
+  type RoomHistoryPage,
+} from "@t3tools/client-runtime/state/rooms";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { roomHistory, roomDetail, threadStatusByKeyAtom } from "../../state/rooms";
 import { SidebarInset } from "../ui/sidebar";
 import { RoomProjectPanel } from "./RoomProjectPanel";
 import { RoomComposer, type RoomComposerHandle } from "./RoomComposer";
@@ -53,6 +62,11 @@ export function RoomView({
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
+  const [panel, setPanel] = useState(false);
+  const [older, setOlder] = useState<readonly RoomHistoryPage[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [previousSource, setPreviousSource] = useState<Room | null>(null);
+  const history = useAtomCommand(roomHistory);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -60,6 +74,11 @@ export function RoomView({
     roomOverride === undefined ? roomDetail({ environmentId, input: { roomId } }) : null,
   );
   const source = roomOverride ?? detail.data;
+  if (source && source !== previousSource) {
+    setPreviousSource(source);
+    const preserved = preserveDisplacedHistory(previousSource, source, older, loadingHistory);
+    if (preserved !== older) setOlder(preserved);
+  }
   const room = source
     ? {
         ...source,
@@ -76,6 +95,8 @@ export function RoomView({
         }),
       }
     : undefined;
+  const historyPage = roomHistoryPage(room, older);
+  const first = historyPage.messages[0]?.sequence ?? 1;
   const storedStatuses = useAtomValue(threadStatusByKeyAtom);
   const statuses = statusesOverride ?? storedStatuses;
   const { environments } = useEnvironments();
@@ -137,12 +158,25 @@ export function RoomView({
             onOpenSettings={onOpenSettings ?? (() => setSettingsOpen(true))}
             onDelete={() => setDeleteOpen(true)}
           />
+          <div className="flex shrink-0 items-center justify-center gap-3 border-b border-border px-3 py-1 text-xs text-muted-foreground">
+            <span>
+              {gt`Running`} {room.tasks?.filter((task) => task.runId).length ?? 0} · {gt`Queued`}{" "}
+              {room.tasks?.reduce((n, task) => n + task.pending, 0) ?? 0} · {gt`Completed`}{" "}
+              {room.runs?.filter((run) => run.status === "completed").length ?? 0}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={panel}
+              onClick={() => setPanel(!panel)}
+            >{gt`Collaboration`}</Button>
+          </div>
           <div
             ref={scroll}
             onClickCapture={({ target }) => {
               if (
                 target instanceof Element &&
-                target.closest("[data-room-work], [data-room-reasoning]")
+                target.closest("[data-room-work], [data-room-reasoning], [data-room-tool]")
               ) {
                 togglingWork.current = true;
               }
@@ -153,15 +187,36 @@ export function RoomView({
             className="scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
           >
             <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 py-5">
+              {first > 1 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={loadingHistory}
+                  onClick={async () => {
+                    if (loadingHistory) return;
+                    setLoadingHistory(true);
+                    const page = await history({
+                      environmentId,
+                      input: { roomId, beforeSequence: first },
+                    });
+                    if (page._tag === "Success") {
+                      follow.current = false;
+                      setOlder((current) => mergeHistoryPages(current, page.value));
+                    }
+                    setLoadingHistory(false);
+                  }}
+                >{gt`Load earlier messages`}</Button>
+              )}
               <RoomTimeline
-                room={room}
+                room={{ ...room, ...historyPage }}
+                onRetry={(text) => composer.current?.retry(text)}
                 environmentId={environmentId}
                 onReply={(message) => composer.current?.reply(message)}
               />
             </div>
           </div>
-          <div className="shrink-0 border-t border-border p-3">
-            <div className="mx-auto w-full max-w-[860px]">
+          <div className="shrink-0 border-t border-border bg-muted/35 p-3">
+            <div className="mx-auto w-full max-w-(--chat-content-max-width)">
               <RoomComposer
                 key={room.id}
                 ref={composer}
@@ -172,15 +227,27 @@ export function RoomView({
             </div>
           </div>
         </div>
-        <RoomProjectPanel inline room={room} environmentId={environmentId} />
+        {panel ? (
+          <RoomCollaboration
+            key={room.id}
+            room={{ ...room, ...historyPage }}
+            environmentId={environmentId}
+            onClose={() => setPanel(false)}
+            onMemory={() => setMemoryOpen(true)}
+          />
+        ) : (
+          <RoomProjectPanel inline room={room} environmentId={environmentId} />
+        )}
       </div>
       <RoomMemoryDialog
+        key={room.id + String(memoryOpen)}
         environmentId={environmentId}
         room={room}
         open={memoryOpen}
         onOpenChange={setMemoryOpen}
       />
       <RoomSettingsDialog
+        key={`${room.id}:${settingsOpen}`}
         environmentId={environmentId}
         room={room}
         open={settingsOpen}
@@ -194,6 +261,9 @@ export function RoomView({
       <RoomDeleteDialog
         environmentId={environmentId}
         roomId={room.id}
+        hasRemoteMembers={room.members.some(
+          (member) => member.environmentId !== undefined && member.environmentId !== environmentId,
+        )}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDeleted={() => void navigate({ to: "/rooms" })}

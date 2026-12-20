@@ -600,6 +600,26 @@ import {
   BotTriggerSummary,
   BotUpdateInput,
 } from "./bots.ts";
+import {
+  SWARM_WS_METHODS,
+  Swarm,
+  SwarmChannelInput,
+  SwarmChannelResult,
+  SwarmEnableInput,
+  SwarmError,
+  SwarmFrame,
+  SwarmGetInput,
+  SwarmGetResult,
+  SwarmMemberActionInput,
+  SwarmMemberActionResult,
+  SwarmMemberAddInput,
+  SwarmMemberAddResult,
+  SwarmMessage,
+  SwarmModelsInput,
+  SwarmModelsResult,
+  SwarmPostInput,
+  SwarmUpdateInput,
+} from "./swarm.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -3081,6 +3101,61 @@ const WsBotsMaintenanceRunRpc = Rpc.make(BOT_WS_METHODS.maintenanceRun, {
   error: Schema.Union([BotError, EnvironmentAuthorizationError]),
 });
 
+const WsSwarmGetRpc = Rpc.make(SWARM_WS_METHODS.get, {
+  payload: SwarmGetInput,
+  success: SwarmGetResult,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmSubscribeRpc = Rpc.make(SWARM_WS_METHODS.subscribe, {
+  payload: SwarmGetInput,
+  success: SwarmFrame,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsSwarmEnableRpc = Rpc.make(SWARM_WS_METHODS.enable, {
+  payload: SwarmEnableInput,
+  success: Swarm,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmUpdateRpc = Rpc.make(SWARM_WS_METHODS.update, {
+  payload: SwarmUpdateInput,
+  success: Swarm,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmPostRpc = Rpc.make(SWARM_WS_METHODS.post, {
+  payload: SwarmPostInput,
+  success: SwarmMessage,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmMemberAddRpc = Rpc.make(SWARM_WS_METHODS.memberAdd, {
+  payload: SwarmMemberAddInput,
+  success: SwarmMemberAddResult,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmMemberActionRpc = Rpc.make(SWARM_WS_METHODS.memberAction, {
+  payload: SwarmMemberActionInput,
+  success: SwarmMemberActionResult,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmChannelRpc = Rpc.make(SWARM_WS_METHODS.channel, {
+  payload: SwarmChannelInput,
+  success: SwarmChannelResult,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
+const WsSwarmModelsRpc = Rpc.make(SWARM_WS_METHODS.models, {
+  payload: SwarmModelsInput,
+  success: SwarmModelsResult,
+  error: Schema.Union([SwarmError, EnvironmentAuthorizationError]),
+});
+
 export const WsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesSummariesRpc,
@@ -3405,4 +3480,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsBotsSuggestionsListRpc,
   WsBotsSuggestionActionRpc,
   WsBotsMaintenanceRunRpc,
+  WsSwarmGetRpc,
+  WsSwarmSubscribeRpc,
+  WsSwarmEnableRpc,
+  WsSwarmUpdateRpc,
+  WsSwarmPostRpc,
+  WsSwarmMemberAddRpc,
+  WsSwarmMemberActionRpc,
+  WsSwarmChannelRpc,
+  WsSwarmModelsRpc,
 ).middleware(RpcScopeAuthorization);

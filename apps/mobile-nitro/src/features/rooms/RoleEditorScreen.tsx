@@ -1,8 +1,16 @@
 import { pickModelSelection } from "@t3tools/shared/model";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
-import { useAtomValue } from "@effect/atom-react";
-import { ROOM_ACCENT_COLORS, roomAccentHex } from "@t3tools/contracts";
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
+import {
+  ROOM_ACCENT_COLORS,
+  roomAccentHex,
+  type EnvironmentId,
+  type RoomRole,
+  type ServerProvider,
+} from "@t3tools/contracts";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { Text, TextInput, View } from "nitro-ui-renderer";
@@ -29,14 +37,68 @@ export function RoleEditorScreen() {
   const theme = useTheme();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const { environmentId, roleId } = params;
-  const rolesResult = useAtomValue(roomRoles({ environmentId, input: {} }));
+  const rolesAtom = roomRoles({ environmentId, input: {} });
+  const rolesResult = useAtomValue(rolesAtom);
+  const refreshRoles = useAtomRefresh(rolesAtom);
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
   const providers = (providersByEnvironment.get(environmentId) ?? []).filter(
     (provider) => provider.enabled && provider.installed && provider.models.length > 0,
   );
-  const role = AsyncResult.getOrElse(rolesResult, () => ({ roles: [] as const })).roles.find(
-    (candidate) => candidate.id === roleId,
+  const role =
+    roleId === null
+      ? undefined
+      : AsyncResult.getOrElse(rolesResult, () => ({ roles: [] as const })).roles.find(
+          (candidate) => candidate.id === roleId,
+        );
+  if (roleId !== null && role === undefined) {
+    if (AsyncResult.isInitial(rolesResult)) {
+      return (
+        <View layout={{ padding: 20 }}>
+          <Text fontSize={14} color={theme.muted}>
+            {m(msg("Loading…"))}
+          </Text>
+        </View>
+      );
+    }
+    const loadError =
+      rolesResult._tag === "Failure"
+        ? (errorDisplayMessage(Cause.squash(rolesResult.cause), m) ??
+          m(msg("The environment request failed.")))
+        : m(msg("The environment request failed."));
+    return (
+      <View layout={{ padding: 20, gap: 12 }}>
+        <Text fontSize={14} color={theme.muted}>
+          {loadError}
+        </Text>
+        <View layout={{ flexDirection: "row", gap: 8 }}>
+          <Button label={m(msg("Cancel"))} onPress={() => navigation.goBack()} />
+          <Button tone="primary" label={m(msg("Retry"))} onPress={refreshRoles} />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <RoleEditorForm
+      key={role?.id ?? "new"}
+      environmentId={environmentId}
+      role={role}
+      providers={providers}
+    />
   );
+}
+
+function RoleEditorForm({
+  environmentId,
+  role,
+  providers,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly role: RoomRole | undefined;
+  readonly providers: ReadonlyArray<ServerProvider>;
+}) {
+  const m = useMessages();
+  const theme = useTheme();
+  const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const display = role && roomRoleDisplay(role, m);
   const [editedName, setName] = useState<string>();
   const name = editedName ?? display?.name ?? "";
@@ -94,7 +156,10 @@ export function RoleEditorScreen() {
       navigation.goBack();
       return;
     }
-    setError(String(result.cause));
+    setError(
+      errorDisplayMessage(Cause.squash(result.cause), m) ??
+        m(msg("The environment request failed.")),
+    );
   };
 
   const remove = async () => {
@@ -113,7 +178,12 @@ export function RoleEditorScreen() {
       { label: "delete role" },
     );
     if (result._tag === "Success") navigation.goBack();
-    else setError(String(result.cause));
+    else {
+      setError(
+        errorDisplayMessage(Cause.squash(result.cause), m) ??
+          m(msg("The environment request failed.")),
+      );
+    }
   };
 
   return (

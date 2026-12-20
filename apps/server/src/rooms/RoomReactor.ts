@@ -127,9 +127,12 @@ const make = Effect.gen(function* () {
           (event) =>
             (event.type === "turn-item.updated" && isRoomMemberThreadId(event.threadId)) ||
             (event.type === "message.updated" &&
+              isRoomMemberThreadId(event.threadId) &&
               event.payload.role === "user" &&
               event.payload.createdBy === "user") ||
-            (event.type === "run.updated" && isRoomTerminal(event.payload.status)),
+            (event.type === "run.updated" &&
+              isRoomMemberThreadId(event.threadId) &&
+              isRoomTerminal(event.payload.status)),
         ),
         Stream.groupedWithin(128, "120 millis"),
         Stream.runForEach((events) =>

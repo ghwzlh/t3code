@@ -3,6 +3,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./mobile/highlights": "./src/mobile/highlights.ts",
+    "./mobile/native-review-adapter": "./src/mobile/nativeReviewDiffAdapter.ts",
+    "./mobile/native-review-diff": "./src/mobile/nativeReviewDiffHighlighter.ts",
+    "./mobile/microphone-priority": "./src/mobile/microphonePriority.ts",
+    "./mobile/preview-stream-document": "./src/mobile/previewStreamDocument.ts",
+    "./mobile/review-model": "./src/mobile/reviewModel.ts",
+    "./mobile/review-word-diffs": "./src/mobile/reviewWordDiffs.ts",
+    "./mobile/terminal-theme": "./src/mobile/terminalTheme.ts",
+    "./mobile/zip-tree": "./src/mobile/zipTree.ts",
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
@@ -424,6 +433,7 @@
       "types": "./src/state/review.ts",
       "default": "./src/state/review.ts"
     },
+    "./state/room-overview": "./src/state/roomOverview.ts",
     "./state/rooms": {
       "types": "./src/state/rooms.ts",
       "default": "./src/state/rooms.ts"
@@ -849,6 +859,7 @@
     "@t3tools/source-control-core": "workspace:*",
     "@t3tools/source-control-definitions": "workspace:*",
     "@zip.js/zip.js": "2.25.0",
+    "diff": "8.0.3",
     "effect": "catalog:",
     "emojibase-data": "18.0.0",
     "gt-i18n": "12.0.0-samsara.21",

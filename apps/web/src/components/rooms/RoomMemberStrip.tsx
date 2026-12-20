@@ -2,7 +2,8 @@ import type { ThreadListStatusInput } from "@t3tools/client-runtime/state/thread
 import { roomMemberActivity, roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
 import type { EnvironmentId, Room } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { memberRun, roomDeliveryLabel } from "@t3tools/client-runtime/state/rooms";
+import { useGT, useMessages } from "gt-react";
 
 import { RoomActivityDot, RoomAvatar, RoomEnvironmentTag } from "./RoomAvatar";
 
@@ -18,6 +19,7 @@ export function RoomMemberStrip({
   readonly environmentLabels?: ReadonlyMap<EnvironmentId, string> | undefined;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const members = room.members.filter((member) => member.status !== "removed");
   return (
     <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -27,7 +29,7 @@ export function RoomMemberStrip({
           member,
           statuses.get(roomThreadKey(memberEnvironment, member.threadId)),
         );
-        const unread = room.nextSequence - member.unreadFrom;
+        const pending = room.tasks?.find((task) => task.memberId === member.id)?.pending ?? 0;
         return (
           <Link
             key={member.id}
@@ -45,16 +47,24 @@ export function RoomMemberStrip({
               size={16}
             />
             <span className="max-w-28 truncate">{member.role.name}</span>
+            {member.id === room.coordinatorId && (
+              <span className="text-3xs text-muted-foreground">{gt`Coordinator`}</span>
+            )}
             {member.environmentId === undefined ? null : (
               <RoomEnvironmentTag
                 label={environmentLabels?.get(member.environmentId) ?? member.environmentId}
               />
             )}
-            {unread > 0 ? (
+            {pending > 0 ? (
               <span className="rounded-full bg-muted px-1 text-3xs tabular-nums text-muted-foreground">
-                {unread}
+                {pending}
               </span>
             ) : null}
+            {room.runs && (
+              <span className="text-3xs text-muted-foreground">
+                {roomDeliveryLabel(memberRun(room, member.id)?.status, m)}
+              </span>
+            )}
             <RoomActivityDot activity={activity} />
             <span className="sr-only">{gt`Open member transcript`}</span>
           </Link>
