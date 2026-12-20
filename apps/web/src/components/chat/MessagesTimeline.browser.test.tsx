@@ -38,6 +38,7 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { observeResize } from "~/lib/observeResize";
+import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { TimelineMinimap } from "./TimelineMinimap";
@@ -843,6 +844,7 @@ describe("MessagesTimeline work rows", () => {
       );
     });
 
+    await getSyntaxHighlighterPromise("typescript");
     await vi.waitFor(() => expect(first?.querySelector("span")?.style.color).toBeTruthy());
     expect(last.querySelector("span")).toBeNull();
     await act(async () => {

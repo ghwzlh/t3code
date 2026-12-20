@@ -1636,7 +1636,7 @@ const layerWorkflowToolkit = servedToolkitRegistration(WorkflowToolkit, Workflow
 
 export const layerMessageToolkit = servedToolkitRegistration(MessageToolkit, MessageHandlers.layer);
 
-export const layerSwarmToolkit = servedToolkitRegistration(SwarmToolkit, SwarmHandlers.layer);
+const layerSwarmToolkit = servedToolkitRegistration(SwarmToolkit, SwarmHandlers.layer);
 
 const layerWorktreeToolkitRegistration = servedToolkitRegistration(
   WorktreeToolkit,

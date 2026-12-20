@@ -20,12 +20,12 @@ export function isSwarmSlashPrompt(text: string): boolean {
   return SWARM_SLASH_PATTERN.test(text.trim());
 }
 
-export function extractSwarmSlashBody(text: string): string {
+function extractSwarmSlashBody(text: string): string {
   const match = SWARM_SLASH_PATTERN.exec(text.trim());
   return match?.[1]?.trim() ?? "";
 }
 
-export function buildSwarmCoordinatorInstructions(
+function buildSwarmCoordinatorInstructions(
   swarm: Pick<Swarm, "id" | "title" | "latestSeq">,
 ): string {
   return [

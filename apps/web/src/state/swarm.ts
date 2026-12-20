@@ -17,14 +17,13 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
 import { connectionAtomRuntime } from "../connection/runtime";
-import { environmentPresentations } from "./presentation";
 import { environmentThreadShells } from "./threads";
 
-export function initialSwarmState(): Swarm | null {
+function initialSwarmState(): Swarm | null {
   return null;
 }
 
-export function reduceSwarmFrame(
+function reduceSwarmFrame(
   prev: Swarm | null,
   frame: SwarmFrame,
 ): readonly [Swarm | null, ReadonlyArray<Swarm | null>] {
@@ -88,7 +87,7 @@ export function reduceSwarmFrame(
   }
 }
 
-export const swarmSubscription = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
+const swarmSubscription = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
   label: "environment-data:swarm:subscribe",
   tag: SWARM_WS_METHODS.subscribe,
   idleTtlMs: 60_000,
@@ -99,7 +98,7 @@ export function swarmAtom(environmentId: EnvironmentId, threadId: ThreadId) {
   return swarmSubscription({ environmentId, input: { threadId } });
 }
 
-export const swarmModelsQuery = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+const swarmModelsQuery = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   label: "environment-data:swarm:models",
   tag: SWARM_WS_METHODS.models,
   staleTimeMs: 30_000,
@@ -109,13 +108,6 @@ export const swarmModelsQuery = createEnvironmentRpcQueryAtomFamily(connectionAt
 export function swarmModelsAtom(environmentId: EnvironmentId, all = false) {
   return swarmModelsQuery({ environmentId, input: all ? { all: true } : {} });
 }
-
-export const swarmSupportedAtom = Atom.family((environmentId: EnvironmentId) =>
-  Atom.make((get) => {
-    const presentation = get(environmentPresentations.presentationAtom(environmentId));
-    return presentation?.serverConfig?.environment.capabilities?.swarm === true;
-  }).pipe(Atom.withLabel(`swarm:supported:${environmentId}`)),
-);
 
 export const enableSwarm = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-command:swarm:enable",

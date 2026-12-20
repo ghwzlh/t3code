@@ -529,9 +529,8 @@ function RoomWork({
       setPage(await readRoomTools(read, room.id, group.run.id, failed, previous));
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   const locale = useLocale();
   const items = roomWorkItems(group, page);

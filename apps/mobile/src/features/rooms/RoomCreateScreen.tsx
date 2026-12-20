@@ -45,33 +45,24 @@ export function RoomCreateScreen({ route }: StaticScreenProps<{ environmentId: E
     if (disabled) return;
     setSaving(true);
     setError(null);
-    try {
-      const result = await create({
-        environmentId,
-        input: {
-          projectId: selectedProjectId,
-          title: title.trim(),
-          objective,
-          members: roleIds.map((roleId) => ({ roleId })),
-        },
-      });
-      if (result._tag === "Success") {
-        setSaving(false);
-        navigation.dispatch(
-          StackActions.replace("Room", { environmentId, roomId: result.value.id }),
-        );
-        return;
-      }
+    const result = await create({
+      environmentId,
+      input: {
+        projectId: selectedProjectId,
+        title: title.trim(),
+        objective,
+        members: roleIds.map((roleId) => ({ roleId })),
+      },
+    });
+    setSaving(false);
+    if (result._tag !== "Success") {
       setError(
         errorDisplayMessage(Cause.squash(result.cause), m) ??
           formatEnvironmentQueryError(result.cause, m),
       );
-    } catch (cause) {
-      setError(
-        errorDisplayMessage(cause, m) ?? (cause instanceof Error ? cause.message : String(cause)),
-      );
+      return;
     }
-    setSaving(false);
+    navigation.dispatch(StackActions.replace("Room", { environmentId, roomId: result.value.id }));
   };
 
   return (

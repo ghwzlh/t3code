@@ -946,9 +946,21 @@ export type NativeBuildMode = "default" | "local" | "remote";
 export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const marker = yield* fs
-    .exists(path.join(home, remoteOnlyMarker))
-    .pipe(Effect.orElseSucceed(() => null));
+  // Windows reports a missing marker even when a file blocks one of its parent directories.
+  const marker = yield* Effect.gen(function* () {
+    let directory = home;
+    for (const segment of remoteOnlyMarker.split("/").slice(0, -1)) {
+      directory = path.join(directory, segment);
+      if ((yield* fs.stat(directory)).type !== "Directory") return null;
+    }
+    return yield* fs.exists(path.join(home, remoteOnlyMarker));
+  }).pipe(
+    Effect.catchIf(
+      (error) => error.reason._tag === "NotFound",
+      () => Effect.succeed(false),
+    ),
+    Effect.orElseSucceed(() => null),
+  );
   if (marker !== false)
     return {
       mode: "remote" as const,

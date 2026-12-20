@@ -128,23 +128,16 @@ function RoleEditorForm({
       runtimeMode: role?.runtimeMode ?? "auto",
       interactionMode: role?.interactionMode ?? "default",
     };
-    try {
-      const result = await save({ environmentId, input });
-      if (result._tag === "Success") {
-        setSaving(false);
-        navigation.dispatch(StackActions.pop());
-        return;
-      }
+    const result = await save({ environmentId, input });
+    setSaving(false);
+    if (result._tag !== "Success") {
       setError(
         errorDisplayMessage(Cause.squash(result.cause), m) ??
           formatEnvironmentQueryError(result.cause, m),
       );
-    } catch (cause) {
-      setError(
-        errorDisplayMessage(cause, m) ?? (cause instanceof Error ? cause.message : String(cause)),
-      );
+      return;
     }
-    setSaving(false);
+    navigation.dispatch(StackActions.pop());
   };
 
   const confirmDelete = () => {
