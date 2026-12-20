@@ -10,8 +10,8 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import AvatarMigration from "../persistence/Migrations/157_RoomRoleAvatar.ts";
-import RoomsMigration from "../persistence/Migrations/155_Rooms.ts";
+import AvatarMigration from "../persistence/Migrations/172_RoomRoleAvatar.ts";
+import RoomsMigration from "../persistence/Migrations/170_Rooms.ts";
 import * as RoomRoles from "./RoomRoles.ts";
 
 const input = (overrides: Partial<RoomRoleSaveInput> = {}): RoomRoleSaveInput => ({

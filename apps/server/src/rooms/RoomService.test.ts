@@ -30,19 +30,19 @@ import {
   parseThreadSegmentFromAttachmentId,
   toSafeThreadAttachmentSegment,
 } from "../attachmentStore.ts";
-import CoordinationMigration from "../persistence/Migrations/167_RoomCoordination.ts";
-import RoomActivityPresentationMigration from "../persistence/Migrations/170_RoomActivityPresentation.ts";
-import RoomCollaborationMigration from "../persistence/Migrations/169_RoomCollaboration.ts";
-import RoomWorkspaceMigration from "../persistence/Migrations/168_RoomWorkspace.ts";
-import AttachmentMigration from "../persistence/Migrations/166_RoomAttachments.ts";
+import CoordinationMigration from "../persistence/Migrations/182_RoomCoordination.ts";
+import RoomActivityPresentationMigration from "../persistence/Migrations/185_RoomActivityPresentation.ts";
+import RoomCollaborationMigration from "../persistence/Migrations/184_RoomCollaboration.ts";
+import RoomWorkspaceMigration from "../persistence/Migrations/183_RoomWorkspace.ts";
+import AttachmentMigration from "../persistence/Migrations/181_RoomAttachments.ts";
 
-import UnlimitedMigration from "../persistence/Migrations/164_UnlimitedRoomTurns.ts";
-import StorageMigration from "../persistence/Migrations/165_RoomStorage.ts";
-import ScheduleMigration from "../persistence/Migrations/163_RoomScheduledMessages.ts";
-import ActivityMigration from "../persistence/Migrations/162_RoomActivities.ts";
-import RecoveryMigration from "../persistence/Migrations/156_RoomRecovery.ts";
-import AvatarMigration from "../persistence/Migrations/157_RoomRoleAvatar.ts";
-import RoomsMigration from "../persistence/Migrations/155_Rooms.ts";
+import UnlimitedMigration from "../persistence/Migrations/179_UnlimitedRoomTurns.ts";
+import StorageMigration from "../persistence/Migrations/180_RoomStorage.ts";
+import ScheduleMigration from "../persistence/Migrations/178_RoomScheduledMessages.ts";
+import ActivityMigration from "../persistence/Migrations/177_RoomActivities.ts";
+import RecoveryMigration from "../persistence/Migrations/171_RoomRecovery.ts";
+import AvatarMigration from "../persistence/Migrations/172_RoomRoleAvatar.ts";
+import RoomsMigration from "../persistence/Migrations/170_Rooms.ts";
 import * as RoomGateway from "./RoomGateway.ts";
 import * as RoomRoles from "./RoomRoles.ts";
 import * as RoomService from "./RoomService.ts";

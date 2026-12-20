@@ -3136,6 +3136,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
+  "b4761d662bed1fc9": "Det går inte att forka från det senaste svaret.",
   "7a852a806bf97a90": "Kunde inte nå den miljön via T3 Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
@@ -3531,7 +3532,6 @@
   "775c4a4f12684201": "Behöver din input",
   "0a85b907cb9dc873": "Klar",
   "7648cd8201317d85": "Misslyckades",
-  "1f8950e89cc46bd2": "Väntar på samordnaren",
   "cfc3f175863ddf0f": "Stoppad",
   "914c456caa0095e0": ["Läser in plugins för ", ["provider"]],
   "51922e4821d3a5fd": ["Startar MCP-servrar för ", ["provider"]],
@@ -3542,7 +3542,6 @@
   "050c92d7ab3abe95": ["Startar ", ["provider"]],
   "f000b56920d8deae": "Startar",
   "552052a11ae4c14c": "Inaktiv",
-  "f20b780938015366": "Visa utdata",
   "522d9cf03359e241": "Väntar",
   "a9085ba0260e7e7b": "Slutförd",
   "8faa4d870b9d92cd": "Avbruten",
@@ -5899,6 +5898,7 @@
   "68a6002c522ab033": ["Läste fil +", ["count"], " till"],
   "27b24e3e8eaada60": ["Läste ", ["path"], " +", ["count"], " till"],
   "1eda8f0046341481": ["Läste ", ["path"]],
+  "9934be8a15d616f3": [["amount"], " (delvis)"],
   "730cbd27813906fc": [
     [
       "count",
@@ -7296,6 +7296,7 @@
   "f1f3d81d2a97f0ed": "Initierar...",
   "463a465f7da99e88": "Initiera Git",
   "f138b297bd462725": "Alternativ för Git-åtgärder",
+  "2f138fe15b316411": "Läser in summor",
   "52a49c91029053f0": "Mapp",
   "49ab62abc64e7594": "Standardgren",
   "105f99a4e5b6c362": "Filer",
@@ -7691,7 +7692,6 @@
   "1764defd1d3b1deb": "Enhet",
   "c3117cc485d775d5": "Titta på en iOS-simulator eller Android-emulator.",
   "e00d3a5841d2ccdc": "Ställ en sidofråga medan tråden fortsätter arbeta.",
-  "879e4616c9c496c7": "Swarm",
   "39727ba5f67a4a40": ["Tråd på ", ["label"]],
   "f95dc5670367329e": "behöver godkännande",
   "89d8a5ccb300286d": "behöver input",
@@ -7707,7 +7707,6 @@
   "5ecf4ad2b003c0c6": "Håll öppen",
   "c8f1a564df775b96": "Byt namn",
   "59ae8adc37d6edc8": "Duplicera",
-  "54fd846b27575c7a": "Ersatt",
   "0d1065ad89bd06ba": "Stäng markerade flikar",
   "7e29158b49610cfd": "Stäng andra",
   "05ae06c83ad342f6": "Stäng till höger",
@@ -7890,6 +7889,7 @@
   "58be89b53188dea6": "Det här rensar konversationshistoriken för den här tråden permanent.",
   "2713f967f437f01d": "Det gick inte att ta bort tråden",
   "2a75a0477e58f02c": ["Projekt: ", ["projects"]],
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "Sök projekt",
   "c5411f9b4e5753a8": "Sök projekt...",
   "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
@@ -7921,6 +7921,7 @@
   "08ff4b5e32bc46b8": "Inga matchande projekt.",
   "6392f9e0f61ae70c": "Inga projekt än",
   "19df05d390e2c3ae": "Visa alla projekt",
+  "2c9a9539e606d4fd": "Inga trådar i de valda miljöerna",
   "84fa7d3765db7e84": "Inga trådar än",
   "5a1318ba39deca58": [
     {
@@ -8906,6 +8907,17 @@
   "3b890173a6021412": "Uppdatera den här miljöns server för att ändra ordning på aktiva trådar.",
   "54604e3f4e62f601": ["Lossa gruppen ”", ["name"], "”?"],
   "a7c968e6e1d16e87": "Det här flyttar gruppens trådar från dina fästa trådar.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Lossa ", ["count"], " tråd?"],
+        "other": ["Lossa ", ["count"], " trådar?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Det här flyttar dessa trådar från dina fästa trådar.",
   "d1b05dce314d9c1e": "Lossa tråden ”den här tråden”?",
   "d76787f796274a3c": ["Lossa tråden ”", ["title"], "”?"],
   "6695b76e97426e7a": "Det här flyttar tråden från dina fästa trådar.",
@@ -9415,6 +9427,8 @@
   "cd4d7b3556bc9fdf": "Den inklistrade bilden har inte kopierats klart. Klistra in igen om en stund.",
   "3a630343c380cc91": "Terminalutdata kan inte läggas till i ett svar på en fråga.",
   "f18898795b277134": "Svara på eller stäng frågan först och lägg sedan till det i chatten.",
+  "f375755981ab2e2b": "Åtgärda dubbla nyckelnamn innan du skickar.",
+  "32137d14e14a2f21": "Skydda eller ta bort väntande nycklar innan du skickar.",
   "8178a60ae9696668": "Uppdatera servern för att skicka filer med svar på frågor",
   "ed9c6eb7c5321dcf": "Bifoga den avbrutna filen igen eller ta bort den",
   "9c1fd8d1616cfe23": "Bifoga de avbrutna filerna igen eller ta bort dem",
@@ -9436,6 +9450,8 @@
   "bbe74fb72b580e54": "Det gick inte att lägga till mappen",
   "3d8f1885a3a44cc6": "Mappar kan bara refereras på en server som körs på den här datorn",
   "06b27eebdd3f33be": "Kunde inte öppna mappväljaren",
+  "107939c6a1f8b95e": "Du måste göra ett val. Granska de inklistrade nycklarna i utkastet när du har svarat.",
+  "ceb38970ff933095": "Det gick inte att skydda alla nycklar. Försök igen.",
   "e09777ac514010b6": "Läser in trådkontext…",
   "479375e8d537cea3": [
     [
@@ -9468,6 +9484,8 @@
   "dda50387fe076103": "Välj ett projekt ovan för att starta en tråd",
   "94722bcbd8fb621e": "Aktivera en leverantör i Inställningar för att skicka ett meddelande",
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
+  "6f4555929091e289": "Skydda nyckel",
+  "c26bcadea290b1d5": ["Skydda alla (", ["count"], ")"],
   "f8f53a7be3e36bb7": [
     "Byt till",
     " ",
@@ -9648,9 +9666,6 @@
   "3e6dabf84db3ba18": "Skicka svar",
   "2e34de0062311a6e": "Skicka svar",
   "3f3fb47cac945d51": "Stoppar",
-  "3dd156a886a0c670": "Ignorerad",
-  "b0b602253171992f": "Väntar på bekräftelse",
-  "eae67ee55f02ba4a": "Återställd",
   "e7bc4bcbd3a22324": "Stoppa generering",
   "5274e0fdc6fa45c5": "Stoppar…",
   "54ecd49e45235577": "Avbryt",
@@ -10000,7 +10015,6 @@
   "1b701d046029f013": "Det gick inte att öppna filen i webbläsaren",
   "e302f2ff8b95e12b": "Det gick inte att kopiera den relativa sökvägen",
   "62464c2e857ca14f": "Det gick inte att kopiera den fullständiga sökvägen",
-  "b0f0eb1ac68d5dc8": "Urklipps-API:t är inte tillgängligt.",
   "c0da2587fc795ced": "Förhandsvisa media",
   "ca22903258f8a238": "Öppna i den integrerade webbläsaren",
   "46377bad527326ed": "Ladda ned",
@@ -10107,28 +10121,9 @@
   "af6bc7ae73374c91": "Läser in arbetshistorik",
   "015a485547489ae6": "Inga meddelanden än",
   "70267e0b78c1df51": "Skicka ett meddelande för att starta konversationen.",
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 3
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " token"
-  ],
-  "1ef62b9636671aea": [
-    "Kontexten komprimerades ",
+  "34cd7ecdba15034c": "Kontexten komprimerades",
+  "6e66ea25a61c51a4": [
+    "(",
     {
       "i": 1,
       "v": "v"
@@ -10141,7 +10136,7 @@
       "i": 3,
       "v": "v"
     },
-    " token"
+    " token)"
   ],
   "5e304d3afa0b58f1": "Avbröts av en omstyrning",
   "a060187e70ab99ff": "Ny modell",
@@ -10215,8 +10210,6 @@
   "cdda050d769e26c1": "Växla panelen med tråddetaljer",
   "635f510f4af6bde9": ["Växla tråddetaljer (", ["shortcut"], ")"],
   "5dbd0ec36daececc": "Växla tråddetaljer",
-  "ff3089d603751b40": ["Swarm Mode (", ["count"], " active)"],
-  "591bc3d0563b3b0b": "Toggle Swarm Mode",
   "767a05d136c8f38e": ["Växla terminallådan (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Växla terminallådan",
   "69605e01d600b453": "Terminallådan är inte tillgänglig",
@@ -10227,6 +10220,11 @@
   "c49793ad30124210": "Maximera panelen",
   "624adfca6a962529": ["Återställ panelens storlek (", ["shortcut"], ")"],
   "045ede436cff0fe1": ["Maximera panelen (", ["shortcut"], ")"],
+  "e899a947a2091ee6": "Nyckelnamn",
+  "0754bbb9be3c7dbc": "Klistra in som den är",
+  "9b20df3e21a3d401": "Byt namn",
+  "8cbef9d49220e19b": "Dubblett av nyckelnamn",
+  "8322e484448eb9c1": "Ersätt befintlig",
   "6235ffd3f9e6e53e": "Urklipps-API:t är inte tillgängligt vid kopiering av planen.",
   "b2087513c8c98673": "Kunde inte kopiera planen till urklipp.",
   "4ec45d8f95fdcfe2": "Kunde inte kopiera planen",
@@ -10373,6 +10371,7 @@
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
   "c9036646186708d6": "Uppdatera T3 Code-servern i den här miljön för att bläddra bland ärenden.",
   "d11234c744676a1e": ["Visa ", ["label"]],
+  "fe7cbb7c366db384": "Hela nyckeln visas i utkastet och i chatthistoriken om du skickar det.",
   "993dcd04611f9571": "Spara säkert",
   "c4e024a0269050de": ["Ta bort sidochatten ”", ["title"], "”?"],
   "a64b88f40d61fcbb": "Det här rensar dess konversationshistorik permanent.",
@@ -10542,7 +10541,6 @@
       }
     ]
   ],
-  "84abaaf04253aea5": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt.",
   "74e11fa4858279e7": "Minne",
   "1c528b5b00db717f": [["available"], " tillgängligt"],
   "2a38ecc77815d9a8": "Agenterna väntar hela tiden medan systemet frigör minne.",
@@ -10699,8 +10697,6 @@
   "1cbc8b5db51b4c77": "Merga",
   "9f6da3c4955bdd3a": "Inte påbörjad",
   "8e87a705b94895b2": "Pågår",
-  "84272207aa20ffaf": "Ogiltig tilldelning",
-  "aaef6fa87c838969": "Inte levererat",
   "923f23c203c37117": "Uppgifter",
   "4cfac1a091aae90a": "Allt klart",
   "89ff0ce41685e2e8": ["Fäll ihop uppgifter, ", ["done"], " av ", ["total"], " slutförda"],
@@ -11125,6 +11121,7 @@
       }
     }
   ],
+  "08e4f118ba567126": "Väntar på ett nytt försök",
   "46119b67f9a0235a": ["Återupptas ", ["time"]],
   "d476966d0432c477": ["Återställdes ", ["time"]],
   "48ccf4190b671dc7": ["Återställs ", ["time"]],
@@ -11467,8 +11464,8 @@
   "9b9e4718603d7ee4": "Byt svarsmodell för den här tråden",
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
+  "18617c48ad63b6fb": "Forka från det senaste svaret",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
-  "12fe55c3e86c0f67": "Start a multi-agent Swarm for this prompt",
   "5b64e8bec77304dd": "Kör leverantörskommando",
   "e9be2b28ba668425": [["scope"], "-färdighet"],
   "574819fc38a37ad1": "Kör leverantörsfärdighet",
@@ -11546,6 +11543,7 @@
   "742ce4cd7cd769fd": "Vissa bilagor återställdes inte",
   "6ca648b265e746d8": "Den undanlagda prompten kan komma tillbaka",
   "989a6088ad746efc": "Webbläsarens lagring avvisade raderingen, så prompten kan dyka upp igen efter en omladdning.",
+  "fca93266dde179b4": "Skydda eller ta bort väntande nycklar innan du lägger undan utkastet.",
   "b345a9b725d6628f": "Lägg undan igen när dess etikett har lästs in.",
   "eb62502ae9bd9efb": "Komprimerar fortfarande en inklistrad bild.",
   "007822d7fd32df98": "Lägg undan igen när komprimeringen är klar.",
@@ -12371,8 +12369,6 @@
   "b0e67819483ba238": "Det gick inte att kopiera omnämnandet",
   "95acc5776c80a51d": "Öppna en chatt för det här projektet och försök igen.",
   "da538f16f19de0d3": "Läser in…",
-  "5dab0c42dd3a2389": "Föregående version",
-  "32968d2eb392df92": "Aktuell version",
   "4a60f865b23293c1": ["Sök filer i ", ["projectName"]],
   "2a318dcf1e4415f9": [["error"], " Klicka för att försöka igen."],
   "2610f6db57c5e312": ["Filer i ", ["projectName"]],
@@ -12696,6 +12692,7 @@
   "6040bfe66c32b5d2": "Frågan mot arbetsytan misslyckades.",
   "ba30c99f384b47e2": ["'", ["path"], "' finns inte."],
   "889dc706634b035f": "Det gick inte att läsa in mappen.",
+  "fd0322cdd77dacec": "Förbereder filnedladdning…",
   "5b1c5de444b1e917": "Det gick inte att ladda ned filen",
   "d498e8e9a32fe62b": "Kunde inte nå servern.",
   "0f6d03b1323bca27": "Något gick fel. Försök igen.",
@@ -12705,6 +12702,7 @@
   "df5572b5037fcc00": "Den här länken har upphört",
   "b9c414af6d2a3ed0": "Ägaren har slutat dela den här tråden.",
   "f6edcb17e2af24fe": "Ditt namn",
+  "04251538afa1eaf4": "Ägare",
   "f5506b73a24c8877": "Du",
   "9133aab202ae40be": ["Modell: ", ["model"]],
   "d850daf1b6b2ef12": "Bifogade filer",
@@ -13036,9 +13034,6 @@
   "a57764994115b134": "Dina sparade inställningar kunde inte läsas in.",
   "ea18b97c64846a15": "T3 Code kunde inte bekräfta den här arbetsytan.",
   "cc423ba542c74378": "Läs in igen",
-  "74d103cb29a21568": "Fortsätt oavslutat arbete",
-  "d5200dcebf37b814": "Inga tilldelningar än.",
-  "5d2cfbc7f059ceab": "Inga misslyckade anrop.",
   "148cf2b3cf1dc68a": "Urklipps-API:t är inte tillgängligt när inloggningskoden kopieras.",
   "462408c0af7ee994": "Det gick inte att kopiera inloggningskoden till urklipp.",
   "9b69b797e414b981": ["Det gick inte att starta inloggningen till ", ["agent"], "."],
@@ -13760,6 +13755,12 @@
       }
     }
   ],
+  "8ee720af9d54a762": "Förhandsvisning saknas",
+  "21143872c444ccc5": "Det gick inte att läsa in artefakterna",
+  "8a1f9bbe21d7c3c8": "Föregående",
+  "5eb8c8980296dbfb": "Nästa",
+  "c317fa79a76d4963": "Källkod",
+  "552a619e54d5a384": "Inga artefakter för den här versionen",
   "92bb23bf0e906311": ["Den här grenen är inaktuell jämfört med ", ["baseBranch"], "."],
   "03183bdbc98d63e5": [
     [
@@ -13806,6 +13807,7 @@
       }
     ]
   ],
+  "ddadb39f4b251309": [["count"], "+ filer"],
   "f192df1431dc553d": ["visade i ", ["app"]],
   "b220feac2662ad6e": "visade",
   "5ed25b84783d8069": "De här bockarna sparas här, inte på värden",
@@ -14138,6 +14140,7 @@
   "024ec064a9f0b185": "Guide",
   "74e3163daa24f352": "Tidslinje",
   "260d3f90ee2189e8": "Kod",
+  "fbbc0fcfaa7c13a2": "Artefakter",
   "2b93a48530141456": "Kunde inte kopiera utcheckningskommandot",
   "3024842038c65a19": [
     "Urklipps-API:t är inte tillgängligt vid kopiering av referensen till ",
@@ -15828,8 +15831,11 @@
   "8945d4f46f6f548f": "Återställ visning av ansträngning till standard",
   "ed11c79aa6b8865d": "Visning av ansträngning",
   "09e3374ce6e149d0": "Ord (standard)",
+  "45b09710cf223ed7": "Dölj identifierade e-postadresser, IP-adresser och API-nycklar på skärmen. Vissa uppgifter kan fortfarande synas. Text som skickas och kopieras förblir oförändrad.",
   "b39959839820cb3f": "Typsätt LaTeX-matematik, till exempel $x^2$ eller \\[x^2\\], i meddelanden och Markdown-förhandsvisningar. Inmatningsfältet behåller TeX-källan redigerbar.",
   "fbf55f7b88a7ed01": "Återställ matematikrendering till standard",
+  "a81738c75c1f0847": "Sändningsläge",
+  "2b918a120ee107fa": "strömning skärmdelning integritet hemligheter",
   "742e09370bcf1022": "Rendera matematik",
   "d63c0bde4186681f": "Ange hur snabbt paneler öppnas och stängs.",
   "a7bf434e6b31c8fd": "Animationstid för paneler",
@@ -16229,6 +16235,21 @@
     ["path"],
     " körs först i en ny terminal. Ta bort den för att använda T3 Codes."
   ],
+  "fa6555b0b7d0ae5c": ["Kör T3 Codes CLI som `t3` från valfri terminal i WSL (", ["distro"], ")."],
+  "985671631c3dd1db": [
+    "Installerad i WSL (",
+    ["distro"],
+    ") i ",
+    ["path"],
+    ". Öppna en ny WSL-terminal för att använda den."
+  ],
+  "b5de56eab5cea1d8": [
+    "Installerad i WSL (",
+    ["distro"],
+    ") i ",
+    ["path"],
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
+  ],
   "003d296d65c98d09": "Kör T3 Codes CLI som `t3` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
@@ -16301,250 +16322,6 @@
   ],
   "d7acad5dde4c1d1b": "Söker efter en API-nyckel…",
   "8257030da7a4ad4e": "Modell",
-  "b33805dac6eb3862": "Inherit coordinator model",
-  "2f574d35aa75abef": "Shared workspace",
-  "67195d62d6da8452": "Own worktree (parallel edits)",
-  "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
-  "1c8016e5ab241834": "Start fresh (empty history)",
-  "62caaf88cfe9c5d5": "Spawning...",
-  "20a7be030694e34c": [
-    "Spawn ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Workers"
-  ],
-  "1c82cede8212cc92": "Spawn Worker",
-  "39c8ebda90ef4f77": ["Archive #", ["channel"]],
-  "e904777a7570a709": "channel-name",
-  "a388d4212aee9852": "All members",
-  "1af91caaa556dbce": "Search board...",
-  "411bf366fb832c7c": ["Reply to @", ["sender"]],
-  "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
-  "89f4a402d3162341": "Read-only mode",
-  "fe36778a8f4690cd": [
-    "All (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
-  "c0beddfa1f2c9a0b": "Channel",
-  "a65ad03dda72be9a": "All",
-  "bc6cc3c6881bb16a": "Follow",
-  "5a57e975b59e8500": "All members",
-  "11e5735f71ff87b9": "No messages match the current filter. Post an update or brief below to wake workers.",
-  "2769ade1e5eccf30": "New",
-  "dfcf0abcb402400b": "Screenshot",
-  "c1a31d9f3300b458": "Post",
-  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
-  "f3c8d923aeb98bbd": "Jump to start",
-  "0488845ad34496cf": "Previous event",
-  "6c73949f088402b7": "Pause replay",
-  "0da9519a8485f42d": "Play replay",
-  "9dd67de8997e4ce4": "Next event",
-  "b6ca4ef40de93e68": "Timeline replay scrubber",
-  "c6f5bde0c61edd71": "Graph view mode",
-  "f7ca57321b85e3c1": "Fit graph to view",
-  "addc7f3b72bc48c6": "Reset view",
-  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
-  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
-  "daeea3475c9abde9": "Swarm hierarchy and communication graph",
-  "bb48cde32e9806cb": "Close inspector",
-  "fcbe439797124da1": "Inherited",
-  "9a06fd459ce858b9": "Live",
-  "a96f5141bacfbf86": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " events"
-  ],
-  "2e4bf519ce1fe6ef": [
-    "span ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "517506611a6a28e0": "Hive",
-  "38a46867af3fe370": "Mentions",
-  "ed329d3bdeb863e3": "All channels",
-  "640a2f40944a62a4": "Even pace",
-  "72724b835dd25c43": "Real time",
-  "65753cf8b64a122d": "Completed task",
-  "2b361ceae1b120fb": "Just posted",
-  "342ad694a899722b": "Waiting on",
-  "2d5f47b27f3097e8": "Hierarchy",
-  "f27172d9b80327c8": "@mention traffic",
-  "ff1728d6a7065373": "Working",
-  "ee2e4562ff3c6874": "Waiting",
-  "3f9d3b0d69588bfa": [
-    "Model: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "0401df9aa35bf772": "Reusable: wakes on @mention",
-  "bd70e60adbfeef8c": "Sent:",
-  "a245eaf4e4794b84": "Received:",
-  "6b7d91e89aafa124": "Open Thread",
-  "637d610447e1076c": [
-    "Mention @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5fa4384db1054a12": "Filter Board",
-  "703247951d83bf3b": "Search members...",
-  "fc7a0f1c7ea6a5fb": [
-    "Roster (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
-  "eedf21d26d8b52ac": "Add Worker",
-  "7d4b7dc95e3b8506": [
-    "by @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ff0552ba1a3d12a": [
-    "read #",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · post #",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "58a56cb3f0905132": "Show more",
-  "7c17e4fe787ba92a": "Mention",
-  "4b663b16039af6c0": "Poke",
-  "7419e265523056f3": "Confirm Kill",
-  "844cea36721e694a": "Edit goal",
-  "882885d641f6898a": "Define the overarching objective for this swarm...",
-  "21854fc30594825e": ["Mention @", ["name"]],
-  "6db6491ad27026c9": "Goal",
-  "ece5e10bd5b5769d": "Saving...",
-  "7981f22c62b23205": "Save Goal",
-  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
-  "38696ce098e3fb58": [
-    "Done ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " / ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "96e533d1e8319bf6": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " working"
-  ],
-  "60d0b30642b6a0bc": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " waiting"
-  ],
-  "05577a4c32ba0980": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " done"
-  ],
-  "2984f2fc750478b4": "Workstreams",
-  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
-  "aac7477bd43fae15": "Recent Milestones & Stalls",
-  "2543655df54b5176": "Active",
-  "b9b1a8d23fa7a91a": "Standing by",
-  "cd1f767c01a2e404": "Retired",
-  "bb2980b66f171727": "Screenshot Timeline",
-  "aad9a85e60d49e4c": "Jump",
-  "b0b46978ad9b595e": "Failed to enable Swarm Mode.",
-  "452bb74ca9d4df9f": "e.g. Auth refactor swarm",
-  "2ea5acda7b963b7f": "What should this swarm accomplish?",
-  "d87f14c8d9a1e099": "Overview",
-  "8bd7c4a230951341": "Board",
-  "f242dfad85671384": "Graph",
-  "9104f68691654135": "Save title",
-  "d36e0d00405beac3": "Cancel edit",
-  "30f8043993a3ad34": "Edit swarm title",
-  "73ac1a56c39825f2": "Loading Swarm state...",
-  "256d2bde1a1c994f": "Failed to load Swarm state.",
-  "7db615c5ad14576a": "Enable Swarm Mode",
-  "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
-  "ca36d8dd8a8f4d92": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Coordinator + Workers:"
-    },
-    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
-  ],
-  "4b41287aff44cf1f": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Shared Board:"
-    },
-    " Sequenced",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "#seq"
-    },
-    " feed with ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": "@mention"
-    },
-    " wakeups, channels, and progress tracking."
-  ],
-  "d3d9fafaf03dbadb": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Live Graph:"
-    },
-    " Visualize spawn hierarchy and real-time communication flow."
-  ],
-  "d3f299150f9ea6cd": "Title (optional)",
-  "64fada4a72faa6c2": "Goal (optional)",
-  "3db518ea623cce45": "Enabling Swarm...",
-  "6e1cf7870eb5af9c": "Paused",
-  "496f4b9a48eba645": "Completed",
-  "9e0e71048f2e77ca": "Archived",
-  "0d7c368663b8725b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " active"
-  ],
-  "ea49e0c77cca0c5c": "Stall monitor",
   "e3202f9db28aaf1c": [
     "Be en administratör på ",
     {
@@ -17722,6 +17499,7 @@
   "7654e172ff3b2511": "Det gick inte att ta bort kortkommandot",
   "f8c163a469780599": "Kortkommandot togs inte bort.",
   "0d1271defa812dae": "Öppna keybindings.json",
+  "7baeba88b961ec4c": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "ba861fd9cbf4595e": "Anslut en miljö för att ändra kortkommandon.",
   "d2579ef5c9a5da83": "Den här anslutningen kan visa kortkommandon men inte ändra dem.",
   "64b7e0256ef5677d": "T3 Code känner inte igen det här villkoret än. Det kan ändå sparas, men det kanske inte matchar om inte körmiljön tillhandahåller det.",
@@ -17733,6 +17511,7 @@
   "d4345c90894a3220": "Öppna keybindings.json",
   "e56a8d51219efaa0": "Inga kortkommandon matchar sökningen.",
   "30744965b7824336": "Av",
+  "07b388092a39923c": "Nästa körning",
   "67b629d0f2dcabdb": "När jag ber om det",
   "7649181bd2173f19": "Automatisk",
   "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
@@ -19144,7 +18923,7 @@
     " för att hantera dess hemlighetsleverantörer."
   ],
   "13d4f258e93f1dc1": "Anslut en miljö för att hantera de hemlighetsleverantörer som dess leverantörsvariabler läser från.",
-  "88466f5a03be2419": "Inställning för hela miljön. Välj en miljö för att ändra den.",
+  "613ad09677b05c45": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "086f5a6d6476d383": [
     "Ta bort ",
     {
@@ -21333,7 +21112,6 @@
   "e84e6c201ab89df1": "Återställ till ärvt värde",
   "ee3a7b625ec7399d": "Den här anslutningen saknar behörighet att ändra inställningar i den primära miljön.",
   "68449937bfdab97c": "Återanslut den valda miljön för att ändra inställningen.",
-  "2e31de228d8d4aa6": "Inställning för hela miljön. Välj en miljö för att ändra den.",
   "ef28651b439c7ef2": "Sparad på den här enheten. Välj Alla projekt för att ändra den.",
   "4bec371d2bc40155": "Blandat bland valda miljöer",
   "3e5dfaef8d5cc08a": "Åsidosatt för det här projektet",
@@ -21661,11 +21439,14 @@
   "c153f5c952ec25fd": [["count"], " datorer behöver uppmärksamhet"],
   "dbf65348c52b51c2": [["count"], " datorer har ont om minne"],
   "a7bebb258ce00a08": [["count"], " datorer har nästan slut på diskutrymme"],
+  "5941295d99a5750d": ["Väntan på disk-I/O på ", ["count"], " datorer"],
   "363c45212a7c270b": [["count"], " datorer är överbelastade"],
   "a5f1381358ff85c4": "Ont om minne",
   "17cd422cc04c96ad": [["name"], " har ont om minne"],
   "73c1c19ec2b2398d": "Nästan slut på diskutrymme",
   "ac73cf5a2fe2e009": [["name"], " har nästan slut på diskutrymme"],
+  "761dcc4ab9495a43": "Väntan på disk-I/O",
+  "7a223883fd320bba": ["Väntan på disk-I/O på ", ["name"]],
   "d931ea4a823c5243": "Datorn är överbelastad",
   "20de429f218cecde": [["name"], " är överbelastad"],
   "cc68f10e6c5a1150": "Agenterna väntar hela tiden medan systemet frigör minne och kan sluta svara. Att stoppa den största agenten hjälper resten.",
@@ -21674,8 +21455,8 @@
     ["free"],
     " kvar där T3 Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
   ],
-  "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
-  "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
+  "a2ef71d438eccb33": "Vissa uppgifter väntar på en ledig processor.",
+  "17fa2f20e4ca5c3f": "Vissa uppgifter väntar på att läsning eller skrivning till disken ska bli klar.",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -22244,17 +22025,6 @@
     ["version"],
     " igen med uppdateringsknappen."
   ],
-  "45492b1b799cf6e2": "Failed to spawn worker.",
-  "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
-  "5fddf4545fbb07b4": "Describe what this worker owns, files it should touch, and what done looks like...",
-  "38defc1d8e4e4ea5": "Inherit coordinator model",
-  "f414a262d92484df": "Start fresh",
-  "beaf1458a5c220e6": "Add Swarm Worker",
-  "7a3566f4c141cbdf": "Spawn a worker agent with a focused brief. Its assignment is posted publicly on the swarm board.",
-  "970111e553b2dcfe": "Worker Name",
-  "724e1847393890af": "Lowercase letters, digits, - or _ (max 24 chars; not all/coordinator).",
-  "0ae23e6dca14255e": "Count (1-12)",
-  "9a9ca016c9f6a292": "Assignment Brief",
   "9e415f0ae5ad30e1": "Leverantörsuppdateringen avbröts",
   "aed147971ae54e39": "Kunde inte kopiera",
   "6f1987ad33d55517": ["Mättnad och ljusstyrka för ", ["label"]],
@@ -22433,6 +22203,7 @@
       }
     ]
   ],
+  "6595ad358d877e28": "Filtrera miljöer",
   "05df841368f3c7ec": "Vissa miljöer kunde inte rapportera användning",
   "d66fb5526257009b": "Genomsöker…",
   "9e0cde6ba449c59f": "Klar",
@@ -23331,6 +23102,9 @@
   "dad537d19fd2b20d": [["free"], " ledigt av ", ["total"]],
   "5e392fe6184a9cfd": [["percent"], "% använt"],
   "41301931ddd142c7": [["used"], " av ", ["total"], " använt, ", ["free"], " ledigt"],
+  "1e8399e4f616e26d": "Disk-I/O",
+  "e8b1eff0331c7115": "Lång väntetid",
+  "4c87b38125336ea7": "Förhöjd väntetid",
   "8c4d63afc3ec27fc": "Ont om diskutrymme",
   "efe351f7ec99eea8": "Det gick inte att läsa upp det här svaret.",
   "15dd6ee655517763": "Det gick inte att återuppta uppläsningen.",
@@ -23850,8 +23624,331 @@
     }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
+  "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
   "215ec8bfe5df602c": "Infogar fortfarande färdighetens instruktioner i det här meddelandet.",
   "3f03e263cdc77407": "Skicka igen när de visas i utkastet.",
+  "1774ab1bf4f8947d": "Delad panelbredd",
+  "0a29678f5952bd2d": "höger sida panel diff ändringar webbläsare ändra storlek storlek varje alla trådar",
+  "b782e83d7a9d58a7": "Använd samma bredd för högerpanelen i varje tråd. När avstängt behåller varje tråd sin egen bredd.",
+  "73002d07c97d5cdf": "Återställ delad panelbredd till standard",
+  "7617d40445b3d64c": "Använd samma bredd för högerpanelen i varje tråd",
+  "ecc1823f3b7b99dc": [["label"], "-konto för ", ["owner"], " på ", ["host"]],
+  "371d90deafc56de4": [["label"], "-konto för ", ["repository"], " på ", ["host"]],
+  "54603e12d94d2b7d": [["label"], "-konto · ", ["environment"]],
+  "d9d03bb9f1e156ab": [["label"], "-konto"],
+  "639231705b9eebf8": "Den valda inloggningen är inte längre inloggad, så standardkontot används.",
+  "cdea84304882e4b6": [
+    "Inloggningen som pull requests i ",
+    ["repository"],
+    " läses och skrivs som. Standard följer ägaren ",
+    ["owner"],
+    " i inställningarna för versionshantering."
+  ],
+  "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
+  "affaa9baf4210546": "Standard",
+  "9074ac3bf0bf490a": [
+    "Den här inloggningen är inte längre inloggad, så ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " använder standardkontot."
+  ],
+  "4e1b110c75783939": "Ta bort åsidosättning",
+  "8c55d525001ecbb6": "Ägare av repon",
+  "4e15e440ba9dc3f5": "Repon",
+  "3835b3c7433ed636": [
+    ["variable"],
+    " är satt på servern, så den åsidosätter det här valet tills den tas bort."
+  ],
+  "aaa9c9ba42349d8f": ["Ta bort åsidosättning för ", ["name"]],
+  "a53fb5c2c4ea1862": "Standardkonto",
+  "db7510b9fd01d062": "Åsidosättningar",
+  "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
+  "1c62629150f90c20": "Alla repon som ägaren har",
+  "d474542c17ada902": "Lägg till åsidosättning",
+  "8077d6efcae6cf94": "Läser in ärenden",
+  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
+  "1f8950e89cc46bd2": "Väntar på samordnaren",
+  "f20b780938015366": "Visa utdata",
+  "879e4616c9c496c7": "Swarm",
+  "54fd846b27575c7a": "Ersatt",
+  "3dd156a886a0c670": "Ignorerad",
+  "b0b602253171992f": "Väntar på bekräftelse",
+  "eae67ee55f02ba4a": "Återställd",
+  "ff3089d603751b40": ["Swarm Mode (", ["count"], " active)"],
+  "591bc3d0563b3b0b": "Toggle Swarm Mode",
+  "84272207aa20ffaf": "Ogiltig tilldelning",
+  "aaef6fa87c838969": "Inte levererat",
+  "12fe55c3e86c0f67": "Start a multi-agent Swarm for this prompt",
+  "5dab0c42dd3a2389": "Föregående version",
+  "32968d2eb392df92": "Aktuell version",
+  "74d103cb29a21568": "Fortsätt oavslutat arbete",
+  "d5200dcebf37b814": "Inga tilldelningar än.",
+  "5d2cfbc7f059ceab": "Inga misslyckade anrop.",
+  "b33805dac6eb3862": "Inherit coordinator model",
+  "2f574d35aa75abef": "Shared workspace",
+  "67195d62d6da8452": "Own worktree (parallel edits)",
+  "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
+  "1c8016e5ab241834": "Start fresh (empty history)",
+  "62caaf88cfe9c5d5": "Spawning...",
+  "20a7be030694e34c": [
+    "Spawn ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Workers"
+  ],
+  "1c82cede8212cc92": "Spawn Worker",
+  "39c8ebda90ef4f77": ["Archive #", ["channel"]],
+  "e904777a7570a709": "channel-name",
+  "a388d4212aee9852": "All members",
+  "1af91caaa556dbce": "Search board...",
+  "411bf366fb832c7c": ["Reply to @", ["sender"]],
+  "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
+  "89f4a402d3162341": "Read-only mode",
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "c0beddfa1f2c9a0b": "Channel",
+  "a65ad03dda72be9a": "All",
+  "bc6cc3c6881bb16a": "Follow",
+  "5a57e975b59e8500": "All members",
+  "11e5735f71ff87b9": "No messages match the current filter. Post an update or brief below to wake workers.",
+  "2769ade1e5eccf30": "New",
+  "dfcf0abcb402400b": "Screenshot",
+  "c1a31d9f3300b458": "Post",
+  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
+  "f3c8d923aeb98bbd": "Jump to start",
+  "0488845ad34496cf": "Previous event",
+  "6c73949f088402b7": "Pause replay",
+  "0da9519a8485f42d": "Play replay",
+  "9dd67de8997e4ce4": "Next event",
+  "b6ca4ef40de93e68": "Timeline replay scrubber",
+  "c6f5bde0c61edd71": "Graph view mode",
+  "f7ca57321b85e3c1": "Fit graph to view",
+  "addc7f3b72bc48c6": "Reset view",
+  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
+  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
+  "daeea3475c9abde9": "Swarm hierarchy and communication graph",
+  "bb48cde32e9806cb": "Close inspector",
+  "fcbe439797124da1": "Inherited",
+  "9a06fd459ce858b9": "Live",
+  "a96f5141bacfbf86": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " events"
+  ],
+  "2e4bf519ce1fe6ef": [
+    "span ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "517506611a6a28e0": "Hive",
+  "38a46867af3fe370": "Mentions",
+  "ed329d3bdeb863e3": "All channels",
+  "640a2f40944a62a4": "Even pace",
+  "72724b835dd25c43": "Real time",
+  "65753cf8b64a122d": "Completed task",
+  "2b361ceae1b120fb": "Just posted",
+  "342ad694a899722b": "Waiting on",
+  "2d5f47b27f3097e8": "Hierarchy",
+  "f27172d9b80327c8": "@mention traffic",
+  "ff1728d6a7065373": "Working",
+  "ee2e4562ff3c6874": "Waiting",
+  "3f9d3b0d69588bfa": [
+    "Model: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0401df9aa35bf772": "Reusable: wakes on @mention",
+  "bd70e60adbfeef8c": "Sent:",
+  "a245eaf4e4794b84": "Received:",
+  "6b7d91e89aafa124": "Open Thread",
+  "637d610447e1076c": [
+    "Mention @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5fa4384db1054a12": "Filter Board",
+  "703247951d83bf3b": "Search members...",
+  "fc7a0f1c7ea6a5fb": [
+    "Roster (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "eedf21d26d8b52ac": "Add Worker",
+  "7d4b7dc95e3b8506": [
+    "by @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5ff0552ba1a3d12a": [
+    "read #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · post #",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "58a56cb3f0905132": "Show more",
+  "7c17e4fe787ba92a": "Mention",
+  "4b663b16039af6c0": "Poke",
+  "7419e265523056f3": "Confirm Kill",
+  "844cea36721e694a": "Edit goal",
+  "882885d641f6898a": "Define the overarching objective for this swarm...",
+  "21854fc30594825e": ["Mention @", ["name"]],
+  "6db6491ad27026c9": "Goal",
+  "ece5e10bd5b5769d": "Saving...",
+  "7981f22c62b23205": "Save Goal",
+  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
+  "38696ce098e3fb58": [
+    "Done ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "60d0b30642b6a0bc": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting"
+  ],
+  "05577a4c32ba0980": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " done"
+  ],
+  "2984f2fc750478b4": "Workstreams",
+  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
+  "aac7477bd43fae15": "Recent Milestones & Stalls",
+  "2543655df54b5176": "Active",
+  "b9b1a8d23fa7a91a": "Standing by",
+  "cd1f767c01a2e404": "Retired",
+  "bb2980b66f171727": "Screenshot Timeline",
+  "aad9a85e60d49e4c": "Jump",
+  "b0b46978ad9b595e": "Failed to enable Swarm Mode.",
+  "452bb74ca9d4df9f": "e.g. Auth refactor swarm",
+  "2ea5acda7b963b7f": "What should this swarm accomplish?",
+  "d87f14c8d9a1e099": "Overview",
+  "8bd7c4a230951341": "Board",
+  "f242dfad85671384": "Graph",
+  "9104f68691654135": "Save title",
+  "d36e0d00405beac3": "Cancel edit",
+  "30f8043993a3ad34": "Edit swarm title",
+  "73ac1a56c39825f2": "Loading Swarm state...",
+  "256d2bde1a1c994f": "Failed to load Swarm state.",
+  "7db615c5ad14576a": "Enable Swarm Mode",
+  "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
+  "ca36d8dd8a8f4d92": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Coordinator + Workers:"
+    },
+    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
+  ],
+  "4b41287aff44cf1f": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Shared Board:"
+    },
+    " Sequenced",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "#seq"
+    },
+    " feed with ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "@mention"
+    },
+    " wakeups, channels, and progress tracking."
+  ],
+  "d3d9fafaf03dbadb": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Live Graph:"
+    },
+    " Visualize spawn hierarchy and real-time communication flow."
+  ],
+  "d3f299150f9ea6cd": "Title (optional)",
+  "64fada4a72faa6c2": "Goal (optional)",
+  "3db518ea623cce45": "Enabling Swarm...",
+  "6e1cf7870eb5af9c": "Paused",
+  "496f4b9a48eba645": "Completed",
+  "9e0e71048f2e77ca": "Archived",
+  "0d7c368663b8725b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active"
+  ],
+  "ea49e0c77cca0c5c": "Stall monitor",
+  "45492b1b799cf6e2": "Failed to spawn worker.",
+  "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
+  "5fddf4545fbb07b4": "Describe what this worker owns, files it should touch, and what done looks like...",
+  "38defc1d8e4e4ea5": "Inherit coordinator model",
+  "f414a262d92484df": "Start fresh",
+  "beaf1458a5c220e6": "Add Swarm Worker",
+  "7a3566f4c141cbdf": "Spawn a worker agent with a focused brief. Its assignment is posted publicly on the swarm board.",
+  "970111e553b2dcfe": "Worker Name",
+  "724e1847393890af": "Lowercase letters, digits, - or _ (max 24 chars; not all/coordinator).",
+  "0ae23e6dca14255e": "Count (1-12)",
+  "9a9ca016c9f6a292": "Assignment Brief",
   "caff680e0b1514ec": ["Desktop pet: ", ["status"]],
   "d2f90b029ec90de7": "Working subagent",
   "174c9f20de2a23d7": "Klicka för att hoppa. Dra för att flytta eller stöta ihop med ett annat husdjur. Högerklicka för inställningar.",
@@ -24144,7 +24241,6 @@
   "2f8c7afff475f9fa": "Triggers",
   "522489ce155162f7": "No scheduled triggers.",
   "4c1effa647ffe7e9": "Event",
-  "5eb8c8980296dbfb": "Next",
   "688280f8a1e75025": "Turn off",
   "23de9f116ed3d6d4": "Event source",
   "b77e4ab2461b22c8": "source (slack)",

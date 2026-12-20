@@ -20,8 +20,8 @@ import {
 } from "@t3tools/contracts";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel } from "../chat/MessagesTimeline.logic";
+import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 import {
-  workEntryIconName,
   sliceThoughtPreviewSource,
   thoughtPreviewMarkdown,
 } from "../chat/TimelineWorkEntryRow.logic";
@@ -493,7 +493,7 @@ function RoomTool({
     icon: (
       <ToolActivityIconView
         icon={entry.toolIcon}
-        fallbackName={workEntryIconName(entry, m)}
+        fallbackName={workEntryIconName(entry)}
         className="size-4 text-icon-muted"
         muted={false}
       />

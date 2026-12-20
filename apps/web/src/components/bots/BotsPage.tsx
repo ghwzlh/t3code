@@ -848,7 +848,9 @@ function BotDetails({
                             ? `${trigger.source ?? ""}.${trigger.event ?? ""}${trigger.target ? ` · ${trigger.target}` : ""}`
                             : (trigger.cron ?? gt`Event`)}{" "}
                           · {trigger.enabled ? gt`Enabled` : gt`Off`}
-                          {trigger.nextRunAt === null ? "" : ` · ${gt`Next`}: ${trigger.nextRunAt}`}
+                          {trigger.nextRunAt === null
+                            ? ""
+                            : ` · ${gt`Next run`}: ${trigger.nextRunAt}`}
                           {trigger.lastRunError === null ? "" : ` · ${trigger.lastRunError}`}
                         </p>
                       </div>

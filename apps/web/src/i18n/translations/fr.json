@@ -3182,6 +3182,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["« ", ["name"], " » dépasse la limite de ", ["size"], " par pièce jointe."],
+  "b4761d662bed1fc9": "Impossible de créer un fork depuis la dernière réponse.",
   "7a852a806bf97a90": "Impossible de joindre cet environnement via T3 Connect avec ce compte.",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "faf9a54c3da0cfa0": "Hub d’appareils",
@@ -3585,7 +3586,6 @@
   "775c4a4f12684201": "Attend votre réponse",
   "0a85b907cb9dc873": "Terminé",
   "7648cd8201317d85": "Échec",
-  "1f8950e89cc46bd2": "En attente du responsable",
   "cfc3f175863ddf0f": "Arrêté",
   "914c456caa0095e0": ["Chargement des plugins de ", ["provider"]],
   "51922e4821d3a5fd": ["Démarrage des serveurs MCP de ", ["provider"]],
@@ -3596,7 +3596,6 @@
   "050c92d7ab3abe95": ["Démarrage de ", ["provider"]],
   "f000b56920d8deae": "Démarrage",
   "552052a11ae4c14c": "Inactif",
-  "f20b780938015366": "Afficher la sortie",
   "522d9cf03359e241": "En attente",
   "a9085ba0260e7e7b": "Terminé",
   "8faa4d870b9d92cd": "Interrompu",
@@ -5957,6 +5956,7 @@
   "68a6002c522ab033": ["Lecture d’un fichier +", ["count"], " autres"],
   "27b24e3e8eaada60": ["Lecture de ", ["path"], " +", ["count"], " autres"],
   "1eda8f0046341481": ["Lecture de ", ["path"]],
+  "9934be8a15d616f3": [["amount"], " (partiel)"],
   "730cbd27813906fc": [
     [
       "count",
@@ -7404,6 +7404,7 @@
   "f1f3d81d2a97f0ed": "Initialisation...",
   "463a465f7da99e88": "Initialiser Git",
   "f138b297bd462725": "Options des actions Git",
+  "2f138fe15b316411": "Chargement des totaux",
   "52a49c91029053f0": "Dossier",
   "49ab62abc64e7594": "Branche par défaut",
   "105f99a4e5b6c362": "Fichiers",
@@ -7800,7 +7801,6 @@
   "1764defd1d3b1deb": "Appareil",
   "c3117cc485d775d5": "Regardez un simulateur iOS ou un émulateur Android.",
   "e00d3a5841d2ccdc": "Posez une question annexe pendant que ce fil continue de travailler.",
-  "879e4616c9c496c7": "Swarm",
   "39727ba5f67a4a40": ["Fil sur ", ["label"]],
   "f95dc5670367329e": "approbation requise",
   "89d8a5ccb300286d": "réponse requise",
@@ -7816,7 +7816,6 @@
   "5ecf4ad2b003c0c6": "Garder ouvert",
   "c8f1a564df775b96": "Renommer",
   "59ae8adc37d6edc8": "Dupliquer",
-  "54fd846b27575c7a": "Remplacé",
   "0d1065ad89bd06ba": "Fermer les onglets sélectionnés",
   "7e29158b49610cfd": "Fermer les autres",
   "05ae06c83ad342f6": "Fermer les onglets à droite",
@@ -7999,6 +7998,7 @@
   "58be89b53188dea6": "Cela efface définitivement l’historique de conversation de ce fil.",
   "2713f967f437f01d": "Échec de la suppression du fil",
   "2a75a0477e58f02c": ["Projets : ", ["projects"]],
+  "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "Rechercher des projets",
   "c5411f9b4e5753a8": "Rechercher des projets...",
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
@@ -8030,6 +8030,7 @@
   "08ff4b5e32bc46b8": "Aucun projet correspondant.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "19df05d390e2c3ae": "Afficher tous les projets",
+  "2c9a9539e606d4fd": "Aucun fil dans les environnements sélectionnés",
   "84fa7d3765db7e84": "Aucun fil pour l’instant",
   "5a1318ba39deca58": [
     {
@@ -9009,6 +9010,17 @@
   "3b890173a6021412": "Mettez à jour le serveur de cet environnement pour réordonner les fils actifs.",
   "54604e3f4e62f601": ["Désépingler le groupe « ", ["name"], " » ?"],
   "a7c968e6e1d16e87": "Les fils du groupe seront retirés de votre section des épinglés.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Désépingler ", ["count"], " fil ?"],
+        "other": ["Désépingler ", ["count"], " fils ?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Ces fils seront retirés de votre section des épinglés.",
   "d1b05dce314d9c1e": "Désépingler le fil « ce fil » ?",
   "d76787f796274a3c": ["Désépingler le fil « ", ["title"], " » ?"],
   "6695b76e97426e7a": "Le fil sera retiré de votre section des épinglés.",
@@ -9521,6 +9533,8 @@
   "cd4d7b3556bc9fdf": "L’image collée n’a pas fini d’être copiée. Collez-la à nouveau dans un instant.",
   "3a630343c380cc91": "La sortie du terminal ne peut pas être ajoutée à la réponse à une question.",
   "f18898795b277134": "Répondez à la question ou ignorez-la d’abord, puis ajoutez-la à la discussion.",
+  "f375755981ab2e2b": "Résolvez les doublons de noms de clés avant l’envoi.",
+  "32137d14e14a2f21": "Protégez ou supprimez les clés en attente avant l’envoi.",
   "8178a60ae9696668": "Mettez à jour ce serveur pour envoyer des fichiers avec les réponses aux questions",
   "ed9c6eb7c5321dcf": "Joignez à nouveau le fichier interrompu ou retirez-le",
   "9c1fd8d1616cfe23": "Joignez à nouveau les fichiers interrompus ou retirez-les",
@@ -9542,6 +9556,8 @@
   "bbe74fb72b580e54": "Impossible d’ajouter le dossier",
   "3d8f1885a3a44cc6": "Les dossiers ne peuvent être référencés que sur un serveur qui tourne sur cet ordinateur",
   "06b27eebdd3f33be": "Impossible d’ouvrir le sélecteur de dossier",
+  "107939c6a1f8b95e": "Vous devez faire un choix. Vérifiez les clés collées dans votre brouillon après avoir répondu.",
+  "ceb38970ff933095": "Certaines clés n’ont pas pu être protégées. Réessayez.",
   "e09777ac514010b6": "Chargement du contexte du fil…",
   "479375e8d537cea3": [
     [
@@ -9574,6 +9590,8 @@
   "dda50387fe076103": "Choisissez un projet ci-dessus pour démarrer un fil",
   "94722bcbd8fb621e": "Activez un fournisseur dans les Paramètres pour envoyer un message",
   "aa043d5d3cbc027c": "Utiliser le prompt suggéré",
+  "6f4555929091e289": "Protéger la clé",
+  "c26bcadea290b1d5": ["Tout protéger (", ["count"], ")"],
   "f8f53a7be3e36bb7": [
     "Passer à",
     " ",
@@ -9754,9 +9772,6 @@
   "3e6dabf84db3ba18": "Envoyer les réponses",
   "2e34de0062311a6e": "Envoyer la réponse",
   "3f3fb47cac945d51": "Arrêt",
-  "3dd156a886a0c670": "Ignoré",
-  "b0b602253171992f": "En attente de confirmation",
-  "eae67ee55f02ba4a": "Annulé",
   "e7bc4bcbd3a22324": "Arrêter la génération",
   "5274e0fdc6fa45c5": "Arrêt…",
   "54ecd49e45235577": "Interrompre",
@@ -10110,7 +10125,6 @@
   "1b701d046029f013": "Impossible d’ouvrir le fichier dans le navigateur",
   "e302f2ff8b95e12b": "Échec de la copie du chemin relatif",
   "62464c2e857ca14f": "Échec de la copie du chemin complet",
-  "b0f0eb1ac68d5dc8": "API Presse-papiers indisponible.",
   "c0da2587fc795ced": "Aperçu du média",
   "ca22903258f8a238": "Ouvrir dans le navigateur intégré",
   "46377bad527326ed": "Télécharger",
@@ -10217,28 +10231,9 @@
   "af6bc7ae73374c91": "Chargement de l’historique du travail",
   "015a485547489ae6": "Pas encore de messages",
   "70267e0b78c1df51": "Envoyez un message pour démarrer la conversation.",
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 3
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokens"
-  ],
-  "1ef62b9636671aea": [
-    "Contexte compacté de ",
+  "34cd7ecdba15034c": "Contexte compacté",
+  "6e66ea25a61c51a4": [
+    "(",
     {
       "i": 1,
       "v": "v"
@@ -10251,7 +10246,7 @@
       "i": 3,
       "v": "v"
     },
-    " tokens"
+    " tokens)"
   ],
   "5e304d3afa0b58f1": "Interrompu par une réorientation",
   "a060187e70ab99ff": "Nouveau modèle",
@@ -10325,8 +10320,6 @@
   "cdda050d769e26c1": "Afficher/masquer le panneau des détails du fil",
   "635f510f4af6bde9": ["Afficher/masquer les détails du fil (", ["shortcut"], ")"],
   "5dbd0ec36daececc": "Afficher/masquer les détails du fil",
-  "ff3089d603751b40": ["Swarm Mode (", ["count"], " active)"],
-  "591bc3d0563b3b0b": "Toggle Swarm Mode",
   "767a05d136c8f38e": ["Afficher/masquer le tiroir du terminal (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Afficher/masquer le tiroir du terminal",
   "69605e01d600b453": "Le tiroir du terminal est indisponible",
@@ -10337,6 +10330,11 @@
   "c49793ad30124210": "Agrandir le panneau",
   "624adfca6a962529": ["Rétablir la taille du panneau (", ["shortcut"], ")"],
   "045ede436cff0fe1": ["Agrandir le panneau (", ["shortcut"], ")"],
+  "e899a947a2091ee6": "Nom de la clé",
+  "0754bbb9be3c7dbc": "Coller tel quel",
+  "9b20df3e21a3d401": "Renommer",
+  "8cbef9d49220e19b": "Nom de clé en double",
+  "8322e484448eb9c1": "Remplacer la clé existante",
   "6235ffd3f9e6e53e": "L’API Presse-papiers n’est pas disponible pour copier le plan.",
   "b2087513c8c98673": "Impossible de copier le plan dans le presse-papiers.",
   "4ec45d8f95fdcfe2": "Impossible de copier le plan",
@@ -10485,6 +10483,7 @@
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
   "c9036646186708d6": "Mettez à jour le serveur T3 Code de cet environnement pour parcourir les tickets.",
   "d11234c744676a1e": ["Afficher ", ["label"]],
+  "fe7cbb7c366db384": "La clé complète apparaîtra dans le brouillon puis dans l’historique du chat si vous l’envoyez.",
   "993dcd04611f9571": "Enregistrer de façon sécurisée",
   "c4e024a0269050de": ["Supprimer la discussion annexe « ", ["title"], " » ?"],
   "a64b88f40d61fcbb": "Cela efface définitivement son historique de conversation.",
@@ -10654,7 +10653,6 @@
       }
     ]
   ],
-  "84abaaf04253aea5": "Le travail attend un processeur libre ou le disque, les agents sont donc lents.",
   "74e11fa4858279e7": "Mémoire",
   "1c528b5b00db717f": [["available"], " disponibles"],
   "2a38ecc77815d9a8": "Les agents attendent sans cesse que le système libère de la mémoire.",
@@ -10811,8 +10809,6 @@
   "1cbc8b5db51b4c77": "Fusionner",
   "9f6da3c4955bdd3a": "Non commencé",
   "8e87a705b94895b2": "En cours",
-  "84272207aa20ffaf": "Attribution invalide",
-  "aaef6fa87c838969": "Non remis",
   "923f23c203c37117": "Tâches",
   "4cfac1a091aae90a": "Tout est terminé",
   "89ff0ce41685e2e8": ["Replier les tâches, ", ["done"], " sur ", ["total"], " terminées"],
@@ -11237,6 +11233,7 @@
       }
     }
   ],
+  "08e4f118ba567126": "En attente d’une nouvelle tentative",
   "46119b67f9a0235a": ["Reprise ", ["time"]],
   "d476966d0432c477": ["Réinitialisé ", ["time"]],
   "48ccf4190b671dc7": ["Réinitialisation ", ["time"]],
@@ -11583,8 +11580,8 @@
   "9b9e4718603d7ee4": "Changer le modèle de réponse de ce fil",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
+  "18617c48ad63b6fb": "Créer un fork depuis la dernière réponse",
   "cdba0f49a3696806": "Démarrer une nouvelle session ; les messages précédents restent visibles",
-  "12fe55c3e86c0f67": "Start a multi-agent Swarm for this prompt",
   "5b64e8bec77304dd": "Exécuter une commande du fournisseur",
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "574819fc38a37ad1": "Exécuter un skill du fournisseur",
@@ -11662,6 +11659,7 @@
   "742ce4cd7cd769fd": "Certaines pièces jointes n’ont pas été restaurées",
   "6ca648b265e746d8": "L’entrée de la réserve peut revenir",
   "989a6088ad746efc": "Le stockage du navigateur a refusé la suppression ; ce prompt pourrait donc réapparaître après un rechargement.",
+  "fca93266dde179b4": "Protégez ou supprimez les clés en attente avant de mettre le brouillon de côté.",
   "b345a9b725d6628f": "Mettez de côté à nouveau quand sa puce est résolue.",
   "eb62502ae9bd9efb": "Compression d’une image collée en cours.",
   "007822d7fd32df98": "Mettez de côté à nouveau une fois la compression terminée.",
@@ -12505,8 +12503,6 @@
   "b0e67819483ba238": "Échec de la copie de la mention",
   "95acc5776c80a51d": "Ouvrez une discussion pour ce projet et réessayez.",
   "da538f16f19de0d3": "Chargement…",
-  "5dab0c42dd3a2389": "Version précédente",
-  "32968d2eb392df92": "Version actuelle",
   "4a60f865b23293c1": ["Rechercher dans les fichiers de ", ["projectName"]],
   "2a318dcf1e4415f9": [["error"], " Cliquez pour réessayer."],
   "2610f6db57c5e312": ["Fichiers de ", ["projectName"]],
@@ -12822,6 +12818,7 @@
   "6040bfe66c32b5d2": "Échec de la requête sur l’espace de travail.",
   "ba30c99f384b47e2": ["'", ["path"], "' n’existe pas."],
   "889dc706634b035f": "Impossible de charger le dossier.",
+  "fd0322cdd77dacec": "Préparation du téléchargement du fichier…",
   "5b1c5de444b1e917": "Impossible de télécharger le fichier",
   "d498e8e9a32fe62b": "Impossible de joindre le serveur.",
   "0f6d03b1323bca27": "Une erreur s’est produite. Réessayez.",
@@ -12831,6 +12828,7 @@
   "df5572b5037fcc00": "Ce lien a expiré",
   "b9c414af6d2a3ed0": "Le propriétaire a arrêté de partager ce fil.",
   "f6edcb17e2af24fe": "Votre nom",
+  "04251538afa1eaf4": "Propriétaire",
   "f5506b73a24c8877": "Vous",
   "9133aab202ae40be": ["Modèle : ", ["model"]],
   "d850daf1b6b2ef12": "Fichiers joints",
@@ -13169,9 +13167,6 @@
   "a57764994115b134": "Impossible de charger vos paramètres enregistrés.",
   "ea18b97c64846a15": "T3 Code n’a pas pu confirmer cet espace de travail.",
   "cc423ba542c74378": "Recharger",
-  "74d103cb29a21568": "Continuer les tâches en cours",
-  "d5200dcebf37b814": "Aucune attribution pour le moment.",
-  "5d2cfbc7f059ceab": "Aucun appel en échec.",
   "148cf2b3cf1dc68a": "L’API du presse-papiers est indisponible lors de la copie du code de connexion.",
   "462408c0af7ee994": "Impossible de copier le code de connexion dans le presse-papiers.",
   "9b69b797e414b981": ["Impossible de lancer la connexion à ", ["agent"], "."],
@@ -13896,6 +13891,12 @@
       }
     }
   ],
+  "8ee720af9d54a762": "Aperçu indisponible",
+  "21143872c444ccc5": "Impossible de charger les artefacts",
+  "8a1f9bbe21d7c3c8": "Précédent",
+  "5eb8c8980296dbfb": "Suivant",
+  "c317fa79a76d4963": "Code source",
+  "552a619e54d5a384": "Aucun artefact pour cette révision",
   "92bb23bf0e906311": ["Cette branche n’est pas à jour par rapport à ", ["baseBranch"], "."],
   "03183bdbc98d63e5": [
     [
@@ -13942,6 +13943,7 @@
       }
     ]
   ],
+  "ddadb39f4b251309": [["count"], "+ fichiers"],
   "f192df1431dc553d": ["vus dans ", ["app"]],
   "b220feac2662ad6e": "vus",
   "5ed25b84783d8069": "Ces coches sont conservées ici, pas sur l’hôte",
@@ -14277,6 +14279,7 @@
   "024ec064a9f0b185": "Guide",
   "74e3163daa24f352": "Chronologie",
   "260d3f90ee2189e8": "Code",
+  "fbbc0fcfaa7c13a2": "Artefacts",
   "2b93a48530141456": "Impossible de copier la commande de checkout",
   "3024842038c65a19": [
     "L’API Presse-papiers n’est pas disponible pour copier la référence de la ",
@@ -15980,8 +15983,11 @@
   "8945d4f46f6f548f": "Réinitialiser l’affichage de l’effort à la valeur par défaut",
   "ed11c79aa6b8865d": "Affichage de l’effort",
   "09e3374ce6e149d0": "Mot (par défaut)",
+  "45b09710cf223ed7": "Masquer à l’écran les adresses e-mail, les adresses IP et les clés API détectées. Certaines informations peuvent rester visibles. Le texte envoyé et copié reste inchangé.",
   "b39959839820cb3f": "Composer les formules LaTeX, comme $x^2$ ou \\[x^2\\], dans les messages et les aperçus Markdown. La zone de saisie garde la source TeX modifiable.",
   "fbf55f7b88a7ed01": "Réinitialiser le rendu des mathématiques à la valeur par défaut",
+  "a81738c75c1f0847": "Mode diffusion",
+  "2b918a120ee107fa": "streaming partage écran confidentialité secrets",
   "742e09370bcf1022": "Afficher les formules",
   "d63c0bde4186681f": "Définissez la vitesse d’ouverture et de fermeture des panneaux.",
   "a7bf434e6b31c8fd": "Durée d’animation des panneaux",
@@ -16389,6 +16395,25 @@
     ["path"],
     " passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui de T3 Code."
   ],
+  "fa6555b0b7d0ae5c": [
+    "Exécutez la CLI de T3 Code sous le nom `t3` depuis n’importe quel terminal dans WSL (",
+    ["distro"],
+    ")."
+  ],
+  "985671631c3dd1db": [
+    "Installé dans WSL (",
+    ["distro"],
+    ") dans ",
+    ["path"],
+    ". Ouvrez un nouveau terminal WSL pour l’utiliser."
+  ],
+  "b5de56eab5cea1d8": [
+    "Installé dans WSL (",
+    ["distro"],
+    ") dans ",
+    ["path"],
+    ", qui n’est pas encore dans votre PATH. Ajoutez son dossier à votre PATH pour exécuter `t3`."
+  ],
   "003d296d65c98d09": "Exécutez la CLI de T3 Code sous le nom `t3` depuis n’importe quel terminal.",
   "497204e7b2dfae2d": ["Installé dans ", ["path"], ". Ouvrez un nouveau terminal pour l’utiliser."],
   "08a21c563e58a6e1": [
@@ -16461,250 +16486,6 @@
   ],
   "d7acad5dde4c1d1b": "Recherche d’une clé API…",
   "8257030da7a4ad4e": "Modèle",
-  "b33805dac6eb3862": "Inherit coordinator model",
-  "2f574d35aa75abef": "Shared workspace",
-  "67195d62d6da8452": "Own worktree (parallel edits)",
-  "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
-  "1c8016e5ab241834": "Start fresh (empty history)",
-  "62caaf88cfe9c5d5": "Spawning...",
-  "20a7be030694e34c": [
-    "Spawn ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Workers"
-  ],
-  "1c82cede8212cc92": "Spawn Worker",
-  "39c8ebda90ef4f77": ["Archive #", ["channel"]],
-  "e904777a7570a709": "channel-name",
-  "a388d4212aee9852": "All members",
-  "1af91caaa556dbce": "Search board...",
-  "411bf366fb832c7c": ["Reply to @", ["sender"]],
-  "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
-  "89f4a402d3162341": "Read-only mode",
-  "fe36778a8f4690cd": [
-    "All (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
-  "c0beddfa1f2c9a0b": "Channel",
-  "a65ad03dda72be9a": "All",
-  "bc6cc3c6881bb16a": "Follow",
-  "5a57e975b59e8500": "All members",
-  "11e5735f71ff87b9": "No messages match the current filter. Post an update or brief below to wake workers.",
-  "2769ade1e5eccf30": "New",
-  "dfcf0abcb402400b": "Screenshot",
-  "c1a31d9f3300b458": "Post",
-  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
-  "f3c8d923aeb98bbd": "Jump to start",
-  "0488845ad34496cf": "Previous event",
-  "6c73949f088402b7": "Pause replay",
-  "0da9519a8485f42d": "Play replay",
-  "9dd67de8997e4ce4": "Next event",
-  "b6ca4ef40de93e68": "Timeline replay scrubber",
-  "c6f5bde0c61edd71": "Graph view mode",
-  "f7ca57321b85e3c1": "Fit graph to view",
-  "addc7f3b72bc48c6": "Reset view",
-  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
-  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
-  "daeea3475c9abde9": "Swarm hierarchy and communication graph",
-  "bb48cde32e9806cb": "Close inspector",
-  "fcbe439797124da1": "Inherited",
-  "9a06fd459ce858b9": "Live",
-  "a96f5141bacfbf86": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " events"
-  ],
-  "2e4bf519ce1fe6ef": [
-    "span ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "517506611a6a28e0": "Hive",
-  "38a46867af3fe370": "Mentions",
-  "ed329d3bdeb863e3": "All channels",
-  "640a2f40944a62a4": "Even pace",
-  "72724b835dd25c43": "Real time",
-  "65753cf8b64a122d": "Completed task",
-  "2b361ceae1b120fb": "Just posted",
-  "342ad694a899722b": "Waiting on",
-  "2d5f47b27f3097e8": "Hierarchy",
-  "f27172d9b80327c8": "@mention traffic",
-  "ff1728d6a7065373": "Working",
-  "ee2e4562ff3c6874": "Waiting",
-  "3f9d3b0d69588bfa": [
-    "Model: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "0401df9aa35bf772": "Reusable: wakes on @mention",
-  "bd70e60adbfeef8c": "Sent:",
-  "a245eaf4e4794b84": "Received:",
-  "6b7d91e89aafa124": "Open Thread",
-  "637d610447e1076c": [
-    "Mention @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5fa4384db1054a12": "Filter Board",
-  "703247951d83bf3b": "Search members...",
-  "fc7a0f1c7ea6a5fb": [
-    "Roster (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
-  "eedf21d26d8b52ac": "Add Worker",
-  "7d4b7dc95e3b8506": [
-    "by @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ff0552ba1a3d12a": [
-    "read #",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · post #",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "58a56cb3f0905132": "Show more",
-  "7c17e4fe787ba92a": "Mention",
-  "4b663b16039af6c0": "Poke",
-  "7419e265523056f3": "Confirm Kill",
-  "844cea36721e694a": "Edit goal",
-  "882885d641f6898a": "Define the overarching objective for this swarm...",
-  "21854fc30594825e": ["Mention @", ["name"]],
-  "6db6491ad27026c9": "Goal",
-  "ece5e10bd5b5769d": "Saving...",
-  "7981f22c62b23205": "Save Goal",
-  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
-  "38696ce098e3fb58": [
-    "Done ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " / ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "96e533d1e8319bf6": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " working"
-  ],
-  "60d0b30642b6a0bc": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " waiting"
-  ],
-  "05577a4c32ba0980": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " done"
-  ],
-  "2984f2fc750478b4": "Workstreams",
-  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
-  "aac7477bd43fae15": "Recent Milestones & Stalls",
-  "2543655df54b5176": "Active",
-  "b9b1a8d23fa7a91a": "Standing by",
-  "cd1f767c01a2e404": "Retired",
-  "bb2980b66f171727": "Screenshot Timeline",
-  "aad9a85e60d49e4c": "Jump",
-  "b0b46978ad9b595e": "Failed to enable Swarm Mode.",
-  "452bb74ca9d4df9f": "e.g. Auth refactor swarm",
-  "2ea5acda7b963b7f": "What should this swarm accomplish?",
-  "d87f14c8d9a1e099": "Overview",
-  "8bd7c4a230951341": "Board",
-  "f242dfad85671384": "Graph",
-  "9104f68691654135": "Save title",
-  "d36e0d00405beac3": "Cancel edit",
-  "30f8043993a3ad34": "Edit swarm title",
-  "73ac1a56c39825f2": "Loading Swarm state...",
-  "256d2bde1a1c994f": "Failed to load Swarm state.",
-  "7db615c5ad14576a": "Enable Swarm Mode",
-  "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
-  "ca36d8dd8a8f4d92": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Coordinator + Workers:"
-    },
-    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
-  ],
-  "4b41287aff44cf1f": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Shared Board:"
-    },
-    " Sequenced",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "#seq"
-    },
-    " feed with ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": "@mention"
-    },
-    " wakeups, channels, and progress tracking."
-  ],
-  "d3d9fafaf03dbadb": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Live Graph:"
-    },
-    " Visualize spawn hierarchy and real-time communication flow."
-  ],
-  "d3f299150f9ea6cd": "Title (optional)",
-  "64fada4a72faa6c2": "Goal (optional)",
-  "3db518ea623cce45": "Enabling Swarm...",
-  "6e1cf7870eb5af9c": "Paused",
-  "496f4b9a48eba645": "Completed",
-  "9e0e71048f2e77ca": "Archived",
-  "0d7c368663b8725b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " active"
-  ],
-  "ea49e0c77cca0c5c": "Stall monitor",
   "e3202f9db28aaf1c": [
     "Demandez à un administrateur de ",
     {
@@ -17899,6 +17680,7 @@
   "7654e172ff3b2511": "Impossible de supprimer le raccourci clavier",
   "f8c163a469780599": "Le raccourci clavier n’a pas été supprimé.",
   "0d1271defa812dae": "Ouvrir keybindings.json",
+  "7baeba88b961ec4c": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "ba861fd9cbf4595e": "Connectez un environnement pour modifier les raccourcis clavier.",
   "d2579ef5c9a5da83": "Cette connexion peut afficher les raccourcis clavier mais pas les modifier.",
   "64b7e0256ef5677d": "T3 Code ne reconnaît pas encore cette condition. Vous pouvez l’enregistrer, mais elle ne correspondra peut-être pas, sauf si l’environnement d’exécution la fournit.",
@@ -17910,6 +17692,7 @@
   "d4345c90894a3220": "Ouvrir keybindings.json",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
   "30744965b7824336": "Désactivé",
+  "07b388092a39923c": "Prochaine exécution",
   "67b629d0f2dcabdb": "À ma demande",
   "7649181bd2173f19": "Automatique",
   "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T3.",
@@ -19350,7 +19133,7 @@
     " pour gérer ses fournisseurs de secrets."
   ],
   "13d4f258e93f1dc1": "Connectez un environnement pour gérer les fournisseurs de secrets lus par ses variables de fournisseur.",
-  "88466f5a03be2419": "Paramètre propre à l’environnement. Sélectionnez un environnement pour le modifier.",
+  "613ad09677b05c45": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "086f5a6d6476d383": [
     "Supprimer ",
     {
@@ -21559,7 +21342,6 @@
   "e84e6c201ab89df1": "Revenir à la valeur héritée",
   "ee3a7b625ec7399d": "Cette connexion n’est pas autorisée à modifier les paramètres de l’environnement principal.",
   "68449937bfdab97c": "Reconnectez l’environnement sélectionné pour modifier ce paramètre.",
-  "2e31de228d8d4aa6": "Paramètre propre à l’environnement. Sélectionnez un environnement pour le modifier.",
   "ef28651b439c7ef2": "Enregistré sur cet appareil. Sélectionnez Tous les projets pour le modifier.",
   "4bec371d2bc40155": "Varie selon les environnements sélectionnés",
   "3e5dfaef8d5cc08a": "Remplacé pour ce projet",
@@ -21885,11 +21667,14 @@
   "c153f5c952ec25fd": [["count"], " machines demandent votre attention"],
   "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "a7bebb258ce00a08": [["count"], " machines n’ont presque plus d’espace disque"],
+  "5941295d99a5750d": ["Attente des E/S disque sur ", ["count"], " machines"],
   "363c45212a7c270b": [["count"], " machines sont surchargées"],
   "a5f1381358ff85c4": "Mémoire insuffisante",
   "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "73c1c19ec2b2398d": "Espace disque presque plein",
   "ac73cf5a2fe2e009": [["name"], " n’a presque plus d’espace disque"],
+  "761dcc4ab9495a43": "Attente des E/S disque",
+  "7a223883fd320bba": ["Attente des E/S disque sur ", ["name"]],
   "d931ea4a823c5243": "Machine surchargée",
   "20de429f218cecde": [["name"], " est surchargé"],
   "cc68f10e6c5a1150": "Les agents attendent sans cesse que le système libère de la mémoire, ils peuvent donc cesser de répondre. Arrêter le plus gros agent aide les autres.",
@@ -21899,8 +21684,8 @@
     ["free"],
     " là où T3 Code conserve ses données et ses worktrees. Les agents échouent une fois l’espace plein. Supprimez les worktrees dont vous n’avez plus besoin."
   ],
-  "79c1175191d93fb9": "Le travail attend un processeur libre la plupart du temps, les agents et les builds sont donc lents.",
-  "a6932d527b6e3772": "Le travail attend la plupart du temps des lectures et écritures disque, les agents sont donc lents.",
+  "a2ef71d438eccb33": "Certaines tâches attendent qu’un processeur se libère.",
+  "17fa2f20e4ca5c3f": "Certaines tâches attendent la fin des lectures ou écritures sur le disque.",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -22475,17 +22260,6 @@
     ["version"],
     " depuis le bouton de mise à jour."
   ],
-  "45492b1b799cf6e2": "Failed to spawn worker.",
-  "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
-  "5fddf4545fbb07b4": "Describe what this worker owns, files it should touch, and what done looks like...",
-  "38defc1d8e4e4ea5": "Inherit coordinator model",
-  "f414a262d92484df": "Start fresh",
-  "beaf1458a5c220e6": "Add Swarm Worker",
-  "7a3566f4c141cbdf": "Spawn a worker agent with a focused brief. Its assignment is posted publicly on the swarm board.",
-  "970111e553b2dcfe": "Worker Name",
-  "724e1847393890af": "Lowercase letters, digits, - or _ (max 24 chars; not all/coordinator).",
-  "0ae23e6dca14255e": "Count (1-12)",
-  "9a9ca016c9f6a292": "Assignment Brief",
   "9e415f0ae5ad30e1": "Mise à jour du fournisseur interrompue",
   "aed147971ae54e39": "Échec de la copie",
   "6f1987ad33d55517": ["Saturation et luminosité de ", ["label"]],
@@ -22689,6 +22463,7 @@
       }
     ]
   ],
+  "6595ad358d877e28": "Filtrer les environnements",
   "05df841368f3c7ec": "Certains environnements n’ont pas pu signaler leur utilisation",
   "d66fb5526257009b": "Analyse…",
   "9e0cde6ba449c59f": "Prêt",
@@ -23598,6 +23373,9 @@
   "dad537d19fd2b20d": [["free"], " libres sur ", ["total"]],
   "5e392fe6184a9cfd": [["percent"], " % utilisé"],
   "41301931ddd142c7": [["used"], " sur ", ["total"], " utilisés, ", ["free"], " libres"],
+  "1e8399e4f616e26d": "E/S disque",
+  "e8b1eff0331c7115": "Attente importante",
+  "4c87b38125336ea7": "Attente modérée",
   "8c4d63afc3ec27fc": "Espace disque faible",
   "efe351f7ec99eea8": "Impossible de lire cette réponse.",
   "15dd6ee655517763": "Impossible de reprendre la lecture.",
@@ -24121,8 +23899,331 @@
     }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
+  "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
   "215ec8bfe5df602c": "Insertion des instructions de la compétence dans ce message en cours.",
   "3f03e263cdc77407": "Renvoyez quand elles apparaissent dans le brouillon.",
+  "1774ab1bf4f8947d": "Largeur de panneau partagée",
+  "0a29678f5952bd2d": "droite latéral panneau diff modifications navigateur redimensionner taille chaque tous fils",
+  "b782e83d7a9d58a7": "Utilise la même largeur de panneau de droite dans chaque fil. Si désactivé, chaque fil conserve sa propre largeur.",
+  "73002d07c97d5cdf": "Réinitialiser la largeur de panneau partagée à la valeur par défaut",
+  "7617d40445b3d64c": "Utiliser la même largeur de panneau de droite dans chaque fil",
+  "ecc1823f3b7b99dc": ["Compte ", ["label"], " pour ", ["owner"], " sur ", ["host"]],
+  "371d90deafc56de4": ["Compte ", ["label"], " pour ", ["repository"], " sur ", ["host"]],
+  "54603e12d94d2b7d": ["Compte ", ["label"], " · ", ["environment"]],
+  "d9d03bb9f1e156ab": ["Compte ", ["label"]],
+  "639231705b9eebf8": "L’identifiant choisi n’est plus connecté, le compte par défaut est donc utilisé.",
+  "cdea84304882e4b6": [
+    "L’identifiant avec lequel les pull requests de ",
+    ["repository"],
+    " sont lues et écrites. Par défaut suit le propriétaire ",
+    ["owner"],
+    " dans les réglages de Gestion de versions."
+  ],
+  "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
+  "affaa9baf4210546": "Par défaut",
+  "9074ac3bf0bf490a": [
+    "Cet identifiant n’est plus connecté, ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " utilise donc le compte par défaut."
+  ],
+  "4e1b110c75783939": "Supprimer le remplacement",
+  "8c55d525001ecbb6": "Propriétaires de dépôts",
+  "4e15e440ba9dc3f5": "Dépôts",
+  "3835b3c7433ed636": [
+    ["variable"],
+    " est défini sur le serveur et remplace ce choix tant qu’il n’est pas supprimé."
+  ],
+  "aaa9c9ba42349d8f": ["Supprimer le remplacement pour ", ["name"]],
+  "a53fb5c2c4ea1862": "Compte par défaut",
+  "db7510b9fd01d062": "Remplacements",
+  "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
+  "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
+  "d474542c17ada902": "Ajouter un remplacement",
+  "8077d6efcae6cf94": "Chargement des tickets",
+  "cd87cdd348f8dc82": "Impossible de charger les tickets",
+  "1f8950e89cc46bd2": "En attente du responsable",
+  "f20b780938015366": "Afficher la sortie",
+  "879e4616c9c496c7": "Swarm",
+  "54fd846b27575c7a": "Remplacé",
+  "3dd156a886a0c670": "Ignoré",
+  "b0b602253171992f": "En attente de confirmation",
+  "eae67ee55f02ba4a": "Annulé",
+  "ff3089d603751b40": ["Swarm Mode (", ["count"], " active)"],
+  "591bc3d0563b3b0b": "Toggle Swarm Mode",
+  "84272207aa20ffaf": "Attribution invalide",
+  "aaef6fa87c838969": "Non remis",
+  "12fe55c3e86c0f67": "Start a multi-agent Swarm for this prompt",
+  "5dab0c42dd3a2389": "Version précédente",
+  "32968d2eb392df92": "Version actuelle",
+  "74d103cb29a21568": "Continuer les tâches en cours",
+  "d5200dcebf37b814": "Aucune attribution pour le moment.",
+  "5d2cfbc7f059ceab": "Aucun appel en échec.",
+  "b33805dac6eb3862": "Inherit coordinator model",
+  "2f574d35aa75abef": "Shared workspace",
+  "67195d62d6da8452": "Own worktree (parallel edits)",
+  "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
+  "1c8016e5ab241834": "Start fresh (empty history)",
+  "62caaf88cfe9c5d5": "Spawning...",
+  "20a7be030694e34c": [
+    "Spawn ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Workers"
+  ],
+  "1c82cede8212cc92": "Spawn Worker",
+  "39c8ebda90ef4f77": ["Archive #", ["channel"]],
+  "e904777a7570a709": "channel-name",
+  "a388d4212aee9852": "All members",
+  "1af91caaa556dbce": "Search board...",
+  "411bf366fb832c7c": ["Reply to @", ["sender"]],
+  "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
+  "89f4a402d3162341": "Read-only mode",
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "c0beddfa1f2c9a0b": "Channel",
+  "a65ad03dda72be9a": "All",
+  "bc6cc3c6881bb16a": "Follow",
+  "5a57e975b59e8500": "All members",
+  "11e5735f71ff87b9": "No messages match the current filter. Post an update or brief below to wake workers.",
+  "2769ade1e5eccf30": "New",
+  "dfcf0abcb402400b": "Screenshot",
+  "c1a31d9f3300b458": "Post",
+  "c980ed66c24c7157": "Mentioning a waiting or stopped worker wakes and reuses its conversation.",
+  "f3c8d923aeb98bbd": "Jump to start",
+  "0488845ad34496cf": "Previous event",
+  "6c73949f088402b7": "Pause replay",
+  "0da9519a8485f42d": "Play replay",
+  "9dd67de8997e4ce4": "Next event",
+  "b6ca4ef40de93e68": "Timeline replay scrubber",
+  "c6f5bde0c61edd71": "Graph view mode",
+  "f7ca57321b85e3c1": "Fit graph to view",
+  "addc7f3b72bc48c6": "Reset view",
+  "f54ac1b50bab3268": "Swarm honeycomb hive graph",
+  "848c93232db1c36d": ["Done ", ["done"], " / ", ["total"]],
+  "daeea3475c9abde9": "Swarm hierarchy and communication graph",
+  "bb48cde32e9806cb": "Close inspector",
+  "fcbe439797124da1": "Inherited",
+  "9a06fd459ce858b9": "Live",
+  "a96f5141bacfbf86": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " events"
+  ],
+  "2e4bf519ce1fe6ef": [
+    "span ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "517506611a6a28e0": "Hive",
+  "38a46867af3fe370": "Mentions",
+  "ed329d3bdeb863e3": "All channels",
+  "640a2f40944a62a4": "Even pace",
+  "72724b835dd25c43": "Real time",
+  "65753cf8b64a122d": "Completed task",
+  "2b361ceae1b120fb": "Just posted",
+  "342ad694a899722b": "Waiting on",
+  "2d5f47b27f3097e8": "Hierarchy",
+  "f27172d9b80327c8": "@mention traffic",
+  "ff1728d6a7065373": "Working",
+  "ee2e4562ff3c6874": "Waiting",
+  "3f9d3b0d69588bfa": [
+    "Model: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0401df9aa35bf772": "Reusable: wakes on @mention",
+  "bd70e60adbfeef8c": "Sent:",
+  "a245eaf4e4794b84": "Received:",
+  "6b7d91e89aafa124": "Open Thread",
+  "637d610447e1076c": [
+    "Mention @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5fa4384db1054a12": "Filter Board",
+  "703247951d83bf3b": "Search members...",
+  "fc7a0f1c7ea6a5fb": [
+    "Roster (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "eedf21d26d8b52ac": "Add Worker",
+  "7d4b7dc95e3b8506": [
+    "by @",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5ff0552ba1a3d12a": [
+    "read #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · post #",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "58a56cb3f0905132": "Show more",
+  "7c17e4fe787ba92a": "Mention",
+  "4b663b16039af6c0": "Poke",
+  "7419e265523056f3": "Confirm Kill",
+  "844cea36721e694a": "Edit goal",
+  "882885d641f6898a": "Define the overarching objective for this swarm...",
+  "21854fc30594825e": ["Mention @", ["name"]],
+  "6db6491ad27026c9": "Goal",
+  "ece5e10bd5b5769d": "Saving...",
+  "7981f22c62b23205": "Save Goal",
+  "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
+  "38696ce098e3fb58": [
+    "Done ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "60d0b30642b6a0bc": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting"
+  ],
+  "05577a4c32ba0980": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " done"
+  ],
+  "2984f2fc750478b4": "Workstreams",
+  "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
+  "aac7477bd43fae15": "Recent Milestones & Stalls",
+  "2543655df54b5176": "Active",
+  "b9b1a8d23fa7a91a": "Standing by",
+  "cd1f767c01a2e404": "Retired",
+  "bb2980b66f171727": "Screenshot Timeline",
+  "aad9a85e60d49e4c": "Jump",
+  "b0b46978ad9b595e": "Failed to enable Swarm Mode.",
+  "452bb74ca9d4df9f": "e.g. Auth refactor swarm",
+  "2ea5acda7b963b7f": "What should this swarm accomplish?",
+  "d87f14c8d9a1e099": "Overview",
+  "8bd7c4a230951341": "Board",
+  "f242dfad85671384": "Graph",
+  "9104f68691654135": "Save title",
+  "d36e0d00405beac3": "Cancel edit",
+  "30f8043993a3ad34": "Edit swarm title",
+  "73ac1a56c39825f2": "Loading Swarm state...",
+  "256d2bde1a1c994f": "Failed to load Swarm state.",
+  "7db615c5ad14576a": "Enable Swarm Mode",
+  "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
+  "ca36d8dd8a8f4d92": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Coordinator + Workers:"
+    },
+    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
+  ],
+  "4b41287aff44cf1f": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Shared Board:"
+    },
+    " Sequenced",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "#seq"
+    },
+    " feed with ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "@mention"
+    },
+    " wakeups, channels, and progress tracking."
+  ],
+  "d3d9fafaf03dbadb": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Live Graph:"
+    },
+    " Visualize spawn hierarchy and real-time communication flow."
+  ],
+  "d3f299150f9ea6cd": "Title (optional)",
+  "64fada4a72faa6c2": "Goal (optional)",
+  "3db518ea623cce45": "Enabling Swarm...",
+  "6e1cf7870eb5af9c": "Paused",
+  "496f4b9a48eba645": "Completed",
+  "9e0e71048f2e77ca": "Archived",
+  "0d7c368663b8725b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active"
+  ],
+  "ea49e0c77cca0c5c": "Stall monitor",
+  "45492b1b799cf6e2": "Failed to spawn worker.",
+  "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
+  "5fddf4545fbb07b4": "Describe what this worker owns, files it should touch, and what done looks like...",
+  "38defc1d8e4e4ea5": "Inherit coordinator model",
+  "f414a262d92484df": "Start fresh",
+  "beaf1458a5c220e6": "Add Swarm Worker",
+  "7a3566f4c141cbdf": "Spawn a worker agent with a focused brief. Its assignment is posted publicly on the swarm board.",
+  "970111e553b2dcfe": "Worker Name",
+  "724e1847393890af": "Lowercase letters, digits, - or _ (max 24 chars; not all/coordinator).",
+  "0ae23e6dca14255e": "Count (1-12)",
+  "9a9ca016c9f6a292": "Assignment Brief",
   "caff680e0b1514ec": ["Desktop pet: ", ["status"]],
   "d2f90b029ec90de7": "Working subagent",
   "174c9f20de2a23d7": "Cliquez pour sauter. Faites glisser pour déplacer ou heurter un autre compagnon. Clic droit pour les réglages.",
@@ -24415,7 +24516,6 @@
   "2f8c7afff475f9fa": "Triggers",
   "522489ce155162f7": "No scheduled triggers.",
   "4c1effa647ffe7e9": "Event",
-  "5eb8c8980296dbfb": "Next",
   "688280f8a1e75025": "Turn off",
   "23de9f116ed3d6d4": "Event source",
   "b77e4ab2461b22c8": "source (slack)",

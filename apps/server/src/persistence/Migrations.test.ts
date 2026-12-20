@@ -43,7 +43,7 @@ describe("runMigrations", () => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations({ toMigrationInclusive: 135 });
-      const rooms = yield* Effect.promise(() => import("./Migrations/155_Rooms.ts"));
+      const rooms = yield* Effect.promise(() => import("./Migrations/170_Rooms.ts"));
       yield* rooms.default;
       yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (136, 'Rooms')`;
       yield* sql`INSERT INTO room_roles (role_id, name, handle, description, instructions, accent_color,
@@ -55,6 +55,29 @@ describe("runMigrations", () => {
       assert.strictEqual(role?.role_id, "old");
       assert.isNull(role?.avatar);
       yield* sql`SELECT bot_id, send_mode FROM scheduled_tasks LIMIT 0`;
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("moves overlapping room and swarm ids without replaying the local migrations", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 154 });
+      const swarms = yield* Effect.promise(() => import("./Migrations/186_Swarms.ts"));
+      yield* swarms.default;
+      yield* sql`INSERT INTO swarms (id, coordinator_thread_id, project_id, title, status, created_at, updated_at)
+        VALUES ('existing', 'thread', 'project', 'Team', 'active', 'a', 'b')`;
+      for (const [id, name] of migrationManifest) {
+        if (id < 170 || id > 186) continue;
+        yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${id - 15}, ${name})`;
+      }
+      assert.deepStrictEqual(
+        yield* runMigrations(),
+        migrationManifest.filter(([id]) => id >= 155 && id <= 169),
+      );
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      assert.deepStrictEqual(yield* sql`SELECT id FROM swarms`, [{ id: "existing" }]);
+      yield* sql`SELECT cjk_bigrams FROM orchestration_v2_projection_messages LIMIT 0`;
       assert.deepStrictEqual(yield* runMigrations(), []);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
@@ -191,6 +214,37 @@ describe("runMigrations", () => {
         details.some((detail) => detail.includes("TEMP B-TREE")),
         details.join("\n"),
       );
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("seeks the provider thread that owns a native id, past malformed payloads", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 163 });
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_provider_threads
+          (provider_thread_id, thread_id, provider, status, updated_at, payload_json, driver, provider_instance_id)
+        VALUES
+          ('owned', 'thread-a', 'codex', 'idle', '2026-01-01', '{"nativeThreadRef":{"nativeId":"n1"}}', 'codex', 'codex'),
+          ('broken', 'thread-b', 'codex', 'idle', '2026-01-01', 'not json', 'codex', 'codex')
+      `;
+      yield* runMigrations();
+      const rows = yield* sql<{ readonly detail: string }>`
+        EXPLAIN QUERY PLAN
+        SELECT 1 FROM orchestration_v2_projection_provider_threads
+        WHERE driver = 'codex'
+          AND provider_instance_id = 'codex'
+          AND thread_id IS NOT 'thread-c'
+          AND (
+            CASE
+              WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.nativeThreadRef.nativeId')
+            END
+          ) = 'n1'
+        LIMIT 1
+      `;
+      const details = rows.map((row) => row.detail).join("\n");
+      assert.include(details, "orchestration_v2_projection_provider_threads_native_id_idx");
+      assert.include(details, "<expr>=?");
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 

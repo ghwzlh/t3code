@@ -1,9 +1,12 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Migrator from "effect/sql/Migrator";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 import * as Option from "effect/Option";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
 import * as DatabaseMigrationProgress from "./DatabaseMigrationProgress.ts";
 import {
@@ -448,32 +451,125 @@ const migrationEntries = [
     "WorkflowRunsByWorkflowIndex",
     () => import("./Migrations/154_WorkflowRunsByWorkflowIndex.ts"),
   ],
-  [155, "Rooms", () => import("./Migrations/155_Rooms.ts")],
-  [156, "RoomRecovery", () => import("./Migrations/156_RoomRecovery.ts")],
-  [157, "RoomRoleAvatar", () => import("./Migrations/157_RoomRoleAvatar.ts")],
-  [158, "Bots", () => import("./Migrations/158_Bots.ts")],
-  [159, "BotConnectorsMemory", () => import("./Migrations/159_BotConnectorsMemory.ts")],
-  [160, "BotItemWaitingCheckBack", () => import("./Migrations/160_BotItemWaitingCheckBack.ts")],
-  [161, "BotConnectorOAuth", () => import("./Migrations/161_BotConnectorOAuth.ts")],
-  [162, "RoomActivities", () => import("./Migrations/162_RoomActivities.ts")],
-  [163, "RoomScheduledMessages", () => import("./Migrations/163_RoomScheduledMessages.ts")],
-  [164, "UnlimitedRoomTurns", () => import("./Migrations/164_UnlimitedRoomTurns.ts")],
-  [165, "RoomStorage", () => import("./Migrations/165_RoomStorage.ts")],
-  [166, "RoomAttachments", () => import("./Migrations/166_RoomAttachments.ts")],
-  [167, "RoomCoordination", () => import("./Migrations/167_RoomCoordination.ts")],
-  [168, "RoomWorkspace", () => import("./Migrations/168_RoomWorkspace.ts")],
-  [169, "RoomCollaboration", () => import("./Migrations/169_RoomCollaboration.ts")],
-  [170, "RoomActivityPresentation", () => import("./Migrations/170_RoomActivityPresentation.ts")],
-  [171, "Swarms", () => import("./Migrations/171_Swarms.ts")],
+  [155, "WorkflowExpiryIndexes", () => import("./Migrations/155_WorkflowExpiryIndexes.ts")],
+  [156, "WorkflowRunningStepIndex", () => import("./Migrations/156_WorkflowRunningStepIndex.ts")],
+  [157, "FreshContextRunIndex", () => import("./Migrations/157_FreshContextRunIndex.ts")],
+  [
+    158,
+    "WorkflowRunsParentWaitIndex",
+    () => import("./Migrations/158_WorkflowRunsParentWaitIndex.ts"),
+  ],
+  [159, "LiveRunForkIndex", () => import("./Migrations/159_LiveRunForkIndex.ts")],
+  [
+    160,
+    "ProjectSettledThreadsIndex",
+    () => import("./Migrations/160_ProjectSettledThreadsIndex.ts"),
+  ],
+  [
+    161,
+    "TimelineHistoryReadIndexes",
+    () => import("./Migrations/161_TimelineHistoryReadIndexes.ts"),
+  ],
+  [
+    162,
+    "LegacyCommandReceiptsIndex",
+    () => import("./Migrations/162_LegacyCommandReceiptsIndex.ts"),
+  ],
+  [163, "ThreadMessageCjkSearch", () => import("./Migrations/163_ThreadMessageCjkSearch.ts")],
+  [
+    164,
+    "ProviderThreadNativeIdIndex",
+    () => import("./Migrations/164_ProviderThreadNativeIdIndex.ts"),
+  ],
+  [165, "ProviderTurnUsageIndex", () => import("./Migrations/165_ProviderTurnUsageIndex.ts")],
+  [
+    166,
+    "PendingMergeBackTransferIndex",
+    () => import("./Migrations/166_PendingMergeBackTransferIndex.ts"),
+  ],
+  [167, "RemoteDelegatedTaskIndex", () => import("./Migrations/167_RemoteDelegatedTaskIndex.ts")],
+  [168, "TurnPlanningIndexes", () => import("./Migrations/168_TurnPlanningIndexes.ts")],
+  [169, "LiveWindowReadIndexes", () => import("./Migrations/169_LiveWindowReadIndexes.ts")],
+  [170, "Rooms", () => import("./Migrations/170_Rooms.ts")],
+  [171, "RoomRecovery", () => import("./Migrations/171_RoomRecovery.ts")],
+  [172, "RoomRoleAvatar", () => import("./Migrations/172_RoomRoleAvatar.ts")],
+  [173, "Bots", () => import("./Migrations/173_Bots.ts")],
+  [174, "BotConnectorsMemory", () => import("./Migrations/174_BotConnectorsMemory.ts")],
+  [175, "BotItemWaitingCheckBack", () => import("./Migrations/175_BotItemWaitingCheckBack.ts")],
+  [176, "BotConnectorOAuth", () => import("./Migrations/176_BotConnectorOAuth.ts")],
+  [177, "RoomActivities", () => import("./Migrations/177_RoomActivities.ts")],
+  [178, "RoomScheduledMessages", () => import("./Migrations/178_RoomScheduledMessages.ts")],
+  [179, "UnlimitedRoomTurns", () => import("./Migrations/179_UnlimitedRoomTurns.ts")],
+  [180, "RoomStorage", () => import("./Migrations/180_RoomStorage.ts")],
+  [181, "RoomAttachments", () => import("./Migrations/181_RoomAttachments.ts")],
+  [182, "RoomCoordination", () => import("./Migrations/182_RoomCoordination.ts")],
+  [183, "RoomWorkspace", () => import("./Migrations/183_RoomWorkspace.ts")],
+  [184, "RoomCollaboration", () => import("./Migrations/184_RoomCollaboration.ts")],
+  [185, "RoomActivityPresentation", () => import("./Migrations/185_RoomActivityPresentation.ts")],
+  [186, "Swarms", () => import("./Migrations/186_Swarms.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
 
-// Each of these scans or rewrites every turn item, event, or message: 139 took 38s on a 10 GB
-// database while the rest took milliseconds. Startup screens warn before these, so tag new ones.
+// Startup screens warn before steps that scan or rewrite every turn item, event, or message.
 const LONG_MIGRATION_IDS: ReadonlySet<number> = new Set([
-  60, 62, 64, 66, 68, 69, 72, 73, 81, 82, 85, 86, 88, 92, 94, 95, 99, 130, 133, 134, 139, 149,
+  60, 62, 64, 66, 68, 69, 72, 73, 81, 82, 85, 86, 88, 92, 94, 95, 99, 130, 133, 134, 139, 149, 153,
+  161, 163, 165, 168,
 ]);
+
+// SQLite skips overflow pages during index builds, defeating filesystem read-ahead.
+// Closing another descriptor here would drop SQLite's POSIX locks. Only a child opens the file.
+const migrationPrefetch = Effect.fn("migrationPrefetch")(
+  function* () {
+    const platform = yield* HostProcess.Platform;
+    if (platform !== "darwin" && platform !== "linux") return;
+    const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
+    if (Option.isNone(spawner)) return;
+    const sql = yield* SqlClient.SqlClient;
+    const [db] = yield* sql<{ file: string; bytes: number }>`
+      SELECT file, page_count * page_size AS bytes
+      FROM pragma_database_list, pragma_page_count, pragma_page_size
+      WHERE name = 'main'
+    `;
+    const MiB = 1024 * 1024;
+    if (!db?.file || db.bytes < 128 * MiB) return;
+    const readCommand = (skip: number, count: number) =>
+      ChildProcess.make(
+        "/bin/dd",
+        [`if=${db.file}`, "of=/dev/null", `bs=${MiB}`, `skip=${skip}`, `count=${count}`],
+        {
+          stdin: "ignore",
+          stdout: "ignore",
+          stderr: "ignore",
+          ...(platform === "linux" ? { forceKillAfter: "2 seconds" } : {}),
+        },
+      );
+
+    if (platform === "darwin") {
+      const totalMemory = yield* HostProcess.TotalMemoryBytes;
+      yield* spawner.value.spawn(readCommand(0, Math.floor(totalMemory() / 2 / MiB)));
+      return;
+    }
+
+    // Node accounts for the process's cgroup limit. Leave room for the WAL and other allocations.
+    const available = yield* HostProcess.AvailableMemoryBytes;
+    const count = Math.min(
+      Math.ceil(db.bytes / (4 * MiB)),
+      Math.floor((available() * 0.75) / (4 * MiB)),
+    );
+    if (count < 1) return;
+    // exitCode scopes each child to its read so a failure stops the other readers before migrations run.
+    const read = Effect.fn("Migrations.readRange")(function* (skip: number) {
+      const code = yield* spawner.value.exitCode(readCommand(skip, count));
+      if (code !== 0) return yield* Effect.fail(code);
+    });
+    return Effect.forEach([0, count, 2 * count, 3 * count], read, {
+      concurrency: "unbounded",
+      discard: true,
+    }).pipe(Effect.ignore);
+  },
+  Effect.catch(() => Effect.undefined),
+);
 
 const makeMigrationLoader = (throughId?: number): Migrator.Loader<never> =>
   Effect.succeed(
@@ -511,16 +607,19 @@ export function checkMigrationHistory(
         "Cannot upgrade V2 preview with unexpected later migrations. Start the build that wrote this database.",
     };
   }
-  // Local builds shipped rooms at 136 through 146 before upstream used those ids. Only a complete
-  // prefix can move. A gap or a foreign name still fails the normal history check.
-  const tail = history.filter(({ id }) => id >= 136);
-  const legacyRooms =
-    tail.length > 0 &&
-    tail.length <= 11 &&
-    tail.every(
-      ({ id, name }, index) => id === 136 + index && name === manifestNames.get(155 + index),
+  // Only move a contiguous prefix of a shipped room history. Unknown names and gaps
+  // still go through the normal V2 history check.
+  const legacyRooms = [136, 155].find((start) => {
+    const tail = history.filter(({ id }) => id >= start);
+    return (
+      tail.length > 0 &&
+      tail.length <= (start === 136 ? 11 : 17) &&
+      tail.every(
+        ({ id, name }, index) => id === start + index && name === manifestNames.get(170 + index),
+      )
     );
-  const latest = legacyRooms ? 135 : (history.at(-1)?.id ?? 0);
+  });
+  const latest = legacyRooms === undefined ? (history.at(-1)?.id ?? 0) : legacyRooms - 1;
   const names = new Map(history.map(({ id, name }) => [id, name]));
   for (const [id, name] of migrationManifest) {
     if (id < FIRST_V2_MIGRATION_ID || id > latest || id > throughId) continue;
@@ -532,7 +631,7 @@ export function checkMigrationHistory(
     }
   }
   return {
-    history: legacyRooms ? history.slice(0, -tail.length) : history,
+    history: legacyRooms === undefined ? history : history.filter(({ id }) => id < legacyRooms),
     latest,
     preview: history !== recorded,
     legacyRooms,
@@ -544,7 +643,7 @@ export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId
   const tables = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;
-  if (tables.length === 0) return { latest: 0, preview: false, legacyRooms: false };
+  if (tables.length === 0) return { latest: 0, preview: false, legacyRooms: undefined };
   const recorded = yield* sql<MigrationRow>`
     SELECT migration_id AS id, name FROM effect_sql_migrations ORDER BY migration_id
   `;
@@ -596,10 +695,14 @@ const reconcileRoomMigrations = Effect.fn("reconcileRoomMigrations")(function* (
   return yield* sql.withTransaction(
     Effect.gen(function* () {
       const executed: Array<readonly [number, string]> = [];
-      if (!(yield* checkMigrations()).legacyRooms) return executed;
-      yield* sql`UPDATE effect_sql_migrations SET migration_id = migration_id + 19 WHERE migration_id BETWEEN 136 AND 146`;
+      const { legacyRooms } = yield* checkMigrations();
+      if (legacyRooms === undefined) return executed;
+      // The 155-171 range overlaps its destination. Move the highest ids first.
+      for (let id = legacyRooms === 136 ? 146 : 171; id >= legacyRooms; id--) {
+        yield* sql`UPDATE effect_sql_migrations SET migration_id = ${170 + id - legacyRooms} WHERE migration_id = ${id}`;
+      }
       for (const [id, name, load] of migrationEntries) {
-        if (id < 136 || id > 154) continue;
+        if (id < legacyRooms || id >= 170) continue;
         const migration = yield* Effect.promise(load);
         yield* migration.default.pipe(
           Effect.mapError(
@@ -635,10 +738,12 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   }
   const previewMigrations = preview ? yield* reconcileV2PreviewMigration() : [];
   const roomMigrations =
-    checked.legacyRooms && (toMigrationInclusive ?? BUILD_MIGRATION_HEAD) > 135
+    checked.legacyRooms !== undefined &&
+    (toMigrationInclusive ?? BUILD_MIGRATION_HEAD) >= checked.legacyRooms
       ? yield* reconcileRoomMigrations()
       : [];
-  const latestRecordedId = checked.legacyRooms ? (yield* checkMigrations()).latest : checked.latest;
+  const latestRecordedId =
+    roomMigrations.length > 0 ? (yield* checkMigrations()).latest : checked.latest;
   const pending = migrationEntries.filter(
     ([id]) =>
       id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),
@@ -650,11 +755,15 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
     ...roomMigrations,
   ];
   yield* Effect.gen(function* () {
+    const prefetch =
+      latestRecordedId > 0 && pending.some(([id]) => id === 139 || id === 149 || id === 153)
+        ? yield* migrationPrefetch()
+        : undefined;
     for (const [index, [id, name]] of pending.entries()) {
       const step = {
         current: index + 1,
         total: pending.length,
-        ...(LONG_MIGRATION_IDS.has(id) ? { long: true } : {}),
+        ...(LONG_MIGRATION_IDS.has(id) || (index === 0 && prefetch) ? { long: true } : {}),
       };
       if (Option.isSome(progress)) {
         yield* Ref.set(progress.value.current, step);
@@ -667,9 +776,11 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
           }),
         );
       }
+      if (index === 0 && prefetch) yield* prefetch;
       executedMigrations.push(...(yield* run({ loader: makeMigrationLoader(id) })));
     }
   }).pipe(
+    Effect.scoped,
     Effect.ensuring(Option.isSome(progress) ? Ref.set(progress.value.current, null) : Effect.void),
   );
   const migrations = executedMigrations.map(([id, name]) => `${id}_${name}`);

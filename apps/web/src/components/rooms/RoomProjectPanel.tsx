@@ -27,6 +27,7 @@ import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
 import { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import { useThreadTerminalActions } from "../terminal/useThreadTerminalActions";
 import { useProjectScriptEditing } from "../chat/useProjectScriptEditing";
+import { shortcutLabelForCommand } from "../../keybindings";
 import { OpenInPicker } from "../chat/OpenInPicker";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
@@ -141,7 +142,10 @@ function ProjectControls({
       />
       <OpenInPicker
         environmentId={environmentId}
-        keybindings={keybindings}
+        openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
+          keybindings,
+          "editor.openFavorite",
+        )}
         availableEditors={config.availableEditors}
         openInCwd={cwd}
         enableShortcut={false}
