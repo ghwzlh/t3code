@@ -4,6 +4,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import {
   ArrowLeftIcon,
+  AtSignIcon,
   BookOpenIcon,
   BotIcon,
   BugIcon,
@@ -79,6 +80,9 @@ const templateIcons: Record<string, typeof BotIcon> = {
   "ci-failures": CircleXIcon,
   "deploy-watch": CloudUploadIcon,
   feedback: MessageSquareIcon,
+  "lark-mentions": AtSignIcon,
+  "lark-bug-intake": InboxIcon,
+  "lark-incident-notes": TimerIcon,
   "bug-intake": InboxIcon,
   "issue-triage": TagIcon,
   "docs-upkeep": BookOpenIcon,

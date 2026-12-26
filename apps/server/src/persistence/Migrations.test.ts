@@ -73,7 +73,7 @@ describe("runMigrations", () => {
       }
       assert.deepStrictEqual(
         yield* runMigrations(),
-        migrationManifest.filter(([id]) => id >= 155 && id <= 186),
+        migrationManifest.filter(([id]) => (id >= 155 && id <= 186) || id > 203),
       );
       assert.deepStrictEqual(yield* history, migrationManifest);
       assert.deepStrictEqual(yield* sql`SELECT id FROM swarms`, [{ id: "existing" }]);

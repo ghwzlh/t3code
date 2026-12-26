@@ -45,6 +45,10 @@ export class BotGateway extends Context.Service<
       input: BotSendMessageInput,
     ) => Effect.Effect<{ readonly runId: RunId }, BotError>;
     readonly isThreadActive: (threadId: ThreadId) => Effect.Effect<boolean, BotError>;
+    readonly finalAssistantText: (
+      threadId: ThreadId,
+      runId: RunId,
+    ) => Effect.Effect<string | null, BotError>;
   }
 >()("t3/bots/BotGateway") {}
 
@@ -116,7 +120,24 @@ const make = Effect.gen(function* () {
     );
   });
 
-  return { createThread, sendMessage, isThreadActive };
+  const finalAssistantText: BotGateway["Service"]["finalAssistantText"] = Effect.fn(
+    "BotGateway.finalAssistantText",
+  )(function* (threadId, runId) {
+    const records = yield* projections
+      .getThreadRecords(threadId, ["messages"], {
+        messageRoles: ["user", "assistant"],
+        messageRunIds: [runId],
+      })
+      .pipe(Effect.mapError(failure("Could not read the bot's response.")));
+    const text = records.messages
+      .filter((message) => message.role === "assistant" && !message.streaming)
+      .map((message) => message.text.trim())
+      .filter((value) => value.length > 0)
+      .at(-1);
+    return text === undefined ? null : text;
+  });
+
+  return { createThread, sendMessage, isThreadActive, finalAssistantText };
 });
 
 export const layer = Layer.effect(BotGateway, make);

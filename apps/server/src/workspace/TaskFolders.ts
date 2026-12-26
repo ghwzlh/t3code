@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- FileSystem.symlink cannot specify a Windows directory junction.
+import * as NodeFSP from "node:fs/promises";
 import { type ProjectId, type ThreadId, trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
 import {
   GitCommandError,
@@ -49,7 +51,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import type * as PlatformError from "effect/PlatformError";
+import * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
@@ -923,6 +925,35 @@ const make = Effect.gen(function* () {
     return (yield* startAt(defaultBranch)) ?? { refName: "HEAD", baseRefName: "HEAD" };
   });
 
+  const linkEntry = Effect.fnUntraced(function* (
+    source: string,
+    target: string,
+    type: FileSystem.File.Type,
+  ) {
+    if (!onWindows) return yield* fileSystem.symlink(source, target);
+    if (type !== "Directory") {
+      // Without Developer Mode a regular file can still be shared on the same volume.
+      return yield* fileSystem.symlink(source, target).pipe(
+        Effect.catchIf(
+          (error) => type === "File" && error.reason._tag === "PermissionDenied",
+          () => fileSystem.link(source, target),
+        ),
+      );
+    }
+    // Local junctions need no symlink privilege. UNC targets require a directory symlink.
+    yield* Effect.tryPromise({
+      try: () => NodeFSP.symlink(source, target, isNetworkPath(source) ? "dir" : "junction"),
+      catch: (cause) =>
+        PlatformError.systemError({
+          _tag: "Unknown",
+          module: "FileSystem",
+          method: "symlink",
+          pathOrDescriptor: target,
+          cause,
+        }),
+    });
+  });
+
   /**
    * Stands in for a folder that is not a repository: every entry links to the original, so
    * nothing is copied, except the folders that lead to a tracked repository, which are real so a
@@ -935,7 +966,7 @@ const make = Effect.gen(function* () {
   ) => Effect.Effect<void, PlatformError.PlatformError> = Effect.fnUntraced(
     function* (source, target, trackedRepositories) {
       yield* fileSystem.makeDirectory(target, { recursive: true });
-      for (const name of yield* fileSystem.readDirectory(source)) {
+      for (const { name, type } of yield* fileSystem.readDirectoryEntries(source)) {
         const entry = path.join(source, name);
         const link = path.join(target, name);
         if (name === ".git" || trackedRepositories.includes(entry)) continue;
@@ -943,7 +974,7 @@ const make = Effect.gen(function* () {
         if (trackedRepositories.some((repository) => isWithinRoot(path, repository, entry))) {
           yield* linkFolder(entry, link, trackedRepositories);
         } else {
-          yield* fileSystem.symlink(entry, link);
+          yield* linkEntry(entry, link, type);
         }
       }
     },
@@ -976,13 +1007,33 @@ const make = Effect.gen(function* () {
     return true;
   });
 
-  /** Unlinks links and removes the folders that leaves empty; files and checkouts stay. */
-  const removeLinks: (
+  // Either name may have been replaced since creation. Never unlink a private copy.
+  const isSharedFile = Effect.fnUntraced(function* (source: string, target: string) {
+    const shared = yield* fileSystem.lstat(target);
+    if (
+      shared.type !== "File" ||
+      Option.getOrElse(shared.nlink, () => 0n) < 2n ||
+      Option.isNone(shared.ino) ||
+      shared.ino.value === 0n
+    )
+      return false;
+    const original = yield* fileSystem.lstat(source);
+    return (
+      original.type === "File" &&
+      original.dev === shared.dev &&
+      Option.getOrUndefined(original.ino) === shared.ino.value
+    );
+  });
+
+  /** Inspect first so a folder that stays keeps its links. Recheck each link at removal. */
+  const walkLinks: (
     target: string,
+    source: string | null,
+    mode: "inspect" | "remove",
   ) => Effect.Effect<boolean, PlatformError.PlatformError | RemoveEmptyDirectoryError> =
-    Effect.fnUntraced(function* (target) {
+    Effect.fnUntraced(function* (target, source, mode) {
       if (Option.isSome(yield* fileSystem.readLink(target).pipe(Effect.option))) {
-        yield* fileSystem.remove(target);
+        if (mode === "remove") yield* fileSystem.remove(target);
         return true;
       }
       if (!(yield* exists(target))) return true;
@@ -990,22 +1041,16 @@ const make = Effect.gen(function* () {
       if (yield* isRepository(target)) return false;
       let empty = true;
       for (const { name, type } of yield* fileSystem.readDirectoryEntries(target)) {
-        if (type === "File" || !(yield* removeLinks(path.join(target, name)))) empty = false;
+        const entry = path.join(target, name);
+        const original = source === null ? null : path.join(source, name);
+        if (type === "File") {
+          if (onWindows && original !== null && (yield* isSharedFile(original, entry))) {
+            if (mode === "remove") yield* fileSystem.remove(entry);
+          } else empty = false;
+        } else if (!(yield* walkLinks(entry, original, mode))) empty = false;
+        if (!empty && mode === "inspect") return false;
       }
-      return empty && (yield* removeEmptyDirectory(target));
-    });
-
-  /** Whether `removeLinks` would leave nothing: only links and folders of links are inside. */
-  const holdsOnlyLinks: (target: string) => Effect.Effect<boolean, PlatformError.PlatformError> =
-    Effect.fnUntraced(function* (target) {
-      if (Option.isSome(yield* fileSystem.readLink(target).pipe(Effect.option))) return true;
-      if (!(yield* exists(target))) return true;
-      if ((yield* fileSystem.stat(target)).type !== "Directory") return false;
-      if (yield* isRepository(target)) return false;
-      for (const { name, type } of yield* fileSystem.readDirectoryEntries(target)) {
-        if (type === "File" || !(yield* holdsOnlyLinks(path.join(target, name)))) return false;
-      }
-      return true;
+      return empty && (mode === "inspect" || (yield* removeEmptyDirectory(target)));
     });
 
   const allocateRoot = Effect.fn("TaskFolders.allocateRoot")(function* (
@@ -1223,9 +1268,11 @@ const make = Effect.gen(function* () {
       }
     } else if (!projectHoldsKept) {
       // A folder that stays keeps its links: restoring relinks only a folder that is gone.
-      projectGone = yield* holdsOnlyLinks(projectPath).pipe(
+      projectGone = yield* walkLinks(projectPath, taskFolder.projectRoot, "inspect").pipe(
         Effect.flatMap((onlyLinks) =>
-          onlyLinks ? removeLinks(projectPath) : Effect.succeed(false),
+          onlyLinks
+            ? walkLinks(projectPath, taskFolder.projectRoot, "remove")
+            : Effect.succeed(false),
         ),
         Effect.orElseSucceed(() => false),
       );
@@ -1240,7 +1287,9 @@ const make = Effect.gen(function* () {
       else kept.push({ path: projectPath, reason: "has files that exist only in this folder" });
     }
     if (kept.length === 0) {
-      let rootGone = yield* removeLinks(taskFolder.root).pipe(Effect.orElseSucceed(() => false));
+      let rootGone = yield* walkLinks(taskFolder.root, null, "remove").pipe(
+        Effect.orElseSucceed(() => false),
+      );
       if (!rootGone && input.force && input.inspect === undefined) {
         rootGone = yield* fileSystem.remove(taskFolder.root, { recursive: true, force: true }).pipe(
           Effect.as(true),
@@ -1914,7 +1963,7 @@ const make = Effect.gen(function* () {
           ? // Git may or may not have left an empty folder where the link was.
             removeEmptyDirectory(worktreePath).pipe(
               Effect.ignore,
-              Effect.andThen(fileSystem.symlink(repositoryPath, worktreePath)),
+              Effect.andThen(linkEntry(repositoryPath, worktreePath, "Directory")),
               Effect.ignoreCause({ log: true }),
             )
           : Effect.void;

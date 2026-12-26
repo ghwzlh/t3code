@@ -831,16 +831,22 @@ const layerRooms = Layer.mergeAll(
 );
 
 const layerBotCore = BotService.layer.pipe(Layer.provideMerge(BotGateway.layer));
+const layerBotConnectors = BotConnectorService.layer.pipe(Layer.provideMerge(layerBotCore));
 
 const layerBots = Layer.mergeAll(
-  layerBotCore,
+  layerBotConnectors,
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const connectors = yield* BotConnectorService.BotConnectorService;
+      yield* connectors.startLarkLongConnection();
+    }),
+  ).pipe(Layer.provideMerge(layerBotConnectors)),
   Layer.effectDiscard(
     Effect.gen(function* () {
       const reactor = yield* BotReactor.BotReactor;
       yield* reactor.start();
     }),
-  ).pipe(Layer.provide(BotReactor.layer), Layer.provide(layerBotCore)),
-  BotConnectorService.layer.pipe(Layer.provide(layerBotCore)),
+  ).pipe(Layer.provide(BotReactor.layer), Layer.provide(layerBotConnectors)),
 );
 
 const layerSwarmCore = SwarmService.layer.pipe(Layer.provideMerge(SwarmGateway.layer));

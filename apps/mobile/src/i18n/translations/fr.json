@@ -8606,5 +8606,20 @@
   "8a216c68211b229e": "Objectif du salon",
   "7f0567b885bedca4": "Edit role",
   "cd0f7275b0c275db": "Handle",
-  "0e41d5b23fff4d46": "Instructions"
+  "0e41d5b23fff4d46": "Instructions",
+  "d7004da434784330": "Lark bug intake",
+  "e564d010eb2d6db5": "Turns bug reports in Lark into tracked issue drafts.",
+  "b8757c7d5886eaca": "Reads the Lark chat you pick and drafts an issue with repro steps for each new bug report. It files them only after you approve.",
+  "8b81d2f26745eee5": "When someone posts a bug in your Lark chat: draft an issue",
+  "ed10f383655b973a": "Lark events only wake this bot here: it drafts issues in Home Chat and never posts back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  "1757bf1f28163681": "Lark incident notes",
+  "d96b5325354af57e": "Keeps a timeline from an incident chat in Lark and drafts the write-up.",
+  "471520e2f80e0f52": "Follows the incident chat you pick in Lark, keeps a timestamped timeline, and drafts a blameless write-up when it's over.",
+  "f62480facd579011": "When someone posts in an incident Lark chat: add it to the timeline",
+  "6457b6e8fcb3c45e": "Lark events only wake this bot here: the timeline and write-up stay in Home Chat. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  "4a666faa8f1f895b": "Lark mention assistant",
+  "f6e6bc26938aaca9": "Answers when someone @mentions the bot in Lark and reports here.",
+  "f130dab811a02732": "When someone @mentions the bot in a Lark chat you pick, it pulls together an answer or summary and posts it here. Replies stay in Home Chat; it never posts back to Lark.",
+  "2f90e7d69ef0b902": "When someone @mentions the bot in Lark: answer and report here",
+  "c88cefd266e2b29c": "Lark events only wake this bot here: replies are never sent back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target."
 }

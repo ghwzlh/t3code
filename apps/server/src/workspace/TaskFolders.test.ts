@@ -2,9 +2,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- a clone needs a remote that never answers.
 import * as NodeHttp from "node:http";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- the hook signals through a FIFO.
-import * as NodeChildProcess from "node:child_process";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- the hook signals through a FIFO.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- directory junctions work without elevation on Windows.
 import * as NodeFSP from "node:fs/promises";
 import type * as NodeNet from "node:net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -14,6 +12,8 @@ import type { ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
 import type { ProjectTrackedFolder } from "@t3tools/contracts/project";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
+import * as Digest from "effect/crypto/Digest";
+import * as Hex from "effect/encoding/Hex";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -41,6 +41,43 @@ import {
 import { withWorkspaceLease } from "./workspaceLease.ts";
 
 const threadId = ThreadId.make("thread:task-folders");
+
+const linkDirectory = Effect.fnUntraced(function* (source: string, target: string) {
+  const onWindows = yield* HostProcess.isWindows;
+  yield* Effect.promise(() => NodeFSP.symlink(source, target, onWindows ? "junction" : "dir"));
+});
+
+const assertSharedFile = Effect.fnUntraced(function* (source: string, target: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const original = yield* fs.stat(source);
+  const shared = yield* fs.stat(target);
+  assert.isTrue(Option.isSome(original.ino));
+  assert.equal(shared.dev, original.dev);
+  assert.deepEqual(shared.ino, original.ino);
+});
+
+const writeShellLayout = Effect.fnUntraced(function* (
+  project: string,
+  commands: { create: string; remove?: string },
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const worktreeLayout = { ...commands };
+  // cmd.exe runs project commands on Windows. Use Git for Windows' sh for POSIX fixtures.
+  if (yield* HostProcess.isWindows) {
+    const digest = yield* Digest.Digest;
+    for (const kind of ["create", "remove"] as const) {
+      const command = commands[kind];
+      if (!command) continue;
+      // Approval follows the exact command text, including changes and reversions.
+      const hash = yield* digest.digest(Digest.sha256, new TextEncoder().encode(command));
+      const script = Hex.encode(hash) + ".sh";
+      yield* fs.writeFileString(path.join(project, "..", script), command);
+      worktreeLayout[kind] = `git -c "alias.t3-layout=!sh ../${script}" t3-layout`;
+    }
+  }
+  yield* fs.writeFileString(path.join(project, "t3.json"), JSON.stringify({ worktreeLayout }));
+});
 
 const layerFor = (state: TaskFoldersTestState, policy?: ManagedPolicyDocument) =>
   layerTaskFoldersWithGit(state, policy).pipe(
@@ -187,14 +224,14 @@ it.live("lays a plain wrapper out as links around its repositories' worktrees", 
         },
       );
       // Shared with the original, never copied.
-      assert.equal(
-        yield* fileSystem.readLink(path.join(root, "AGENTS.md")),
-        path.join(shop, "AGENTS.md"),
-      );
+      yield* assertSharedFile(path.join(shop, "AGENTS.md"), path.join(root, "AGENTS.md"));
       assert.isTrue(yield* isLink(path.join(root, "notes")));
       // The folder leading to a repository is real, and still shows what else it holds.
       assert.isFalse(yield* isLink(path.join(root, "services")));
-      assert.isTrue(yield* isLink(path.join(root, "services", "README.md")));
+      yield* assertSharedFile(
+        path.join(shop, "services", "README.md"),
+        path.join(root, "services", "README.md"),
+      );
       // A tracked repository that was not chosen is absent: a link would be the original checkout.
       assert.isFalse(yield* fileSystem.exists(path.join(root, "unpicked")));
       // So is a chosen one with no commit yet, which has nothing to branch from.
@@ -207,12 +244,16 @@ it.live("lays a plain wrapper out as links around its repositories' worktrees", 
       assert.deepEqual(yield* taskFolders.find(path.join(root, "web", "src")), taskFolder);
 
       // A file of the thread's own keeps the folder, and a folder that stays keeps its links.
-      yield* fileSystem.writeFileString(path.join(root, "draft.md"), "mine\n");
+      const draft = path.join(root, "services", "README.md");
+      yield* fileSystem.remove(draft);
+      yield* fileSystem.writeFileString(draft, "mine\n");
       yield* taskFolders.remove({ root, force: false, forget: true, projectCommands: "permitted" });
+      assert.equal(yield* fileSystem.readFileString(draft), "mine\n");
       assert.equal(
-        yield* fileSystem.readLink(path.join(root, "AGENTS.md")),
-        path.join(shop, "AGENTS.md"),
+        yield* fileSystem.readFileString(path.join(shop, "services", "README.md")),
+        "services\n",
       );
+      yield* assertSharedFile(path.join(shop, "AGENTS.md"), path.join(root, "AGENTS.md"));
     }),
   ),
 );
@@ -423,18 +464,13 @@ it.live("adopts the checkouts a project's own layout command makes, and runs its
       const api = yield* repository(`shop/${apiName}`);
       const web = yield* repository("shop/web");
       // The project checks `api` out itself, copies its build cache and leaves `web` out.
-      yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
-        JSON.stringify({
-          worktreeLayout: {
-            // A plain project's folder is no worktree, even when the command leaves a `.git` there.
-            create: `mkdir -p "$T3_WORKTREE_PROJECT_PATH/cache" && git init -q "$T3_WORKTREE_PROJECT_PATH" && printf %s "$T3_WORKTREE_REPOSITORIES" > "$T3_WORKTREE_PROJECT_PATH/chosen" && git -C "$T3_PROJECT_ROOT/${apiName}" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/${apiName}" "$T3_WORKTREE_BASE"`,
-            // Cleanup never deletes files that exist only here, so the teardown clears its own.
-            remove:
-              'touch "$T3_PROJECT_ROOT/torn-down" && rm -rf "$T3_WORKTREE_PROJECT_PATH/cache" "$T3_WORKTREE_PROJECT_PATH/chosen" "$T3_WORKTREE_PROJECT_PATH/.git"',
-          },
-        }),
-      );
+      yield* writeShellLayout(shop, {
+        // A plain project's folder is no worktree, even when the command leaves a `.git` there.
+        create: `mkdir -p "$T3_WORKTREE_PROJECT_PATH/cache" && git init -q "$T3_WORKTREE_PROJECT_PATH" && printf %s "$T3_WORKTREE_REPOSITORIES" > "$T3_WORKTREE_PROJECT_PATH/chosen" && git -C "$T3_PROJECT_ROOT/${apiName}" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/${apiName}" "$T3_WORKTREE_BASE"`,
+        // Cleanup never deletes files that exist only here, so the teardown clears its own.
+        remove:
+          'touch "$T3_PROJECT_ROOT/torn-down" && rm -rf "$T3_WORKTREE_PROJECT_PATH/cache" "$T3_WORKTREE_PROJECT_PATH/chosen" "$T3_WORKTREE_PROJECT_PATH/.git"',
+      });
       state.workspaceRoot = shop;
       state.trackedFolders = tracked(api, web);
       yield* approveLayoutCommands;
@@ -542,15 +578,10 @@ it.live("keeps a checkout that gained work while its folder's remove command wai
       const api = yield* repository("shop/api");
       const ran = path.join(tmp, "ran");
       // The project's teardown clears a checkout's drafts.
-      yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
-        JSON.stringify({
-          worktreeLayout: {
-            create: `mkdir -p "$T3_WORKTREE_PROJECT_PATH" && git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api"`,
-            remove: `echo "$T3_WORKTREE_ROOT" >> "${ran}"; rm -f "$T3_WORKTREE_PROJECT_PATH/api/draft.txt"`,
-          },
-        }),
-      );
+      yield* writeShellLayout(shop, {
+        create: `mkdir -p "$T3_WORKTREE_PROJECT_PATH" && git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api"`,
+        remove: `echo "$T3_WORKTREE_ROOT" >> "${ran}"; rm -f "$T3_WORKTREE_PROJECT_PATH/api/draft.txt"`,
+      });
       state.workspaceRoot = shop;
       state.trackedFolders = tracked(api);
       yield* approveLayoutCommands;
@@ -728,7 +759,7 @@ it.live("keeps a worktree while another project's folder lies inside it", () =>
       const plain = path.join(tmp, "plain");
       yield* run(api, "worktree", "add", "-q", "-b", "plain", plain);
       const link = path.join(tmp, "link");
-      yield* fileSystem.symlink(plain, link);
+      yield* linkDirectory(plain, link);
       state.otherProjectRoots = [link];
       assert.include((yield* remove(plain).pipe(Effect.flip)).message, "still used");
       assert.isTrue(yield* fileSystem.exists(plain));
@@ -758,15 +789,10 @@ it.live("leaves a project's layout commands out for a request that may not run t
       const shop = path.join(tmp, "shop");
       const api = yield* repository("shop/api");
       const ran = path.join(tmp, "ran");
-      yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
-        JSON.stringify({
-          worktreeLayout: {
-            create: `echo create >> "${ran}" && mkdir -p "$T3_WORKTREE_PROJECT_PATH" && git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api"`,
-            remove: `echo remove >> "${ran}"`,
-          },
-        }),
-      );
+      yield* writeShellLayout(shop, {
+        create: `echo create >> "${ran}" && mkdir -p "$T3_WORKTREE_PROJECT_PATH" && git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api"`,
+        remove: `echo remove >> "${ran}"`,
+      });
       state.workspaceRoot = shop;
       state.trackedFolders = tracked(api);
       yield* approveLayoutCommands;
@@ -813,7 +839,7 @@ it.live(
   () =>
     withState((state) =>
       Effect.gen(function* () {
-        const { fileSystem, path, tmp, run, repository, worktreeCount } = yield* fixture;
+        const { path, tmp, run, repository, worktreeCount } = yield* fixture;
         const shop = path.join(tmp, "shop");
         const api = yield* repository("shop/api");
         // Not chosen, so the thread's branch name is not moved past the `feature` it has.
@@ -822,10 +848,7 @@ it.live(
         state.workspaceRoot = shop;
         const taskFolders = yield* TaskFolders.TaskFolders;
         const attempt = Effect.fnUntraced(function* (command: string) {
-          yield* fileSystem.writeFileString(
-            path.join(shop, "t3.json"),
-            JSON.stringify({ worktreeLayout: { create: command } }),
-          );
+          yield* writeShellLayout(shop, { create: command });
           yield* approveLayoutCommands;
           const plan = yield* taskFolders.plan({ projectId, repositories: [{ path: api }] });
           return yield* taskFolders
@@ -880,15 +903,10 @@ it.live.each([{ linked: false }])(
         const origin = yield* repository(linked ? "origin" : "mono");
         const mono = path.join(tmp, "mono");
         if (linked) yield* run(origin, "worktree", "add", "-q", "-b", "dev", mono);
-        yield* fileSystem.writeFileString(
-          path.join(mono, "t3.json"),
-          JSON.stringify({
-            worktreeLayout: {
-              create:
-                '(git worktree add -q "$T3_WORKTREE_PROJECT_PATH" "$T3_WORKTREE_BRANCH" 2>/dev/null || git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH") && touch "$T3_WORKTREE_PROJECT_PATH/prepared"',
-            },
-          }),
-        );
+        yield* writeShellLayout(mono, {
+          create:
+            '(git worktree add -q "$T3_WORKTREE_PROJECT_PATH" "$T3_WORKTREE_BRANCH" 2>/dev/null || git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH") && touch "$T3_WORKTREE_PROJECT_PATH/prepared"',
+        });
         state.workspaceRoot = mono;
         state.trackedFolders = [];
         yield* approveLayoutCommands;
@@ -1021,20 +1039,15 @@ it.live.each([{ baseBranch: "main" }, { baseBranch: "HEAD" }])(
   ({ baseBranch }) =>
     withState((state) =>
       Effect.gen(function* () {
-        const { fileSystem, path, tmp, run, repository } = yield* fixture;
+        const { path, tmp, run, repository } = yield* fixture;
         const api = yield* repository("shop/api");
         yield* run(api, "switch", "-c", "dev");
         yield* run(api, "commit", "--allow-empty", "-m", "dev work");
         const shop = path.join(tmp, "shop");
-        yield* fileSystem.writeFileString(
-          path.join(shop, "t3.json"),
-          JSON.stringify({
-            worktreeLayout: {
-              create:
-                'git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api" "${T3_WORKTREE_BASE:-main}"',
-            },
-          }),
-        );
+        yield* writeShellLayout(shop, {
+          create:
+            'git -C "$T3_PROJECT_ROOT/api" worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH/api" "${T3_WORKTREE_BASE:-main}"',
+        });
         state.workspaceRoot = shop;
         state.trackedFolders = tracked(api);
         yield* approveLayoutCommands;
@@ -1231,24 +1244,22 @@ it.live("deletes the branch it made when cancelled during a checkout hook", () =
       state.trackedFolders = tracked(api, app);
       // Unlocked, the registration no longer carries createWorktree's reason, so it cannot be
       // released and the branch cannot be deleted while the checkout still holds it.
-      const started = path.join(tmp, "hook-started");
-      yield* Effect.promise(
-        () =>
-          new Promise<void>((resolve, reject) =>
-            NodeChildProcess.execFile("mkfifo", [started], (error) =>
-              error ? reject(error) : resolve(),
-            ),
-          ),
-      );
+      const signals = path.join(tmp, "signals");
+      yield* fileSystem.makeDirectory(signals);
+      const watching = yield* Deferred.make<void>();
+      const started = yield* fileSystem
+        .watch(signals, { onReady: () => Deferred.doneUnsafe(watching, Effect.void) })
+        .pipe(Stream.runHead, Effect.forkScoped);
+      yield* Deferred.await(watching);
       const hook = path.join(app, ".git", "hooks", "post-checkout");
       yield* fileSystem.writeFileString(
         hook,
-        `#!/bin/sh\ngit worktree unlock "$PWD"\necho started > "${started}"\nsleep 2\n`,
+        `#!/bin/sh\ngit worktree unlock "$PWD"\necho started > "${signals}/started"\nsleep 2\n`,
       );
       yield* fileSystem.chmod(hook, 0o755);
 
       const fiber = yield* create("feature", [{ path: api }, { path: app }]).pipe(Effect.forkChild);
-      yield* Effect.promise(() => NodeFSP.readFile(started, "utf8"));
+      yield* Fiber.join(started);
       yield* Fiber.interrupt(fiber);
 
       assert.equal(yield* run(app, "branch", "--list", "feature"), "");
@@ -1538,9 +1549,9 @@ it.live("adds a repository to an existing task folder on the thread's branch", (
       // The link that stood for `tools` becomes a folder: the worktree, and links to the rest.
       yield* taskFolders.addRepository({ threadId, repositoryPath: late });
       assert.isFalse(yield* isLink(path.join(root, "tools")));
-      assert.equal(
-        yield* fileSystem.readLink(path.join(root, "tools", "run.sh")),
+      yield* assertSharedFile(
         path.join(shop, "tools", "run.sh"),
+        path.join(root, "tools", "run.sh"),
       );
       assert.equal(
         yield* run(path.join(root, "tools", "late"), "symbolic-ref", "--short", "HEAD"),
@@ -1625,10 +1636,7 @@ it.live("keeps a repository git will not remove and removes the rest", () =>
       );
       assert.equal(yield* worktreeCount(web), 1);
       // The folder stays, so the files it shares with the project stay reachable in it.
-      assert.equal(
-        yield* fileSystem.readLink(path.join(root, "AGENTS.md")),
-        path.join(shop, "AGENTS.md"),
-      );
+      yield* assertSharedFile(path.join(shop, "AGENTS.md"), path.join(root, "AGENTS.md"));
       // The record now lists only what is still on disk.
       assert.deepEqual(
         (yield* taskFolders.find(root))?.repositories.map((entry) => entry.repositoryPath),
@@ -1658,16 +1666,11 @@ const layoutProject = Effect.gen(function* () {
   const project = yield* repository("project");
   const ran = (name: string) => fileSystem.exists(path.join(tmp, name));
   const writeLayout = (create: string, remove: string) =>
-    fileSystem.writeFileString(
-      path.join(project, "t3.json"),
-      JSON.stringify({
-        worktreeLayout: {
-          // Restore runs it again, when the branch is already there.
-          create: `touch "${path.join(tmp, create)}" && (git worktree add -q "$T3_WORKTREE_PROJECT_PATH" "$T3_WORKTREE_BRANCH" 2>/dev/null || git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH")`,
-          remove: `touch "${path.join(tmp, remove)}"`,
-        },
-      }),
-    );
+    writeShellLayout(project, {
+      // Restore runs it again, when the branch is already there.
+      create: `touch "${path.join(tmp, create)}" && (git worktree add -q "$T3_WORKTREE_PROJECT_PATH" "$T3_WORKTREE_BRANCH" 2>/dev/null || git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH")`,
+      remove: `touch "${path.join(tmp, remove)}"`,
+    });
   const createFor = (
     branch: string,
     projectCommands: TaskFolders.ProjectCommandsNow = "permitted",
@@ -1957,7 +1960,7 @@ it.effect("findWorktreeThreadIds matches threads that store a symlink alias of t
     const worktree = path.join(tmp, "feature");
     const alias = path.join(tmp, "feature-alias");
     yield* fileSystem.makeDirectory(worktree);
-    yield* fileSystem.symlink(worktree, alias);
+    yield* linkDirectory(worktree, alias);
 
     const aliasOwnerId = ThreadId.make("thread:worktree-alias-owner");
     const otherId = ThreadId.make("thread:worktree-other");
@@ -1990,7 +1993,9 @@ it.live.each([
       if (source === "deleted from the project") {
         yield* fileSystem.remove(dependency, { recursive: true });
       }
-      if (copy !== "left behind") yield* fileSystem.remove(worktree, { recursive: true });
+      if (copy !== "left behind") {
+        yield* Effect.promise(() => NodeFSP.rm(worktree, { recursive: true, maxRetries: 3 }));
+      }
       if (copy === "replaced by a clone") {
         yield* run(project, "clone", dependency, worktree);
       }

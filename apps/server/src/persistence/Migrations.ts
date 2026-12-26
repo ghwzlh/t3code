@@ -548,6 +548,7 @@ const migrationEntries = [
   [201, "RoomCollaboration", () => import("./Migrations/201_RoomCollaboration.ts")],
   [202, "RoomActivityPresentation", () => import("./Migrations/202_RoomActivityPresentation.ts")],
   [203, "Swarms", () => import("./Migrations/203_Swarms.ts")],
+  [204, "BotConnectorReplies", () => import("./Migrations/204_BotConnectorReplies.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);

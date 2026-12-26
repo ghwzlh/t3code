@@ -12,6 +12,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SecretInput } from "./SecretInput";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 
@@ -51,6 +52,8 @@ function BotConnectorsForm({
   const [slackSigningSecret, setSlackSigningSecret] = useState("");
   const [slackAppConfigToken, setSlackAppConfigToken] = useState("");
   const [googleClientSecret, setGoogleClientSecret] = useState("");
+  const [larkRegion, setLarkRegion] = useState(configured.larkRegion);
+  const [larkEventMode, setLarkEventMode] = useState(configured.larkEventMode);
   const [larkAppId, setLarkAppId] = useState(configured.larkAppId);
   const [larkAppSecret, setLarkAppSecret] = useState("");
   const [larkVerificationToken, setLarkVerificationToken] = useState("");
@@ -79,6 +82,8 @@ function BotConnectorsForm({
             googleClientId: googleClientId.trim(),
             googleClientSecret:
               googleClientSecret.trim() || secretText(configured.googleClientSecret),
+            larkRegion,
+            larkEventMode,
             larkAppId: larkAppId.trim(),
             larkAppSecret: larkAppSecret.trim() || secretText(configured.larkAppSecret),
             larkVerificationToken:
@@ -234,12 +239,62 @@ function BotConnectorsForm({
               {gt`Setup instructions`}
               <ChevronDownIcon className="size-4 group-open:rotate-180" />
             </summary>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground wrap-anywhere">{gt`Create a Lark custom app, add the Lark Events request URL above as its event subscription request URL, subscribe to message and reaction events, then paste its App ID, App Secret and Verification Token here. Add the Encrypt Key only if encryption is enabled; leave it empty to receive plaintext events.`}</p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground wrap-anywhere">{gt`Pick Feishu (China) for an app on open.feishu.cn or Lark (International) for an app on open.larksuite.com. Create a Lark custom app, subscribe to message and reaction events, then paste its App ID and App Secret here. With Webhook delivery, add the Lark Events request URL above as the event subscription request URL and add the Verification Token. With Long connection, choose "Use long connection to receive events" in the Lark console instead and leave the Verification Token empty; the server connects out to Lark and no public URL is needed. Add the Encrypt Key only if webhook encryption is enabled; leave it empty to receive plaintext events.`}</p>
           </details>
           <fieldset
             disabled={!canWrite || saving}
             className="grid min-w-0 gap-4 p-4 @min-[34rem]:grid-cols-2"
           >
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark region`}
+              <Select
+                value={larkRegion}
+                disabled={!canWrite || saving}
+                onValueChange={(value) => {
+                  if (value === "feishu" || value === "lark") setLarkRegion(value);
+                }}
+              >
+                <SelectTrigger aria-label={gt`Lark region`}>
+                  <SelectValue>
+                    {larkRegion === "lark" ? gt`Lark (International)` : gt`Feishu (China)`}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="feishu" label={gt`Feishu (China)`}>
+                    {gt`Feishu (China)`}
+                  </SelectItem>
+                  <SelectItem value="lark" label={gt`Lark (International)`}>
+                    {gt`Lark (International)`}
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </label>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+              {gt`Lark event delivery`}
+              <Select
+                value={larkEventMode}
+                disabled={!canWrite || saving}
+                onValueChange={(value) => {
+                  if (value === "webhook" || value === "longConnection") setLarkEventMode(value);
+                }}
+              >
+                <SelectTrigger aria-label={gt`Lark event delivery`}>
+                  <SelectValue>
+                    {larkEventMode === "longConnection"
+                      ? gt`Long connection (no public URL)`
+                      : gt`Webhook (request URL)`}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="webhook" label={gt`Webhook (request URL)`}>
+                    {gt`Webhook (request URL)`}
+                  </SelectItem>
+                  <SelectItem value="longConnection" label={gt`Long connection (no public URL)`}>
+                    {gt`Long connection (no public URL)`}
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </label>
             <label className="grid min-w-0 gap-1.5 text-xs font-medium">
               {gt`Lark App ID`}
               <Input

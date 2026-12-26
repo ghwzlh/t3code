@@ -51,6 +51,7 @@ const baseInput = (overrides: Partial<BotCreateInput> = {}): BotCreateInput => (
 interface Harness {
   readonly createdThreads: Array<BotGateway.BotCreateThreadInput>;
   readonly sentMessages: Array<BotGateway.BotSendMessageInput>;
+  readonly finalReplies: Map<string, string>;
   readonly tasks: Map<string, ScheduledTask>;
   readonly setEnabledCalls: Array<{ readonly id: string; readonly enabled: boolean }>;
   readonly activeThreads: Set<string>;
@@ -78,6 +79,7 @@ const withBots = <A, E>(
   Effect.gen(function* () {
     const createdThreads: Harness["createdThreads"] = [];
     const sentMessages: Harness["sentMessages"] = [];
+    const finalReplies = new Map<string, string>();
     const tasks = new Map<string, ScheduledTask>();
     const setEnabledCalls: Harness["setEnabledCalls"] = [];
     const activeThreads = new Set<string>();
@@ -86,6 +88,7 @@ const withBots = <A, E>(
     const harness: Harness = {
       createdThreads,
       sentMessages,
+      finalReplies,
       tasks,
       setEnabledCalls,
       activeThreads,
@@ -102,6 +105,7 @@ const withBots = <A, E>(
             return { runId: `run:${sentMessages.length}` as never };
           }),
         isThreadActive: (threadId) => Effect.succeed(activeThreads.has(threadId)),
+        finalAssistantText: (_threadId, runId) => Effect.succeed(finalReplies.get(runId) ?? null),
       }),
     );
 
@@ -233,7 +237,7 @@ it.effect("templates match Orca's defaults, including cron expressions", () =>
     Effect.gen(function* () {
       const bots = yield* BotService.BotService;
       const { templates } = yield* bots.templates();
-      assert.lengthOf(templates, 24);
+      assert.lengthOf(templates, 27);
       const support = templates.find((template) => template.id === "support");
       assert.equal(support?.schedules[0]?.cron, "0 9-17/2 * * 1-5");
       const email = templates.find((template) => template.id === "email-digest");
@@ -248,6 +252,16 @@ it.effect("templates match Orca's defaults, including cron expressions", () =>
       const pr = templates.find((template) => template.id === "pr-review");
       assert.deepEqual(pr?.schedules, []);
       assert.equal(pr?.events[0]?.event, "review_requested");
+      const larkBug = templates.find((template) => template.id === "lark-bug-intake");
+      assert.deepEqual(larkBug?.connectors, ["lark"]);
+      assert.equal(larkBug?.events[0]?.source, "lark");
+      assert.equal(larkBug?.events[0]?.event, "message");
+      const larkIncident = templates.find((template) => template.id === "lark-incident-notes");
+      assert.deepEqual(larkIncident?.connectors, ["lark"]);
+      assert.equal(larkIncident?.events[0]?.event, "message");
+      const larkMentions = templates.find((template) => template.id === "lark-mentions");
+      assert.deepEqual(larkMentions?.connectors, ["lark"]);
+      assert.equal(larkMentions?.events[0]?.event, "mentioned");
       assert.equal(harness.tasks.size, 0);
     }),
   ),
@@ -945,6 +959,349 @@ it.effect("lark connector decrypts encrypted events and checks the request signa
         botConnectors: {
           larkVerificationToken: "verify-me",
           larkEncryptKey: "encrypt-key",
+        },
+      },
+    },
+  ),
+);
+
+it.effect("lark connector authorize uses the selected region domain", () =>
+  withBots(
+    () =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const bot = yield* bots.create(baseInput({ name: "Lark region bot" }));
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "lark",
+          label: "Lark",
+        });
+        const requested: Array<string> = [];
+        const authorizeWithStubbedFetch = Effect.acquireUseRelease(
+          Effect.sync(() => {
+            const original = globalThis.fetch;
+            globalThis.fetch = (async (input: Parameters<typeof globalThis.fetch>[0]) => {
+              requested.push(
+                typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+              );
+              return new Response(JSON.stringify({ code: 0, msg: "ok" }), { status: 200 });
+            }) as typeof globalThis.fetch;
+            return original;
+          }),
+          () => connectors.authorize({ botId: bot.id, connectorId: connector.id }),
+          (original) =>
+            Effect.sync(() => {
+              globalThis.fetch = original;
+            }),
+        );
+        const result = yield* authorizeWithStubbedFetch;
+        assert.deepEqual(result, { status: "connected" });
+        assert.deepEqual(requested, [
+          "https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal",
+        ]);
+      }),
+    {
+      settings: {
+        botConnectors: {
+          larkRegion: "lark",
+          larkAppId: "cli_test",
+          larkAppSecret: "secret",
+          larkVerificationToken: "verify-me",
+        },
+      },
+    },
+  ),
+);
+
+it.effect("lark connector authorize defaults to the Feishu China domain", () =>
+  withBots(
+    () =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const bot = yield* bots.create(baseInput({ name: "Feishu region bot" }));
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "lark",
+          label: "Lark",
+        });
+        const requested: Array<string> = [];
+        const authorizeWithStubbedFetch = Effect.acquireUseRelease(
+          Effect.sync(() => {
+            const original = globalThis.fetch;
+            globalThis.fetch = (async (input: Parameters<typeof globalThis.fetch>[0]) => {
+              requested.push(
+                typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+              );
+              return new Response(JSON.stringify({ code: 0, msg: "ok" }), { status: 200 });
+            }) as typeof globalThis.fetch;
+            return original;
+          }),
+          () => connectors.authorize({ botId: bot.id, connectorId: connector.id }),
+          (original) =>
+            Effect.sync(() => {
+              globalThis.fetch = original;
+            }),
+        );
+        const result = yield* authorizeWithStubbedFetch;
+        assert.deepEqual(result, { status: "connected" });
+        assert.deepEqual(requested, [
+          "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        ]);
+      }),
+    {
+      settings: {
+        botConnectors: {
+          larkAppId: "cli_test",
+          larkAppSecret: "secret",
+          larkVerificationToken: "verify-me",
+        },
+      },
+    },
+  ),
+);
+
+it.effect("lark long connection events wake matching triggers without a verification token", () =>
+  withBots(
+    (harness) =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const bot = yield* bots.create(
+          baseInput({
+            name: "Lark long connection bot",
+            triggers: [
+              {
+                kind: "event",
+                source: "lark",
+                event: "mentioned",
+                prompt: "You were mentioned in Lark.",
+                target: "oc_chat1",
+                enabled: true,
+              },
+            ],
+          }),
+        );
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "lark",
+          label: "Lark",
+        });
+        const authorizeWithStubbedFetch = Effect.acquireUseRelease(
+          Effect.sync(() => {
+            const original = globalThis.fetch;
+            globalThis.fetch = (async () =>
+              new Response(JSON.stringify({ code: 0, msg: "ok" }), {
+                status: 200,
+              })) as typeof globalThis.fetch;
+            return original;
+          }),
+          () => connectors.authorize({ botId: bot.id, connectorId: connector.id }),
+          (original) =>
+            Effect.sync(() => {
+              globalThis.fetch = original;
+            }),
+        );
+        assert.deepEqual(yield* authorizeWithStubbedFetch, { status: "connected" });
+
+        const envelope = {
+          schema: "2.0",
+          header: { event_type: "im.message.receive_v1", app_id: "cli_test" },
+          event: {
+            sender: { sender_type: "user", sender_id: { open_id: "ou_1" } },
+            message: {
+              chat_id: "oc_chat1",
+              message_type: "text",
+              content: JSON.stringify({ text: "hello over the long connection" }),
+              mentions: [{ key: "@_user_1" }],
+            },
+          },
+        };
+        assert.deepEqual(yield* connectors.handleLarkLongConnectionEvent(envelope), { matched: 1 });
+        assert.lengthOf(harness.sentMessages, 1);
+        const sent = harness.sentMessages[0]?.text ?? "";
+        assert.include(sent, "You were mentioned in Lark.");
+        assert.include(sent, "hello over the long connection");
+
+        const otherApp = {
+          ...envelope,
+          header: { event_type: "im.message.receive_v1", app_id: "cli_other" },
+        };
+        assert.deepEqual(yield* connectors.handleLarkLongConnectionEvent(otherApp), {
+          matched: 0,
+        });
+        assert.lengthOf(harness.sentMessages, 1);
+      }),
+    {
+      settings: {
+        botConnectors: {
+          larkEventMode: "longConnection",
+          larkAppId: "cli_test",
+          larkAppSecret: "secret",
+        },
+      },
+    },
+  ),
+);
+
+it.effect("lark replies are delivered to the originating chat when the bot run finishes", () =>
+  withBots(
+    (harness) =>
+      Effect.gen(function* () {
+        const bots = yield* BotService.BotService;
+        const connectors = yield* BotConnectorService.BotConnectorService;
+        const sql = yield* SqlClient.SqlClient;
+        const bot = yield* bots.create(
+          baseInput({
+            name: "Lark reply bot",
+            triggers: [
+              {
+                kind: "event",
+                source: "lark",
+                event: "message",
+                prompt: "Answer in Lark.",
+                target: "oc_chat1",
+                enabled: true,
+              },
+            ],
+          }),
+        );
+        const connector = yield* connectors.create({
+          botId: bot.id,
+          kind: "lark",
+          label: "Lark",
+        });
+        yield* sql`
+          UPDATE bot_connectors SET auth_status = 'connected', external_id = 'cli_test'
+          WHERE connector_id = ${connector.id}
+        `;
+        const envelope = (messageId: string | undefined) => ({
+          schema: "2.0",
+          header: { event_type: "im.message.receive_v1", app_id: "cli_test" },
+          event: {
+            sender: { sender_type: "user", sender_id: { open_id: "ou_1" } },
+            message: {
+              chat_id: "oc_chat1",
+              ...(messageId === undefined ? {} : { message_id: messageId }),
+              message_type: "text",
+              content: JSON.stringify({ text: "ping" }),
+            },
+          },
+        });
+
+        assert.deepEqual(yield* connectors.handleLarkLongConnectionEvent(envelope("om_in_1")), {
+          matched: 1,
+        });
+        harness.finalReplies.set("run:1", "pong from the agent");
+
+        const requests: Array<{
+          readonly url: string;
+          readonly body: string;
+          readonly authorization: string;
+        }> = [];
+        const deliver = (runId: string) =>
+          Effect.acquireUseRelease(
+            Effect.sync(() => {
+              const original = globalThis.fetch;
+              globalThis.fetch = (async (
+                input: Parameters<typeof globalThis.fetch>[0],
+                init?: Parameters<typeof globalThis.fetch>[1],
+              ) => {
+                const url =
+                  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+                requests.push({
+                  url,
+                  body: typeof init?.body === "string" ? init.body : "",
+                  authorization: new Headers(init?.headers).get("authorization") ?? "",
+                });
+                if (url.endsWith("/open-apis/auth/v3/tenant_access_token/internal")) {
+                  return new Response(
+                    JSON.stringify({
+                      code: 0,
+                      msg: "ok",
+                      tenant_access_token: "t-token",
+                      expire: 7200,
+                    }),
+                    { status: 200 },
+                  );
+                }
+                return new Response(
+                  JSON.stringify({ code: 0, msg: "success", data: { message_id: "om_reply" } }),
+                  { status: 200 },
+                );
+              }) as typeof globalThis.fetch;
+              return original;
+            }),
+            () =>
+              connectors.deliverLarkRunReply({
+                threadId: bot.homeThreadId,
+                runId: runId as never,
+              }),
+            (original) =>
+              Effect.sync(() => {
+                globalThis.fetch = original;
+              }),
+          );
+
+        yield* deliver("run:1");
+        assert.lengthOf(requests, 2);
+        assert.equal(
+          requests[0]?.url,
+          "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        );
+        assert.equal(
+          requests[1]?.url,
+          "https://open.feishu.cn/open-apis/im/v1/messages/om_in_1/reply",
+        );
+        assert.equal(requests[1]?.authorization, "Bearer t-token");
+        assert.deepEqual(JSON.parse(requests[1]?.body ?? "{}"), {
+          msg_type: "interactive",
+          content: JSON.stringify({
+            schema: "2.0",
+            body: {
+              elements: [{ tag: "markdown", content: "pong from the agent" }],
+            },
+          }),
+        });
+
+        yield* deliver("run:1");
+        assert.lengthOf(requests, 2);
+
+        assert.deepEqual(yield* connectors.handleLarkLongConnectionEvent(envelope("om_in_2")), {
+          matched: 1,
+        });
+        harness.finalReplies.set("run:2", "[[NO_REPLY]]");
+        yield* deliver("run:2");
+        assert.lengthOf(requests, 2);
+
+        assert.deepEqual(yield* connectors.handleLarkLongConnectionEvent(envelope(undefined)), {
+          matched: 1,
+        });
+        harness.finalReplies.set("run:3", "sent without a source message");
+        yield* deliver("run:3");
+        assert.lengthOf(requests, 3);
+        assert.equal(
+          requests[2]?.url,
+          "https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=chat_id",
+        );
+        assert.deepEqual(JSON.parse(requests[2]?.body ?? "{}"), {
+          receive_id: "oc_chat1",
+          msg_type: "interactive",
+          content: JSON.stringify({
+            schema: "2.0",
+            body: {
+              elements: [{ tag: "markdown", content: "sent without a source message" }],
+            },
+          }),
+        });
+      }),
+    {
+      settings: {
+        botConnectors: {
+          larkEventMode: "longConnection",
+          larkAppId: "cli_test",
+          larkAppSecret: "secret",
         },
       },
     },

@@ -34,15 +34,28 @@ const make = Effect.gen(function* () {
     if (event.type !== "run.updated") return;
     if (!isRoomTerminal(event.payload.status)) return;
     const membership = yield* bots.forThread(event.threadId).pipe(Effect.orElseSucceed(() => null));
-    if (membership === null) return;
-    yield* bots.onRunTerminal(membership.bot.id, membership.role).pipe(
-      Effect.catchCause((cause) =>
-        Effect.logWarning("Bot turn-end memory sync failed", {
-          botId: membership.bot.id,
-          cause,
-        }),
-      ),
-    );
+    if (membership !== null) {
+      yield* bots.onRunTerminal(membership.bot.id, membership.role).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("Bot turn-end memory sync failed", {
+            botId: membership.bot.id,
+            cause,
+          }),
+        ),
+      );
+    }
+    if (Option.isSome(connectors)) {
+      yield* connectors.value
+        .deliverLarkRunReply({ threadId: event.threadId, runId: event.payload.id })
+        .pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Bot connector reply delivery failed", {
+              runId: event.payload.id,
+              cause,
+            }),
+          ),
+        );
+    }
   });
 
   const start: BotReactor["Service"]["start"] = Effect.fn("BotReactor.start")(function* () {

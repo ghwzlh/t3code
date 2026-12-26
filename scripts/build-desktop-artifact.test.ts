@@ -18,6 +18,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { fromYaml } from "@t3tools/shared/schemaYaml";
 
 import {
+  ancestorNodeModulesPaths,
   buildDesktopBundles,
   BundleNotSelfContainedError,
   BuildCommandFailedError,
@@ -234,6 +235,26 @@ const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture"
     return { stageDistDir } as const;
   },
 );
+
+// Windows user temp often sits below ~/node_modules, which the real bundle probe rejects.
+const isolatedProbeFileSystem = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  if (!(yield* HostProcess.isWindows)) return fs;
+  const env = yield* HostProcess.Environment;
+  const temp = env.TEMP || env.TMP;
+  const systemRoot = env.SystemRoot || env.SYSTEMROOT || env.windir;
+  if (!temp || !systemRoot) return fs;
+  for (const candidate of ancestorNodeModulesPaths(NodePath.join(temp, "probe"), NodePath.sep)) {
+    if (yield* fs.exists(candidate)) {
+      return FileSystem.FileSystem.of({
+        ...fs,
+        makeTempDirectoryScoped: (options) =>
+          fs.makeTempDirectoryScoped({ directory: NodePath.join(systemRoot, "Temp"), ...options }),
+      });
+    }
+  }
+  return fs;
+});
 
 it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   it.effect(
@@ -833,7 +854,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const error = yield* verifyPackagedBundleIsSelfContained({
           asarPath: path.join(fixture.packagedAppDir, "resources", WINDOWS_SERVER_ASAR_RESOURCE),
           verbose: false,
-        }).pipe(Effect.flip);
+        }).pipe(
+          Effect.provideServiceEffect(FileSystem.FileSystem, isolatedProbeFileSystem),
+          Effect.flip,
+        );
 
         assert.instanceOf(error, BundleNotSelfContainedError);
         assert.include(error.output, "t3code-deliberately-missing-package");
@@ -867,7 +891,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         });
         const error = yield* validateMacPackagedPayload({
           stageDistDir: fixture.stageDistDir,
-        }).pipe(Effect.flip);
+        }).pipe(
+          Effect.provideServiceEffect(FileSystem.FileSystem, isolatedProbeFileSystem),
+          Effect.flip,
+        );
 
         assert.instanceOf(error, BundleNotSelfContainedError);
         assert.include(error.output, "t3code-deliberately-missing-package");

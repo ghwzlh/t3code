@@ -1562,6 +1562,11 @@ export type CodexMcpToolApproval = typeof CodexMcpToolApproval.Type;
 export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string {
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
+export const LarkRegion = Schema.Literals(["feishu", "lark"]);
+export type LarkRegion = typeof LarkRegion.Type;
+export const LarkEventMode = Schema.Literals(["webhook", "longConnection"]);
+export type LarkEventMode = typeof LarkEventMode.Type;
+
 const BotConnectorClientId = Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("")));
 const BotConnectorSecret = SettingsSecretValue.pipe(Schema.withDecodingDefault(Effect.succeed("")));
 /** OAuth application credentials for Bot connectors; secrets live in the server secret store. */
@@ -1574,6 +1579,8 @@ export const BotConnectorOAuthSettings = Schema.Struct({
   slackAppConfigToken: BotConnectorSecret,
   googleClientId: BotConnectorClientId,
   googleClientSecret: BotConnectorSecret,
+  larkRegion: LarkRegion.pipe(Schema.withDecodingDefault(Effect.succeed("feishu" as const))),
+  larkEventMode: LarkEventMode.pipe(Schema.withDecodingDefault(Effect.succeed("webhook" as const))),
   larkAppId: BotConnectorClientId,
   larkAppSecret: BotConnectorSecret,
   larkVerificationToken: BotConnectorSecret,

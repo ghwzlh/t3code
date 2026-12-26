@@ -454,7 +454,7 @@ function BotDetails({
 
   return (
     <div className="scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
-      <div className="@container mx-auto flex max-w-4xl flex-col gap-4 p-4 sm:p-6">
+      <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
         {error || detailQuery.error ? (
           <p role="alert" className="text-sm text-destructive">
             {error ?? detailQuery.error}
@@ -468,50 +468,74 @@ function BotDetails({
           )
         ) : (
           <>
-            <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
+            <section className="flex flex-wrap items-center gap-4 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
               <BotGlyph bot={bot} />
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-base font-semibold">{bot.name}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-lg font-semibold tracking-tight">{bot.name}</h2>
+                  {bot.paused ? (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-2xs text-muted-foreground">
+                      {gt`Paused`}
+                    </span>
+                  ) : null}
+                </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {bot.setup.template ?? gt`Blank bot`}
-                  {bot.paused ? ` · ${gt`Paused`}` : ""}
                 </p>
               </div>
-              <Button size="sm" variant="outline" onClick={() => void togglePaused()}>
-                {bot.paused ? gt`Resume` : gt`Pause`}
-              </Button>
-              <Link
-                to="/$environmentId/$threadId"
-                params={{ environmentId, threadId: bot.homeThreadId }}
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium hover:bg-muted"
-              >
-                {gt`Open Home Chat`}
-              </Link>
-              <Button size="sm" variant="outline" onClick={() => void deleteSelected()}>
-                {confirmDelete ? gt`Confirm delete` : gt`Delete`}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => void togglePaused()}>
+                  {bot.paused ? gt`Resume` : gt`Pause`}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={
+                    <Link
+                      to="/$environmentId/$threadId"
+                      params={{ environmentId, threadId: bot.homeThreadId }}
+                    />
+                  }
+                >
+                  {gt`Open Home Chat`}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={confirmDelete ? "destructive" : "ghost-destructive"}
+                  onClick={() => void deleteSelected()}
+                >
+                  {confirmDelete ? gt`Confirm delete` : gt`Delete`}
+                </Button>
+              </div>
             </section>
 
             {bot.setup.firstSteps === undefined &&
             bot.setup.connectors.length === 0 &&
             bot.setup.eventsSuggested.length === 0 &&
-            bot.setup.needsSetup === undefined ? null : (
-              <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 text-xs">
-                <h3 className="text-sm font-semibold">{gt`Setup`}</h3>
+            bot.setup.needsSetup === undefined &&
+            bot.setup.schedulesOff.length === 0 ? null : (
+              <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 text-xs sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold">{gt`Setup`}</h3>
+                  {bot.setup.connectors.length === 0 ? null : (
+                    <span className="rounded-full border border-border/70 bg-background/60 px-2 py-0.5 text-2xs text-muted-foreground">
+                      {gt`Connectors`}: {bot.setup.connectors.join(", ")}
+                    </span>
+                  )}
+                  {bot.setup.schedulesOff.length === 0 ? null : (
+                    <span className="rounded-full border border-border/70 bg-background/60 px-2 py-0.5 text-2xs text-muted-foreground">
+                      {gt`Schedules turned off`}: {bot.setup.schedulesOff.join("; ")}
+                    </span>
+                  )}
+                </div>
                 {bot.setup.firstSteps === undefined ? null : (
-                  <p className="text-muted-foreground">{bot.setup.firstSteps}</p>
-                )}
-                {bot.setup.connectors.length === 0 ? null : (
-                  <p>
-                    {gt`Connectors`}: {bot.setup.connectors.join(", ")}
+                  <p className="max-w-3xl leading-5 text-muted-foreground">
+                    {bot.setup.firstSteps}
                   </p>
                 )}
                 {bot.setup.needsSetup === undefined ? null : (
-                  <p className="text-muted-foreground">{bot.setup.needsSetup}</p>
-                )}
-                {bot.setup.schedulesOff.length === 0 ? null : (
-                  <p>
-                    {gt`Schedules turned off`}: {bot.setup.schedulesOff.join("; ")}
+                  <p className="max-w-3xl rounded-lg border border-border/70 bg-muted/30 px-3 py-2 leading-5 text-muted-foreground">
+                    {bot.setup.needsSetup}
                   </p>
                 )}
                 {bot.setup.eventsSuggested.length === 0 ? null : (
@@ -520,13 +544,16 @@ function BotDetails({
                     {bot.setup.eventsSuggested.map((event) => {
                       const key = `${event.id ?? event.source}:${event.event}:${event.name}`;
                       return (
-                        <div key={key} className="flex flex-wrap items-center gap-2">
+                        <div
+                          key={key}
+                          className="flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/40 p-2"
+                        >
                           <span className="min-w-0 flex-1 truncate text-muted-foreground">
                             {event.name} ({event.source}.{event.event})
                           </span>
                           <Input
                             aria-label={gt`Repo, channel or calendar`}
-                            className="h-8 w-48"
+                            className="h-8 w-52"
                             placeholder={gt`Repo, channel or calendar`}
                             value={eventTargets[key] ?? ""}
                             onChange={(input) =>
@@ -554,121 +581,134 @@ function BotDetails({
               </section>
             )}
 
-            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
-              <h3 className="text-sm font-semibold">{gt`Home Chat`}</h3>
-              <p className="text-xs text-muted-foreground">
-                {gt`Send a message to the bot's Home thread. The reply appears in the thread.`}
-              </p>
-              <div className="flex gap-2">
-                <Textarea
-                  rows={2}
-                  value={chatText}
-                  placeholder={gt`Ask this bot anything...`}
-                  onChange={(event) => setChatText(event.currentTarget.value)}
-                />
-                <Button
-                  disabled={bot.paused || chatText.trim() === ""}
-                  onClick={() => void sendChat()}
-                >
-                  {gt`Send`}
-                </Button>
-              </div>
-            </section>
+            <div className="grid min-w-0 items-start gap-4 @min-[52rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <section className="grid min-w-0 content-start gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
+                <div className="grid gap-1">
+                  <h3 className="text-sm font-semibold">{gt`Home Chat`}</h3>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {gt`Send a message to the bot's Home thread. The reply appears in the thread.`}
+                  </p>
+                </div>
+                <div className="flex items-end gap-2">
+                  <Textarea
+                    rows={3}
+                    value={chatText}
+                    placeholder={gt`Ask this bot anything...`}
+                    onChange={(event) => setChatText(event.currentTarget.value)}
+                  />
+                  <Button
+                    disabled={bot.paused || chatText.trim() === ""}
+                    onClick={() => void sendChat()}
+                  >
+                    {gt`Send`}
+                  </Button>
+                </div>
+              </section>
 
-            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
-              <h3 className="text-sm font-semibold">{gt`Items`}</h3>
-              {items.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{gt`No open items.`}</p>
-              ) : (
-                <div className="grid gap-2">
-                  {items.map((item) => (
+              <section className="grid min-w-0 content-start gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
+                <h3 className="text-sm font-semibold">{gt`Items`}</h3>
+                {items.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                    {gt`No open items.`}
+                  </p>
+                ) : (
+                  <div className="grid gap-2">
+                    {items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="grid gap-1.5 rounded-lg border border-border/70 bg-background/40 p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate font-medium">{item.title}</span>
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-2xs">
+                            {m(botItemStatusLabels[item.status])}
+                          </span>
+                        </div>
+                        {item.note === "" ? null : (
+                          <p className="whitespace-pre-wrap text-muted-foreground">{item.note}</p>
+                        )}
+                        {item.ask === undefined ? null : (
+                          <div className="grid gap-1.5 rounded-md bg-muted/50 p-2">
+                            <p className="font-medium">{item.ask.question}</p>
+                            {item.ask.options === undefined ? null : (
+                              <p className="text-muted-foreground">
+                                {item.ask.options.join(" · ")}
+                                {item.ask.recommended === undefined
+                                  ? ""
+                                  : ` (${gt`Recommended`}: ${item.ask.recommended})`}
+                              </p>
+                            )}
+                            <div className="flex gap-2">
+                              <Input
+                                aria-label={gt`Answer`}
+                                value={answers[item.id] ?? ""}
+                                placeholder={gt`Your answer`}
+                                onChange={(event) =>
+                                  setAnswers((current) => ({
+                                    ...current,
+                                    [item.id]: event.currentTarget.value,
+                                  }))
+                                }
+                              />
+                              <Button size="sm" onClick={() => void sendAnswer(item)}>
+                                {gt`Answer`}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {suggestions.length === 0 ? null : (
+              <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
+                <h3 className="text-sm font-semibold">{gt`Suggestions`}</h3>
+                <div className="grid gap-2 @min-[48rem]:grid-cols-2">
+                  {suggestions.map((suggestion) => (
                     <div
-                      key={item.id}
-                      className="grid gap-1 rounded-lg border border-border/70 p-3 text-xs"
+                      key={suggestion.id}
+                      className="grid content-start gap-1.5 rounded-lg border border-border/70 bg-background/40 p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium">{item.title}</span>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-2xs">
-                          {m(botItemStatusLabels[item.status])}
-                        </span>
-                      </div>
-                      {item.note === "" ? null : (
-                        <p className="whitespace-pre-wrap text-muted-foreground">{item.note}</p>
-                      )}
-                      {item.ask === undefined ? null : (
-                        <div className="grid gap-1 rounded-md bg-muted/50 p-2">
-                          <p className="font-medium">{item.ask.question}</p>
-                          {item.ask.options === undefined ? null : (
-                            <p className="text-muted-foreground">
-                              {item.ask.options.join(" · ")}
-                              {item.ask.recommended === undefined
-                                ? ""
-                                : ` (${gt`Recommended`}: ${item.ask.recommended})`}
-                            </p>
-                          )}
-                          <div className="flex gap-2">
-                            <Input
-                              aria-label={gt`Answer`}
-                              value={answers[item.id] ?? ""}
-                              placeholder={gt`Your answer`}
-                              onChange={(event) =>
-                                setAnswers((current) => ({
-                                  ...current,
-                                  [item.id]: event.currentTarget.value,
-                                }))
-                              }
-                            />
-                            <Button size="sm" onClick={() => void sendAnswer(item)}>
-                              {gt`Answer`}
-                            </Button>
-                          </div>
+                        <span className="min-w-0 truncate font-medium">{suggestion.title}</span>
+                        <div className="flex shrink-0 gap-1">
+                          <Button
+                            size="sm"
+                            onClick={() => void actOnSuggestion(suggestion.id, "start")}
+                          >
+                            {gt`Start`}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void actOnSuggestion(suggestion.id, "dismiss")}
+                          >
+                            {gt`Dismiss`}
+                          </Button>
                         </div>
+                      </div>
+                      {suggestion.why === "" ? null : (
+                        <p className="text-muted-foreground">{suggestion.why}</p>
                       )}
+                      {suggestion.ask === "" ? null : <p>{suggestion.ask}</p>}
                     </div>
                   ))}
                 </div>
-              )}
-            </section>
-
-            {suggestions.length === 0 ? null : (
-              <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
-                <h3 className="text-sm font-semibold">{gt`Suggestions`}</h3>
-                {suggestions.map((suggestion) => (
-                  <div
-                    key={suggestion.id}
-                    className="grid gap-1 rounded-lg border border-border/70 p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{suggestion.title}</span>
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          onClick={() => void actOnSuggestion(suggestion.id, "start")}
-                        >
-                          {gt`Start`}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void actOnSuggestion(suggestion.id, "dismiss")}
-                        >
-                          {gt`Dismiss`}
-                        </Button>
-                      </div>
-                    </div>
-                    {suggestion.why === "" ? null : (
-                      <p className="text-muted-foreground">{suggestion.why}</p>
-                    )}
-                    {suggestion.ask === "" ? null : <p>{suggestion.ask}</p>}
-                  </div>
-                ))}
               </section>
             )}
 
-            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">{gt`Memory`}</h3>
-                <div className="flex gap-1">
+            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="grid gap-1">
+                  <h3 className="text-sm font-semibold">{gt`Memory`}</h3>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {gt`MEMORY.md notes are included in every wake and protected at turn end.`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1">
                   <Button
                     size="sm"
                     variant="outline"
@@ -687,69 +727,76 @@ function BotDetails({
                   </Button>
                 </div>
               </div>
-              <Textarea
-                aria-label={gt`Memory`}
-                rows={5}
-                value={memoryText}
-                onChange={(input) => setMemoryEdit(input.currentTarget.value)}
-              />
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {gt`MEMORY.md notes are included in every wake and protected at turn end.`}
-                </span>
-                <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={memoryEdit === null}
-                    onClick={() => setMemoryEdit(null)}
-                  >
-                    {gt`Reset`}
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={memoryEdit === null || memory === null}
-                    onClick={() => void saveMemory()}
-                  >
-                    {gt`Save memory`}
-                  </Button>
-                </div>
-              </div>
-              {history.length === 0 ? null : (
-                <div className="grid gap-1 text-xs">
-                  <p className="font-medium">{gt`Recent memory changes`}</p>
-                  {history.slice(0, 8).map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1"
+              <div
+                className={
+                  history.length === 0
+                    ? "grid gap-2"
+                    : "grid min-w-0 items-start gap-4 @min-[52rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
+                }
+              >
+                <div className="grid gap-2">
+                  <Textarea
+                    aria-label={gt`Memory`}
+                    rows={6}
+                    value={memoryText}
+                    onChange={(input) => setMemoryEdit(input.currentTarget.value)}
+                  />
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={memoryEdit === null}
+                      onClick={() => setMemoryEdit(null)}
                     >
-                      <span className="truncate text-muted-foreground">
-                        {entry.action} · {entry.actor} · {entry.createdAt}
-                      </span>
-                      <Button size="sm" variant="ghost" onClick={() => void undo(entry.id)}>
-                        {gt`Undo`}
-                      </Button>
-                    </div>
-                  ))}
+                      {gt`Reset`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={memoryEdit === null || memory === null}
+                      onClick={() => void saveMemory()}
+                    >
+                      {gt`Save memory`}
+                    </Button>
+                  </div>
                 </div>
-              )}
+                {history.length === 0 ? null : (
+                  <div className="grid content-start gap-1 text-xs">
+                    <p className="pb-1 font-medium">{gt`Recent memory changes`}</p>
+                    {history.slice(0, 8).map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1"
+                      >
+                        <span className="truncate text-muted-foreground">
+                          {entry.action} · {entry.actor} · {entry.createdAt}
+                        </span>
+                        <Button size="sm" variant="ghost" onClick={() => void undo(entry.id)}>
+                          {gt`Undo`}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
 
-            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
+            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
               <h3 className="text-sm font-semibold">{gt`Connectors`}</h3>
               {connectorMessage === null ? null : (
                 <p className="text-xs text-muted-foreground">{connectorMessage}</p>
               )}
               {connectors.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{gt`No connectors yet.`}</p>
+                <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                  {gt`No connectors yet.`}
+                </p>
               ) : (
                 <div className="grid gap-2">
                   {connectors.map((connector) => (
                     <div
                       key={connector.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border/70 p-3 text-xs"
+                      className="grid gap-2 rounded-lg border border-border/70 bg-background/40 p-3 text-xs"
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="grid min-w-0 gap-0.5">
                         <p className="truncate font-medium">
                           {connector.label} ({connector.kind}) · {connector.authStatus ?? "relay"}
                           {connector.accountLabel === undefined
@@ -760,84 +807,94 @@ function BotDetails({
                         {connector.lastError === undefined ? null : (
                           <p className="truncate text-destructive">{connector.lastError}</p>
                         )}
-                        <div className="mt-1 flex flex-wrap items-center gap-1">
-                          <Input
-                            aria-label={gt`Targets`}
-                            className="h-8 w-56"
-                            placeholder={gt`repos, teams, channels or calendars`}
-                            value={
-                              connectorTargets[connector.id] ?? (connector.targets ?? []).join(", ")
-                            }
-                            onChange={(input) =>
-                              setConnectorTargets((current) => ({
-                                ...current,
-                                [connector.id]: input.currentTarget.value,
-                              }))
-                            }
-                          />
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              void saveTargets(
-                                connector.id,
-                                connectorTargets[connector.id] ??
-                                  (connector.targets ?? []).join(", "),
-                              )
-                            }
-                          >
-                            {gt`Save targets`}
-                          </Button>
-                          <Button size="sm" onClick={() => void authorize(connector.id)}>
-                            {gt`Authorize`}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void removeConnector(connector.id)}
-                          >
-                            {gt`Remove`}
-                          </Button>
-                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Input
+                          aria-label={gt`Targets`}
+                          className="h-8 w-56"
+                          placeholder={gt`repos, teams, channels or calendars`}
+                          value={
+                            connectorTargets[connector.id] ?? (connector.targets ?? []).join(", ")
+                          }
+                          onChange={(input) =>
+                            setConnectorTargets((current) => ({
+                              ...current,
+                              [connector.id]: input.currentTarget.value,
+                            }))
+                          }
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            void saveTargets(
+                              connector.id,
+                              connectorTargets[connector.id] ??
+                                (connector.targets ?? []).join(", "),
+                            )
+                          }
+                        >
+                          {gt`Save targets`}
+                        </Button>
+                        <Button size="sm" onClick={() => void authorize(connector.id)}>
+                          {gt`Authorize`}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void removeConnector(connector.id)}
+                        >
+                          {gt`Remove`}
+                        </Button>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <BotSelect
-                  compact
-                  label={gt`Connector type`}
-                  value={connectorKind}
-                  options={["webhook", "slack", "linear", "github", "gitlab", "google", "lark"].map(
-                    (kind) => ({
+              <div className="grid gap-2 border-t border-border/70 pt-3 text-xs">
+                <div className="flex flex-wrap items-end gap-2">
+                  <BotSelect
+                    compact
+                    label={gt`Connector type`}
+                    value={connectorKind}
+                    options={[
+                      "webhook",
+                      "slack",
+                      "linear",
+                      "github",
+                      "gitlab",
+                      "google",
+                      "lark",
+                    ].map((kind) => ({
                       value: kind,
                       label: kind,
-                    }),
-                  )}
-                  onChange={setConnectorKind}
-                />
-                <Button size="sm" variant="outline" onClick={() => void addConnector()}>
-                  {gt`Add connector`}
-                </Button>
-                <span className="text-muted-foreground">
+                    }))}
+                    onChange={setConnectorKind}
+                  />
+                  <Button size="sm" variant="outline" onClick={() => void addConnector()}>
+                    {gt`Add connector`}
+                  </Button>
+                </div>
+                <p className="max-w-4xl leading-5 text-muted-foreground">
                   {gt`Post events to the connector URL with ?event=<name> and optional payload fields source, from, target, text. GitHub, GitLab, Slack, Lark and Linear connectors are inbound event relays. Google events are local triggers when available.`}
-                </span>
+                </p>
               </div>
             </section>
 
-            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4">
+            <section className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-card/40 p-4 sm:p-5">
               <h3 className="text-sm font-semibold">{gt`Triggers`}</h3>
               {triggers.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{gt`No scheduled triggers.`}</p>
+                <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                  {gt`No scheduled triggers.`}
+                </p>
               ) : (
                 <div className="grid gap-2">
                   {triggers.map((trigger) => (
                     <div
                       key={trigger.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border/70 p-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/40 p-3 text-xs"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{trigger.title}</p>
                         <p className="text-muted-foreground">
                           {trigger.kind === "event"
@@ -872,7 +929,7 @@ function BotDetails({
                   ))}
                 </div>
               )}
-              <div className="grid gap-1 rounded-lg border border-border/70 p-3 text-xs @min-[44rem]:grid-cols-[8rem_8rem_1fr_8rem_auto] @min-[44rem]:items-center">
+              <div className="grid gap-1 rounded-lg border border-dashed border-border/70 p-3 text-xs @min-[52rem]:grid-cols-[8rem_8rem_1fr_8rem_auto] @min-[52rem]:items-center">
                 <Input
                   aria-label={gt`Event source`}
                   placeholder={gt`source (slack)`}

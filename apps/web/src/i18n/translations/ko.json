@@ -12402,14 +12402,7 @@
   "0236c84b0fdb5a6d": "Fork Conversation From (optional)",
   "1c8016e5ab241834": "Start fresh (empty history)",
   "62caaf88cfe9c5d5": "Spawning...",
-  "20a7be030694e34c": [
-    "Spawn ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Workers"
-  ],
+  "20a7be030694e34c": ["Spawn ", { "i": 1, "v": "v" }, " Workers"],
   "1c82cede8212cc92": "Spawn Worker",
   "39c8ebda90ef4f77": ["Archive #", ["channel"]],
   "e904777a7570a709": "channel-name",
@@ -12418,14 +12411,7 @@
   "411bf366fb832c7c": ["Reply to @", ["sender"]],
   "6613ea680899f59a": ["Post to #", ["channel"], "... (Cmd/Ctrl+Enter to send)"],
   "89f4a402d3162341": "Read-only mode",
-  "fe36778a8f4690cd": [
-    "All (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
+  "fe36778a8f4690cd": ["All (", { "i": 1, "v": "v" }, ")"],
   "c0beddfa1f2c9a0b": "Channel",
   "a65ad03dda72be9a": "All",
   "bc6cc3c6881bb16a": "Follow",
@@ -12450,20 +12436,8 @@
   "bb48cde32e9806cb": "Close inspector",
   "fcbe439797124da1": "Inherited",
   "9a06fd459ce858b9": "Live",
-  "a96f5141bacfbf86": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " events"
-  ],
-  "2e4bf519ce1fe6ef": [
-    "span ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "a96f5141bacfbf86": [{ "i": 1, "v": "v" }, " events"],
+  "2e4bf519ce1fe6ef": ["span ", { "i": 1, "v": "v" }],
   "517506611a6a28e0": "Hive",
   "38a46867af3fe370": "Mentions",
   "ed329d3bdeb863e3": "All channels",
@@ -12476,54 +12450,18 @@
   "f27172d9b80327c8": "@mention traffic",
   "ff1728d6a7065373": "Working",
   "ee2e4562ff3c6874": "Waiting",
-  "3f9d3b0d69588bfa": [
-    "Model: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "3f9d3b0d69588bfa": ["Model: ", { "i": 1, "v": "v" }],
   "0401df9aa35bf772": "Reusable: wakes on @mention",
   "bd70e60adbfeef8c": "Sent:",
   "a245eaf4e4794b84": "Received:",
   "6b7d91e89aafa124": "Open Thread",
-  "637d610447e1076c": [
-    "Mention @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "637d610447e1076c": ["Mention @", { "i": 1, "v": "v" }],
   "5fa4384db1054a12": "Filter Board",
   "703247951d83bf3b": "Search members...",
-  "fc7a0f1c7ea6a5fb": [
-    "Roster (",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ")"
-  ],
+  "fc7a0f1c7ea6a5fb": ["Roster (", { "i": 1, "v": "v" }, ")"],
   "eedf21d26d8b52ac": "Add Worker",
-  "7d4b7dc95e3b8506": [
-    "by @",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ff0552ba1a3d12a": [
-    "read #",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · post #",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "7d4b7dc95e3b8506": ["by @", { "i": 1, "v": "v" }],
+  "5ff0552ba1a3d12a": ["read #", { "i": 1, "v": "v" }, " · post #", { "i": 2, "v": "v" }],
   "58a56cb3f0905132": "Show more",
   "7c17e4fe787ba92a": "Mention",
   "4b663b16039af6c0": "Poke",
@@ -12535,39 +12473,10 @@
   "ece5e10bd5b5769d": "Saving...",
   "7981f22c62b23205": "Save Goal",
   "44c3ff9072850e5f": "No goal summary yet. Add a short line to keep workers aligned.",
-  "38696ce098e3fb58": [
-    "Done ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " / ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "96e533d1e8319bf6": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " working"
-  ],
-  "60d0b30642b6a0bc": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " waiting"
-  ],
-  "05577a4c32ba0980": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " done"
-  ],
+  "38696ce098e3fb58": ["Done ", { "i": 1, "v": "v" }, " / ", { "i": 2, "v": "v" }],
+  "96e533d1e8319bf6": [{ "i": 1, "v": "v" }, " working"],
+  "60d0b30642b6a0bc": [{ "i": 1, "v": "v" }, " waiting"],
+  "05577a4c32ba0980": [{ "i": 1, "v": "v" }, " done"],
   "2984f2fc750478b4": "Workstreams",
   "eb0017a0272bb322": "Add workers or update the swarm plan to see workstream cards here.",
   "aac7477bd43fae15": "Recent Milestones & Stalls",
@@ -12589,56 +12498,16 @@
   "256d2bde1a1c994f": "Failed to load Swarm state.",
   "7db615c5ad14576a": "Enable Swarm Mode",
   "03fcb353b7144e75": "Orchestrate parallel worker agents on a shared board",
-  "ca36d8dd8a8f4d92": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Coordinator + Workers:"
-    },
-    " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."
-  ],
-  "4b41287aff44cf1f": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Shared Board:"
-    },
-    " Sequenced",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "#seq"
-    },
-    " feed with ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": "@mention"
-    },
-    " wakeups, channels, and progress tracking."
-  ],
-  "d3d9fafaf03dbadb": [
-    {
-      "t": "strong",
-      "i": 1,
-      "c": "Live Graph:"
-    },
-    " Visualize spawn hierarchy and real-time communication flow."
-  ],
+  "ca36d8dd8a8f4d92": [{ "t": "strong", "i": 1, "c": "Coordinator + Workers:" }, " Spawn specialist agents (and nested helpers) with isolated or shared workspaces."],
+  "4b41287aff44cf1f": [{ "t": "strong", "i": 1, "c": "Shared Board:" }, " Sequenced", " ", { "t": "code", "i": 2, "c": "#seq" }, " feed with ", { "t": "code", "i": 3, "c": "@mention" }, " wakeups, channels, and progress tracking."],
+  "d3d9fafaf03dbadb": [{ "t": "strong", "i": 1, "c": "Live Graph:" }, " Visualize spawn hierarchy and real-time communication flow."],
   "d3f299150f9ea6cd": "Title (optional)",
   "64fada4a72faa6c2": "Goal (optional)",
   "3db518ea623cce45": "Enabling Swarm...",
   "6e1cf7870eb5af9c": "Paused",
   "496f4b9a48eba645": "Completed",
   "9e0e71048f2e77ca": "Archived",
-  "0d7c368663b8725b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " active"
-  ],
+  "0d7c368663b8725b": [{ "i": 1, "v": "v" }, " active"],
   "ea49e0c77cca0c5c": "Stall monitor",
   "45492b1b799cf6e2": "Failed to spawn worker.",
   "897ce2e9b88a89c3": "e.g. backend, verifier, ui-polish",
@@ -12687,16 +12556,7 @@
   "077b5b3be286cb2f": "Quit T3 Code",
   "c2f8792f35784b55": [["provider"], ": usage access required"],
   "eb8d5e243257747d": [["provider"], ": quota unavailable"],
-  "3f49815569db0181": [
-    ["provider"],
-    " · ",
-    ["environment"],
-    " · ",
-    ["window"],
-    ": ",
-    ["percent"],
-    "% used"
-  ],
+  "3f49815569db0181": [["provider"], " · ", ["environment"], " · ", ["window"], ": ", ["percent"], "% used"],
   "2e228b01cd98151c": "아직 답변이 없습니다.",
   "3aae2403b5b8791e": "Loading reply…",
   "1de9032a5496f9c2": "Last 7 days",
@@ -13119,7 +12979,6 @@
   "9db1475fac17c758": "Google Client ID",
   "c01cfa2f06cbe0bc": "Google Client Secret",
   "b7c9c3787a311aab": "Lark app",
-  "ecff8dbdd40b2c67": "Create a Lark custom app, add the Lark Events request URL above as its event subscription request URL, subscribe to message and reaction events, then paste its App ID, App Secret and Verification Token here. Add the Encrypt Key only if encryption is enabled; leave it empty to receive plaintext events.",
   "e75b8d951a3e7692": "Lark App ID",
   "dfc80918dbd3d6b7": "Lark App Secret",
   "7038a1f6821edfed": "Lark Verification Token",
@@ -13130,5 +12989,27 @@
   "40a2709515e6f09e": [["count"], "개의 메시지"],
   "23a844fc7765ffcd": ["Cron: ", ["expression"]],
   "17f64e2dadeaf41b": "에이전트 대화방",
+  "d7004da434784330": "Lark bug intake",
+  "e564d010eb2d6db5": "Turns bug reports in Lark into tracked issue drafts.",
+  "b8757c7d5886eaca": "Reads the Lark chat you pick and drafts an issue with repro steps for each new bug report. It files them only after you approve.",
+  "8b81d2f26745eee5": "When someone posts a bug in your Lark chat: draft an issue",
+  "ed10f383655b973a": "Lark events only wake this bot here: it drafts issues in Home Chat and never posts back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  "1757bf1f28163681": "Lark incident notes",
+  "d96b5325354af57e": "Keeps a timeline from an incident chat in Lark and drafts the write-up.",
+  "471520e2f80e0f52": "Follows the incident chat you pick in Lark, keeps a timestamped timeline, and drafts a blameless write-up when it's over.",
+  "f62480facd579011": "When someone posts in an incident Lark chat: add it to the timeline",
+  "6457b6e8fcb3c45e": "Lark events only wake this bot here: the timeline and write-up stay in Home Chat. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  "4a666faa8f1f895b": "Lark mention assistant",
+  "f6e6bc26938aaca9": "Answers when someone @mentions the bot in Lark and reports here.",
+  "f130dab811a02732": "When someone @mentions the bot in a Lark chat you pick, it pulls together an answer or summary and posts it here. Replies stay in Home Chat; it never posts back to Lark.",
+  "2f90e7d69ef0b902": "When someone @mentions the bot in Lark: answer and report here",
+  "c88cefd266e2b29c": "Lark events only wake this bot here: replies are never sent back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  "66771167616e2d5d": "Pick Feishu (China) for an app on open.feishu.cn or Lark (International) for an app on open.larksuite.com. Create a Lark custom app, subscribe to message and reaction events, then paste its App ID and App Secret here. With Webhook delivery, add the Lark Events request URL above as the event subscription request URL and add the Verification Token. With Long connection, choose \"Use long connection to receive events\" in the Lark console instead and leave the Verification Token empty; the server connects out to Lark and no public URL is needed. Add the Encrypt Key only if webhook encryption is enabled; leave it empty to receive plaintext events.",
+  "ce237c1bca5d6d3b": "Lark region",
+  "298f5402ce9cb7d3": "Lark (International)",
+  "618c5ec1e36b5fde": "Feishu (China)",
+  "70e82d252ae13873": "Lark event delivery",
+  "82a864914eb01878": "Long connection (no public URL)",
+  "6eba927997711c0a": "Webhook (request URL)",
   "35ec87449559ba42": "설정"
 }

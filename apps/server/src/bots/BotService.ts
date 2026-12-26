@@ -49,6 +49,7 @@ import { isRoomMemberThreadId } from "@t3tools/contracts/rooms";
 import { parseCronExpression } from "../scheduledTasks/Schedule.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import {
   botSlug,
@@ -71,6 +72,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
@@ -527,6 +529,37 @@ const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const random = yield* SecureRandom.SecureRandom;
   const changes = yield* PubSub.unbounded<BotId>();
+  const secretStore = yield* Effect.serviceOption(ServerSecretStore.ServerSecretStore);
+
+  const removeBotConnectors = Effect.fn("BotService.removeBotConnectors")(function* (botId: BotId) {
+    const rows = yield* sql<{ connector_id: string }>`
+        SELECT connector_id FROM bot_connectors WHERE bot_id = ${botId}
+      `.pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<{ readonly connector_id: string }>));
+    for (const row of rows) {
+      yield* sql`DELETE FROM bot_connector_oauth_states WHERE connector_id = ${row.connector_id}`.pipe(
+        Effect.ignore,
+      );
+      yield* sql`DELETE FROM bot_connector_deliveries WHERE connector_id = ${row.connector_id}`.pipe(
+        Effect.ignore,
+      );
+      yield* sql`DELETE FROM bot_connector_poll_state WHERE connector_id = ${row.connector_id}`.pipe(
+        Effect.ignore,
+      );
+      yield* sql`DELETE FROM bot_connector_replies WHERE connector_id = ${row.connector_id}`.pipe(
+        Effect.ignore,
+      );
+      if (Option.isSome(secretStore)) {
+        const encoded = Buffer.from(row.connector_id, "utf8").toString("base64url");
+        yield* secretStore.value
+          .remove(`bot-connector-${encoded}-webhook-secret`)
+          .pipe(Effect.orElseSucceed(() => undefined));
+        yield* secretStore.value
+          .remove(`bot-connector-${encoded}-oauth`)
+          .pipe(Effect.orElseSucceed(() => undefined));
+      }
+    }
+    yield* sql`DELETE FROM bot_connectors WHERE bot_id = ${botId}`.pipe(Effect.ignore);
+  });
 
   const nextUuid = (message: string) =>
     random.uuidV4().pipe(Effect.mapError(asBotError("unavailable", message)));
@@ -630,6 +663,7 @@ const make = Effect.gen(function* () {
       yield* sql`DELETE FROM bot_memory_state WHERE bot_id = ${botId}`.pipe(Effect.ignore);
       yield* sql`DELETE FROM bot_memory_history WHERE bot_id = ${botId}`.pipe(Effect.ignore);
       yield* sql`DELETE FROM bot_suggestions WHERE bot_id = ${botId}`.pipe(Effect.ignore);
+      yield* removeBotConnectors(botId);
       yield* sql`DELETE FROM bots WHERE bot_id = ${botId}`.pipe(Effect.ignore);
       yield* fileSystem.remove(folderPath, { recursive: true }).pipe(Effect.ignore);
     });
@@ -784,6 +818,7 @@ const make = Effect.gen(function* () {
     yield* sql`DELETE FROM bot_memory_state WHERE bot_id = ${botId}`.pipe(Effect.ignore);
     yield* sql`DELETE FROM bot_memory_history WHERE bot_id = ${botId}`.pipe(Effect.ignore);
     yield* sql`DELETE FROM bot_suggestions WHERE bot_id = ${botId}`.pipe(Effect.ignore);
+    yield* removeBotConnectors(botId);
     yield* sql`DELETE FROM bots WHERE bot_id = ${botId}`.pipe(
       Effect.mapError(asBotError("unavailable", "Could not delete the bot.")),
     );

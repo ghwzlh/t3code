@@ -176,6 +176,36 @@ const messages = [
   msg("Before each meeting, the issues, pull requests and docs it's about."),
   msg("Looks at today's calendar and writes a short prep note for each meeting."),
   msg("15 minutes before a meeting: prep note"),
+
+  msg("Lark bug intake"),
+  msg("Turns bug reports in Lark into tracked issue drafts."),
+  msg(
+    "Reads the Lark chat you pick and drafts an issue with repro steps for each new bug report. It files them only after you approve.",
+  ),
+  msg("When someone posts a bug in your Lark chat: draft an issue"),
+  msg(
+    "Lark events only wake this bot here: it drafts issues in Home Chat and never posts back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  ),
+
+  msg("Lark incident notes"),
+  msg("Keeps a timeline from an incident chat in Lark and drafts the write-up."),
+  msg(
+    "Follows the incident chat you pick in Lark, keeps a timestamped timeline, and drafts a blameless write-up when it's over.",
+  ),
+  msg("When someone posts in an incident Lark chat: add it to the timeline"),
+  msg(
+    "Lark events only wake this bot here: the timeline and write-up stay in Home Chat. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  ),
+
+  msg("Lark mention assistant"),
+  msg("Answers when someone @mentions the bot in Lark and reports here."),
+  msg(
+    "When someone @mentions the bot in a Lark chat you pick, it pulls together an answer or summary and posts it here. Replies stay in Home Chat; it never posts back to Lark.",
+  ),
+  msg("When someone @mentions the bot in Lark: answer and report here"),
+  msg(
+    "Lark events only wake this bot here: replies are never sent back to Lark. Add a Lark connector, authorize it in Settings → Bot connectors, and set the chat ID as the target.",
+  ),
 ];
 const bySource = new Map(messages.map((message) => [mSource(message), message]));
 
