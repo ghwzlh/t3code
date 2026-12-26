@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, RoomId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomId } from "@t3tools/contracts/rooms";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

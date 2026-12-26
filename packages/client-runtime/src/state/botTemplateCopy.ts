@@ -1,4 +1,4 @@
-import type { BotTemplateSummary } from "@t3tools/contracts";
+import type { BotTemplateSummary } from "@t3tools/contracts/bots";
 import { mSource, msg, type M } from "gt-i18n";
 
 // Match the server's exact wording so a newer server can change a template without showing stale instructions.

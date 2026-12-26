@@ -1,4 +1,5 @@
-import type { EnvironmentId, Swarm, SwarmScreenshot } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { Swarm, SwarmScreenshot } from "@t3tools/contracts/swarm";
 import { T, useGT, Var } from "gt-react";
 import {
   AlertTriangleIcon,

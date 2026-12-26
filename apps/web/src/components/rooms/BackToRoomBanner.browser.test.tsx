@@ -1,4 +1,5 @@
-import { EnvironmentId, RoomId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { RoomId } from "@t3tools/contracts/rooms";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../../test/render";

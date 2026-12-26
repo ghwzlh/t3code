@@ -1,14 +1,11 @@
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ProviderOptionSelection,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import * as Settings from "../../hooks/useSettings";
 import { page, userEvent } from "vite-plus/test/browser";
 

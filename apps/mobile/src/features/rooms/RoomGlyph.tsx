@@ -1,4 +1,4 @@
-import { roomAccentHex, type RoomMemberStatus } from "@t3tools/contracts";
+import { roomAccentHex, type RoomMemberStatus } from "@t3tools/contracts/rooms";
 import { roomRoleDisplay, roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
 import { useMessages } from "gt-react-native";
 import { View } from "react-native";

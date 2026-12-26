@@ -7,16 +7,16 @@ import {
   RoomActivity,
   type RoomMemory,
   RoomMessageId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type { SqlClient } from "effect/sql/SqlClient";
+import type * as SqlClient from "effect/sql/SqlClient";
 
 import { type ActivityRow, roomActivityFromRow } from "./roomActivity.ts";
 
 const decodeSources = Schema.decodeSync(Schema.fromJsonString(Schema.Array(RoomMessageId)));
 const encodeActivity = Schema.encodeSync(Schema.fromJsonString(RoomActivity));
-export function makeRoomCollaboration(sql: SqlClient) {
+export function makeRoomCollaboration(sql: SqlClient.SqlClient) {
   const snapshot = Effect.fnUntraced(function* (room: Room, before = room.nextSequence) {
     const first = room.messages[0]?.sequence ?? before;
     const rows = yield* sql<

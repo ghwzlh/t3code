@@ -1,4 +1,4 @@
-import type { Room, RoomActivity, RoomFrame, RoomMessage } from "@t3tools/contracts";
+import type { Room, RoomActivity, RoomFrame, RoomMessage } from "@t3tools/contracts/rooms";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

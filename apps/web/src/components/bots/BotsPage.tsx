@@ -2,13 +2,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { botItemStatusLabels } from "@t3tools/client-runtime/state/bots";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
-import {
-  BotId,
-  roomAccentHex,
-  type Bot,
-  type BotItem,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { BotId, type Bot, type BotItem } from "@t3tools/contracts/bots";
+import { roomAccentHex } from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { BotIcon, PlusIcon } from "lucide-react";

@@ -1,6 +1,7 @@
 import type { ThreadListStatusInput } from "@t3tools/client-runtime/state/thread-status";
 import { roomMemberActivity, roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
-import type { EnvironmentId, Room } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { Room } from "@t3tools/contracts/rooms";
 import { Link } from "@tanstack/react-router";
 import { memberRun, roomDeliveryLabel } from "@t3tools/client-runtime/state/rooms";
 import { useGT, useMessages } from "gt-react";

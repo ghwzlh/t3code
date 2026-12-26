@@ -1,11 +1,7 @@
-import {
-  RoomError,
-  OrchestratorMcpThreadReadResult,
-  type EnvironmentId,
-  type RoomMember,
-  type RunId,
-  type OrchestrationV2RunStatus,
-} from "@t3tools/contracts";
+import { RoomError, type RoomMember } from "@t3tools/contracts/rooms";
+import { OrchestratorMcpThreadReadResult } from "@t3tools/contracts/orchestratorMcp";
+import { type EnvironmentId, type RunId } from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import type { PeerMcpClient } from "../peer/PeerMcpClient.ts";
 

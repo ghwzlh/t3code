@@ -1,12 +1,5 @@
-import {
-  NonNegativeInt,
-  RoomError,
-  ThreadId,
-  RunId,
-  type Room,
-  type RoomId,
-  type RoomMember,
-} from "@t3tools/contracts";
+import { NonNegativeInt, ThreadId, RunId } from "@t3tools/contracts/baseSchemas";
+import { RoomError, type Room, type RoomId, type RoomMember } from "@t3tools/contracts/rooms";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

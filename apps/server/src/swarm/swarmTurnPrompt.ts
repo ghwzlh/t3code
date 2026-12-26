@@ -1,13 +1,11 @@
+import { IsoDateTime, type ProjectId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  IsoDateTime,
-  type ModelSelection,
-  type ProjectId,
   type Swarm,
   SwarmId,
   type SwarmPlan,
-  type ThreadId,
   isSwarmWorkerThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

@@ -1,5 +1,6 @@
 import { roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
-import type { EnvironmentId, RoomId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { RoomId } from "@t3tools/contracts/rooms";
 import { useAtomValue } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";

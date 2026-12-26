@@ -7,9 +7,9 @@ import {
 import {
   ROOM_STORAGE_WARNING_BYTES,
   type RoomStorageAction,
-  type EnvironmentId,
   type RoomId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 import { formatBytes } from "../../lib/formatBytes";

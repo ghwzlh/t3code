@@ -1,10 +1,6 @@
-import {
-  RoomId,
-  type EnvironmentId,
-  type RoomListResult,
-  type RoomSummary,
-} from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import { RoomId, type RoomListResult, type RoomSummary } from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it } from "vite-plus/test";
 
 import { mergeRoomOverviews, roomOverviewKey } from "./roomsOverview";

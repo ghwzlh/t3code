@@ -7,14 +7,15 @@ import {
   BotId,
   botHomeThreadId,
   isBotThreadId,
-  isRoomMemberThreadId,
-  ProjectId,
-  ProviderInstanceId,
-  ScheduledTaskId,
   type BotCreateInput,
+} from "@t3tools/contracts/bots";
+import { isRoomMemberThreadId } from "@t3tools/contracts/rooms";
+import { ProjectId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
   type ScheduledTask,
   type ScheduledTaskUpsertInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/scheduledTask";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -167,6 +168,7 @@ const withBots = <A, E>(
 
     const managedFolderLayer = Layer.succeed(ManagedProjectFolders.ManagedProjectFolders, {
       scratchRoot: Effect.succeedNone,
+      relocateScratchProject: Effect.void,
       settledScratchRoot: Effect.succeedNone,
       ensureScratchProject: Effect.succeed({ projectId: ProjectId.make("project:scratch") }),
       isScratchProject: () => Effect.succeed(true),

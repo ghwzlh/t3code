@@ -1,6 +1,6 @@
+import { NonNegativeInt, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
-  NonNegativeInt,
-  OrchestratorMcpFailure,
   SwarmChannel,
   SwarmChannelName,
   SwarmMember,
@@ -9,9 +9,10 @@ import {
   SwarmNewWorkerWorkspace,
   SwarmPlan,
   SwarmStatus,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
+} from "@t3tools/contracts/swarm";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as Schema from "effect/Schema";
 
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";

@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import type { EnvironmentId, RoomRoleId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomRoleId } from "@t3tools/contracts/rooms";
 import { ROOM_STARTER_ROLES, roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import { useGT, useMessages } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";

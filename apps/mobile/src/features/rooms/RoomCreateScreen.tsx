@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId, RoomRoleId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomRoleId } from "@t3tools/contracts/rooms";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";

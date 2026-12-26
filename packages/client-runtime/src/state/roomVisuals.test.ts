@@ -1,4 +1,5 @@
-import { EnvironmentId, ROOM_INSTRUCTIONS_MAX_BYTES, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ROOM_INSTRUCTIONS_MAX_BYTES } from "@t3tools/contracts/rooms";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ThreadListStatusInput } from "./threadStatus.ts";

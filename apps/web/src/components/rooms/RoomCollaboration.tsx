@@ -1,4 +1,5 @@
-import type { Room, EnvironmentId } from "@t3tools/contracts";
+import type { Room } from "@t3tools/contracts/rooms";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   roomDeliveryLabel,
   memberRun,

@@ -1,14 +1,12 @@
+import { IsoDateTime, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
-  IsoDateTime,
-  type ModelSelection,
-  ProjectId,
-  ProviderInstanceId,
   SWARM_COORDINATOR_NAME,
   SWARM_DEFAULT_CHANNEL,
   SWARM_WS_METHODS,
   type SwarmModelOption,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";

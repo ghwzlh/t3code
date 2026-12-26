@@ -1,5 +1,5 @@
 import { turnItemOutputText } from "../work-log/itemDetail.ts";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { commandDisplayText } from "../work-log/commandLabel.ts";
 import { summarizeToolGroup, type WorkLogPresentationEntry } from "../work-log/presentation.ts";
 import { toolCountLabel } from "../work-log/toolCount.ts";
@@ -15,8 +15,8 @@ import {
   type RoomStorageReport,
   type RoomMessage,
   type RoomRoleSaveInput,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import {
   createEnvironmentRpcCommand,
@@ -25,7 +25,8 @@ import {
 } from "./runtime.ts";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Stream from "effect/Stream";
 
 export function createRoomEnvironmentAtoms<R, E>(
@@ -986,7 +987,7 @@ export function roomHistoryPage(
 }
 
 import type { EnvironmentProject } from "./models.ts";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 export function roomProjectOptions(
   projects: readonly EnvironmentProject[],
   environmentId: EnvironmentId,

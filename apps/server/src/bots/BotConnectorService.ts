@@ -10,8 +10,8 @@ import {
   BotError,
   BotId,
   type BotConnectorListResult,
-  type ServerSettings as ServerSettingsType,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bots";
+import { type ServerSettings as ServerSettingsType } from "@t3tools/contracts/settings";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -26,7 +26,7 @@ import * as NodeCrypto from "node:crypto";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SourceControlSignIn from "../sourceControl/SourceControlSignIn.ts";
-import { IssueTrackerKind } from "@t3tools/contracts";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
 import { issueTrackerSecretName } from "../issue/IssueTrackerHostLive.ts";
 import * as BotService from "./BotService.ts";
 

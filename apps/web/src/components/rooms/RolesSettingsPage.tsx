@@ -4,7 +4,8 @@ import {
   roomRoleDisplay,
   type RoomStarterRole,
 } from "@t3tools/client-runtime/state/room-visuals";
-import type { EnvironmentId, RoomRole } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomRole } from "@t3tools/contracts/rooms";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";

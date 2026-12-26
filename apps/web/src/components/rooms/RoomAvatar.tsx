@@ -1,4 +1,4 @@
-import { roomAccentHex, type RoomMemberStatus } from "@t3tools/contracts";
+import { roomAccentHex, type RoomMemberStatus } from "@t3tools/contracts/rooms";
 import {
   ROOM_STARTER_ROLES,
   roomGlyphLabel,

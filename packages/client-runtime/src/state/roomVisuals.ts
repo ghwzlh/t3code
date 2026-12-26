@@ -1,11 +1,10 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   RoomAccentColor,
   Room,
   RoomMemberStatus,
   RoomMessageSender,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import { type M, mSource, msg } from "gt-i18n";
 
 import { scopeThreadRef, scopedThreadKey } from "../environment/index.ts";

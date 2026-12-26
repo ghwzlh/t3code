@@ -4,8 +4,8 @@ import {
   type Swarm,
   type SwarmGraphEdge,
   type SwarmGraphNode,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
+import { type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, Var } from "gt-react";
 import {
   AtSignIcon,

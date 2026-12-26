@@ -1,13 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import {
-  type ThreadId,
-  type EnvironmentId,
-  type Room,
-  type ProjectScript,
-  AuthTerminalOperateScope,
-} from "@t3tools/contracts";
+import { type ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type Room } from "@t3tools/contracts/rooms";
+import { type ProjectScript } from "@t3tools/contracts/project";
+import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
 import { resolveProjectScripts, projectScriptTerminalInput } from "@t3tools/shared/projectScripts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
@@ -32,6 +29,7 @@ import { OpenInPicker } from "../chat/OpenInPicker";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
 import ProjectScriptsControl from "../ProjectScriptsControl";
+import { toastManager } from "../ui/toast";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 
@@ -116,7 +114,17 @@ function ProjectControls({
       size: { cols: 120, rows: 30 },
     });
     if (!launched || (await launched.result)._tag !== "Success") return;
-    await terminal.writeToTerminal(launched.terminalId, projectScriptTerminalInput(script.command));
+    const result = await terminal.writeToTerminal(
+      launched.terminalId,
+      projectScriptTerminalInput(script.command),
+      () => {
+        toastManager.add({
+          type: "error",
+          title: gt`Failed to run script "${{ name: script.name }}".`,
+        });
+      },
+    );
+    if (result?._tag !== "Success") return;
     await open();
   };
   const branch = {

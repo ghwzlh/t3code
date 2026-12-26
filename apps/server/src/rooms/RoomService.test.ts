@@ -2,19 +2,17 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { assert, it } from "@effect/vitest";
+import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
+import { MessageId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
-  ChatAttachmentId,
-  MessageId,
-  ProviderInstanceId,
   ROOM_ENVELOPE_MAX_BYTES,
   ROOM_STORAGE_WARNING_BYTES,
   RoomMemberId,
   RoomRoleId,
-  RunId,
-  TurnItemId,
-  type OrchestrationV2TurnItem,
   type RoomRoleSaveInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { type OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,19 +28,19 @@ import {
   parseThreadSegmentFromAttachmentId,
   toSafeThreadAttachmentSegment,
 } from "../attachmentStore.ts";
-import CoordinationMigration from "../persistence/Migrations/182_RoomCoordination.ts";
-import RoomActivityPresentationMigration from "../persistence/Migrations/185_RoomActivityPresentation.ts";
-import RoomCollaborationMigration from "../persistence/Migrations/184_RoomCollaboration.ts";
-import RoomWorkspaceMigration from "../persistence/Migrations/183_RoomWorkspace.ts";
-import AttachmentMigration from "../persistence/Migrations/181_RoomAttachments.ts";
+import CoordinationMigration from "../persistence/Migrations/199_RoomCoordination.ts";
+import RoomActivityPresentationMigration from "../persistence/Migrations/202_RoomActivityPresentation.ts";
+import RoomCollaborationMigration from "../persistence/Migrations/201_RoomCollaboration.ts";
+import RoomWorkspaceMigration from "../persistence/Migrations/200_RoomWorkspace.ts";
+import AttachmentMigration from "../persistence/Migrations/198_RoomAttachments.ts";
 
-import UnlimitedMigration from "../persistence/Migrations/179_UnlimitedRoomTurns.ts";
-import StorageMigration from "../persistence/Migrations/180_RoomStorage.ts";
-import ScheduleMigration from "../persistence/Migrations/178_RoomScheduledMessages.ts";
-import ActivityMigration from "../persistence/Migrations/177_RoomActivities.ts";
-import RecoveryMigration from "../persistence/Migrations/171_RoomRecovery.ts";
-import AvatarMigration from "../persistence/Migrations/172_RoomRoleAvatar.ts";
-import RoomsMigration from "../persistence/Migrations/170_Rooms.ts";
+import UnlimitedMigration from "../persistence/Migrations/196_UnlimitedRoomTurns.ts";
+import StorageMigration from "../persistence/Migrations/197_RoomStorage.ts";
+import ScheduleMigration from "../persistence/Migrations/195_RoomScheduledMessages.ts";
+import ActivityMigration from "../persistence/Migrations/194_RoomActivities.ts";
+import RecoveryMigration from "../persistence/Migrations/188_RoomRecovery.ts";
+import AvatarMigration from "../persistence/Migrations/189_RoomRoleAvatar.ts";
+import RoomsMigration from "../persistence/Migrations/187_Rooms.ts";
 import * as RoomGateway from "./RoomGateway.ts";
 import * as RoomRoles from "./RoomRoles.ts";
 import * as RoomService from "./RoomService.ts";

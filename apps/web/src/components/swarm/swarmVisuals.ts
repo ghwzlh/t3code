@@ -3,7 +3,7 @@ import type {
   SwarmMemberState,
   SwarmPlanTaskStatus,
   SwarmStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 
 const MEMBER_PALETTE = [
   {

@@ -11,12 +11,18 @@ import { makeRoomRecovery } from "./roomRecovery.ts";
 import {
   CommandId,
   EnvironmentId,
-  ChatAttachment,
   MessageId,
+  ProjectId,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import {
   OrchestratorMcpThreadReadResult,
   OrchestratorMcpThreadInterruptResult,
   OrchestratorMcpThreadSendResult,
-  ProjectId,
+} from "@t3tools/contracts/orchestratorMcp";
+import {
   ROOM_DEFAULT_MAX_DEPTH,
   ROOM_DEFAULT_MAX_TURNS,
   ROOM_MAX_MEMBERS,
@@ -40,10 +46,8 @@ import {
   RoomRoleSnapshot,
   RoomRoleId,
   type RoomUpdateInput,
-  RunId,
-  ThreadId,
   roomMemberThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import type * as Stream from "effect/Stream";
 import { subscribeRoom } from "./roomSubscription.ts";
 import * as Context from "effect/Context";
@@ -77,7 +81,7 @@ import {
   decideRoomRouting,
   parseRoomMentions,
   roomAssignments,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import { formatRoomEnvelope, lastFittingSequence, snapshotOfRole } from "./roomContext.ts";
 import { isRoomTerminal, lookupRemoteDelivery } from "./roomDelivery.ts";
 import * as PeerMcpClient from "../peer/PeerMcpClient.ts";

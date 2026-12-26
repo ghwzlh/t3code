@@ -1,4 +1,4 @@
-import type { RoomFrame, RoomId } from "@t3tools/contracts";
+import type { RoomFrame, RoomId } from "@t3tools/contracts/rooms";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import * as PubSub from "effect/PubSub";

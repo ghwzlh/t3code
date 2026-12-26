@@ -1,16 +1,17 @@
 import {
   CommandId,
   MessageId,
-  type ModelSelection,
-  type OrchestrationV2ProviderFailureClass,
   type ProjectId,
-  type ProviderInteractionMode,
-  type RuntimeMode,
+  type ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { type OrchestrationV2ProviderFailureClass } from "@t3tools/contracts/orchestrationV2";
+import { type ProviderInteractionMode, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import {
   SwarmError,
   type SwarmModelOption,
   type SwarmWorkspaceMode,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -320,8 +321,10 @@ const make = Effect.gen(function* () {
             Effect.logWarning("Swarm worktree cleanup failed", { ...input, cause }),
           ),
         );
+      yield* git
+        .pruneWorktrees({ cwd, path: input.worktreePath })
+        .pipe(Effect.ignoreCause({ log: true }));
     }
-    yield* git.pruneWorktrees({ cwd }).pipe(Effect.ignoreCause({ log: true }));
     if (input.branch === null) return { keptBranch: null };
     return yield* git.deleteLocalBranch({ cwd, refName: input.branch, force: false }).pipe(
       Effect.as({ keptBranch: null }),

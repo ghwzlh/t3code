@@ -14,7 +14,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
-import { type EnvironmentId, type RoomId, type RoomRoleId } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type RoomId, type RoomRoleId } from "@t3tools/contracts/rooms";
 
 import { AppText } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";

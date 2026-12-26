@@ -1,5 +1,5 @@
 import type { DeviceHubAccess } from "../device/hubAccess.ts";
-import type { PreviewStreamHostSetup } from "@t3tools/contracts";
+import type { PreviewStreamHostSetup } from "@t3tools/contracts/preview";
 import type {
   PreviewStreamControl,
   PreviewStreamDownload,

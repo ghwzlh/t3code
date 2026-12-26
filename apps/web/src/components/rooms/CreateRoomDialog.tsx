@@ -1,12 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  EnvironmentId,
-  ProviderInstanceId,
-  RoomCreateInput,
-  RoomId,
-  RoomRoleId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RoomCreateInput, RoomId, RoomRoleId } from "@t3tools/contracts/rooms";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import { Link } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";

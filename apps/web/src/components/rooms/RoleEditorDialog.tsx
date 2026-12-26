@@ -10,13 +10,10 @@ import {
   ROOM_INSTRUCTIONS_MAX_BYTES,
   ROOM_ACCENT_COLORS,
   roomAccentHex,
-} from "@t3tools/contracts";
-import type {
-  EnvironmentId,
-  ProviderInstanceId,
-  RoomRole,
-  RoomRoleSaveInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RoomRole, RoomRoleSaveInput } from "@t3tools/contracts/rooms";
 import { createModelSelection } from "@t3tools/shared/model";
 import { Maximize2Icon, Minimize2Icon, RefreshCwIcon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";

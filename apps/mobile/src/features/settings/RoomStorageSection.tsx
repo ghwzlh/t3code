@@ -6,12 +6,12 @@ import {
 } from "@t3tools/client-runtime/state/rooms";
 import {
   ROOM_STORAGE_WARNING_BYTES,
-  type EnvironmentId,
   type RoomStorageAction,
   type RoomId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatBytes } from "@t3tools/shared/formatBytes";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Fragment, useState } from "react";
 import { manageRoomStorage, roomLifecycle, roomStorage } from "../../state/rooms";
 import { useMessages } from "gt-react-native";

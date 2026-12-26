@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 import { Text } from "nitro-ui-renderer";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";

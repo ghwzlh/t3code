@@ -1,14 +1,13 @@
+import { BotError } from "@t3tools/contracts/bots";
 import {
-  BotError,
   CommandId,
   MessageId,
-  type ModelSelection,
   type ProjectId,
-  type ProviderInteractionMode,
   type RunId,
-  type RuntimeMode,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { type ProviderInteractionMode, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

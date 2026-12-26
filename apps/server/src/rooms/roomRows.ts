@@ -1,15 +1,14 @@
 import {
   RoomMemberId,
   RoomId,
-  ThreadId,
-  EnvironmentId,
   RoomRoleSnapshot,
   RoomMessageId,
-  ChatAttachment,
   type Room,
   type RoomMember,
   type RoomMessage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { ThreadId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import * as Schema from "effect/Schema";
 
 export interface RoomRow {

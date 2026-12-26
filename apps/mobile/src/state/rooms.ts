@@ -1,7 +1,7 @@
 import { createRoomEnvironmentAtoms } from "@t3tools/client-runtime/state/rooms";
 import { createRoomOverviewAtoms } from "@t3tools/client-runtime/state/room-overview";
-import { isRoomMemberThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { isRoomMemberThreadId } from "@t3tools/contracts/rooms";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentPresentations } from "./presentation";

@@ -2,21 +2,21 @@ import {
   ROOM_STORAGE_WARNING_BYTES,
   RoomError,
   RoomId,
-  ThreadId,
   type RoomStorageAction,
   type RoomStorageReport,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { KeyedLock } from "@t3tools/shared/KeyedLock";
 import * as Schema from "effect/Schema";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as PubSub from "effect/PubSub";
-import type { SqlClient } from "effect/sql/SqlClient";
+import type * as SqlClient from "effect/sql/SqlClient";
 import type { RoomGateway } from "./RoomGateway.ts";
 import { roomStatus, type RoomRow } from "./roomRows.ts";
 
 export const roomBusy = (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
 ) => sql`EXISTS(SELECT 1 FROM room_scheduled_messages s WHERE s.room_id=rooms.room_id)
  OR EXISTS(SELECT 1 FROM room_deliveries d WHERE d.room_id=rooms.room_id AND (d.state IN ('pending','failed','accepted','uncertain','stopping','interrupting') OR d.outcome='finishing'))`;
 
@@ -27,7 +27,7 @@ const failure = (cause: unknown) =>
     : new RoomError({ code: "unavailable", message: "Could not manage room storage.", cause });
 
 export function makeRoomStorage(
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   locks: KeyedLock<RoomId>,
   changes: PubSub.PubSub<RoomId>,
   gateway: RoomGateway["Service"],

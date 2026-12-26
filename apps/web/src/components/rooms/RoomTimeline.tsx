@@ -1,4 +1,5 @@
-import type { EnvironmentId, Room, RoomMessage } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { Room, RoomMessage } from "@t3tools/contracts/rooms";
 import { roomTimeline } from "@t3tools/client-runtime/state/rooms";
 import { useGT } from "gt-react";
 

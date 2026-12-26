@@ -6,10 +6,8 @@ import {
   botHomeThreadId,
   isBotThreadId,
   isBotRoomOverlap,
-  isRoomMemberThreadId,
-  roomMemberThreadId,
-  RoomId,
-} from "./index.ts";
+} from "./bots.ts";
+import { isRoomMemberThreadId, roomMemberThreadId, RoomId } from "./rooms.ts";
 
 describe("bot thread identities", () => {
   it("mints bot threads distinct from room member threads", () => {

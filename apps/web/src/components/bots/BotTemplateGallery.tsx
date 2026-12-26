@@ -1,5 +1,6 @@
 import { localizeBotTemplate } from "@t3tools/client-runtime/state/bots";
-import type { BotTemplateCategory, BotTemplateSummary, EnvironmentId } from "@t3tools/contracts";
+import type { BotTemplateCategory, BotTemplateSummary } from "@t3tools/contracts/bots";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import {
   ArrowLeftIcon,

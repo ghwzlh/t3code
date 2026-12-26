@@ -1,17 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { assert, it } from "@effect/vitest";
-import {
-  ProviderInstanceId,
-  RoomError,
-  RoomRoleId,
-  type RoomRoleSaveInput,
-} from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RoomError, RoomRoleId, type RoomRoleSaveInput } from "@t3tools/contracts/rooms";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import AvatarMigration from "../persistence/Migrations/172_RoomRoleAvatar.ts";
-import RoomsMigration from "../persistence/Migrations/170_Rooms.ts";
+import AvatarMigration from "../persistence/Migrations/189_RoomRoleAvatar.ts";
+import RoomsMigration from "../persistence/Migrations/187_Rooms.ts";
 import * as RoomRoles from "./RoomRoles.ts";
 
 const input = (overrides: Partial<RoomRoleSaveInput> = {}): RoomRoleSaveInput => ({

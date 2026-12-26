@@ -1,13 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { type EnvironmentId, type RoomId, type RoomMember } from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type RoomId, type RoomMember } from "@t3tools/contracts/rooms";
 import {
   roomRoleDisplay,
   roomMemberActivity,
   roomThreadKey,
   type RoomMemberActivity,
 } from "@t3tools/client-runtime/state/room-visuals";
-import type { RoomMessage } from "@t3tools/contracts";
+import type { RoomMessage } from "@t3tools/contracts/rooms";
 import { RoomTimeline } from "./RoomTimeline";
 import {
   memberRun,

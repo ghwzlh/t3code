@@ -1,4 +1,4 @@
-import { roomAccentHex } from "@t3tools/contracts";
+import { roomAccentHex } from "@t3tools/contracts/rooms";
 import { roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
 import { Text, View } from "nitro-ui-renderer";
 

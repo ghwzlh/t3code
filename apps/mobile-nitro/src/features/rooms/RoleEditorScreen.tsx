@@ -2,16 +2,12 @@ import { pickModelSelection } from "@t3tools/shared/model";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import {
-  ROOM_ACCENT_COLORS,
-  roomAccentHex,
-  type EnvironmentId,
-  type RoomRole,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { ROOM_ACCENT_COLORS, roomAccentHex, type RoomRole } from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";

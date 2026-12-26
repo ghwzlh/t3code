@@ -1,5 +1,7 @@
-import type { EnvironmentId, RoomId, RoomListResult, RoomSummary } from "@t3tools/contracts";
-import { Atom, type AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomId, RoomListResult, RoomSummary } from "@t3tools/contracts/rooms";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { ThreadListStatusInput } from "./threadStatus.ts";
 import {

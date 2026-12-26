@@ -7,12 +7,11 @@ import {
 import {
   isSwarmWorkerThreadId,
   SWARM_WS_METHODS,
-  type EnvironmentId,
   type Swarm,
   type SwarmFrame,
-  type ThreadId,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+} from "@t3tools/contracts/swarm";
+import { type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 

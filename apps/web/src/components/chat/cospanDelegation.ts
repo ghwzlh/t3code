@@ -1,4 +1,4 @@
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 /**
  * The Cospan MCP server dispatches work to an external harness and returns at once. Its tool call

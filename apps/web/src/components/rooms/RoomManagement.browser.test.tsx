@@ -1,12 +1,6 @@
-import {
-  EnvironmentId,
-  ProviderInstanceId,
-  RoomId,
-  RoomMemberId,
-  RoomRoleId,
-  ThreadId,
-  type Room,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RoomId, RoomMemberId, RoomRoleId, type Room } from "@t3tools/contracts/rooms";
 import { page } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 

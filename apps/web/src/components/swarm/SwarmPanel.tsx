@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, Var } from "gt-react";
-import type { EnvironmentId, ScopedThreadRef, SwarmStatus, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { SwarmStatus } from "@t3tools/contracts/swarm";
 import {
   CheckIcon,
   Edit3Icon,

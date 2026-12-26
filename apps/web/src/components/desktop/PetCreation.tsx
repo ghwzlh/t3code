@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGT } from "gt-react";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useAssetUrlRefresh } from "../../assets/assetUrls";
 import { useFilesystemReadAccess } from "../../state/filesystem";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";

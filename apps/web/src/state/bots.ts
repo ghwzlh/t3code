@@ -1,8 +1,9 @@
 import { createBotEnvironmentAtoms } from "@t3tools/client-runtime/state/bots";
 import { roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
-import { isBotThreadId, type BotSummary, type EnvironmentId } from "@t3tools/contracts";
+import { isBotThreadId, type BotSummary } from "@t3tools/contracts/bots";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentPresentations } from "./presentation";

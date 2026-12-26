@@ -20,8 +20,10 @@ import {
   roomStatusLabels,
   newRoomRole,
 } from "@t3tools/client-runtime/state/rooms";
-import type { EnvironmentId, RoomId, RoomRoleId } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomId, RoomRoleId } from "@t3tools/contracts/rooms";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 import { Text, TextInput, View } from "nitro-ui-renderer";

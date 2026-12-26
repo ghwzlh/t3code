@@ -1,18 +1,16 @@
+import { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import { RoomId, type RoomError } from "@t3tools/contracts/rooms";
 import {
-  MessageId,
-  RoomId,
-  RunId,
   OrchestratorMcpThreadWaitResult,
   OrchestratorMcpThreadReadResult,
-  type RoomError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import * as Duration from "effect/Duration";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
-import type { SqlClient } from "effect/sql/SqlClient";
+import type * as SqlClient from "effect/sql/SqlClient";
 import type { KeyedLock } from "@t3tools/shared/KeyedLock";
 import type { PeerMcpClient } from "../peer/PeerMcpClient.ts";
 import type { RoomService } from "./RoomService.ts";
@@ -39,7 +37,7 @@ export const makeRoomRecovery = Effect.fnUntraced(function* ({
   runTerminal,
   handleRemoteOperation,
 }: {
-  sql: SqlClient;
+  sql: SqlClient.SqlClient;
   requirePeers: Effect.Effect<PeerMcpClient["Service"], RoomError>;
   serviceScope: Scope.Scope;
   roomLocks: KeyedLock<RoomId>;

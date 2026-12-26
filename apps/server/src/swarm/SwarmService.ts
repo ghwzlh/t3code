@@ -1,6 +1,5 @@
+import { IsoDateTime, NonNegativeInt, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  IsoDateTime,
-  NonNegativeInt,
   SWARM_COORDINATOR_NAME,
   SWARM_DEFAULT_CHANNEL,
   type Swarm,
@@ -23,15 +22,14 @@ import {
   type SwarmPlan,
   type SwarmPostInput,
   type SwarmUpdateInput,
-  type ThreadId,
-  type OrchestrationV2Run,
   doesMessageWakeMember,
   isValidSwarmWorkerName,
   parseSwarmMessageMeta,
   swarmWorkerBranchName,
   swarmWorkerThreadId,
   swarmWorkspaceHasOwnWorktree,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
+import { type OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

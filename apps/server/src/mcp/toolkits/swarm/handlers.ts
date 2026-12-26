@@ -1,11 +1,11 @@
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
-  type ModelSelection,
-  OrchestratorMcpFailure,
   SWARM_COORDINATOR_NAME,
   type SwarmError,
   type SwarmMemberName,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
+import { type ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 

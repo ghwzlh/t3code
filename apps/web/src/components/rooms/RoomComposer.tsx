@@ -1,13 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  ChatAttachment,
-  EnvironmentId,
-  ProjectId,
-  Room,
-  RoomMemberId,
-  RoomMessage,
-} from "@t3tools/contracts";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { Room, RoomMemberId, RoomMessage } from "@t3tools/contracts/rooms";
 import { roomMessagePreview } from "@t3tools/client-runtime/state/rooms";
 import { RoomProjectPanel } from "./RoomProjectPanel";
 import { StopGenerationButton } from "../chat/ComposerPrimaryActions";
@@ -32,7 +27,7 @@ import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../
 import {
   isProviderSendTurnSupportedImageMimeType,
   getProviderAttachmentLimitError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 import {
   startAttachmentUpload,
   awaitAttachmentUploads,

@@ -1,5 +1,6 @@
 import { msg } from "gt-i18n";
-import { BOT_WS_METHODS, type Bot, type EnvironmentId } from "@t3tools/contracts";
+import { BOT_WS_METHODS, type Bot } from "@t3tools/contracts/bots";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import {
   createEnvironmentRpcCommand,
@@ -8,7 +9,8 @@ import {
 } from "./runtime.ts";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Stream from "effect/Stream";
 
 export { localizeBotTemplate } from "./botTemplateCopy.ts";

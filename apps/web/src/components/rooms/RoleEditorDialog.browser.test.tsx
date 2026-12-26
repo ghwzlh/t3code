@@ -1,5 +1,7 @@
 import { ROOM_STARTER_ROLES } from "@t3tools/client-runtime/state/room-visuals";
-import { EnvironmentId, ProviderInstanceId, RoomRoleId, type RoomRole } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RoomRoleId, type RoomRole } from "@t3tools/contracts/rooms";
 import { page } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 

@@ -5,7 +5,8 @@ import {
   roomThreadKey,
 } from "@t3tools/client-runtime/state/room-visuals";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, Room, RoomId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { Room, RoomId } from "@t3tools/contracts/rooms";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";

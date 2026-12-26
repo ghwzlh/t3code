@@ -1,7 +1,8 @@
 import { roomStorageLabels } from "@t3tools/client-runtime/state/rooms";
 import type { ThreadListStatusInput } from "@t3tools/client-runtime/state/thread-status";
 import { roomStatusLabels, roomTurnCount } from "@t3tools/client-runtime/state/rooms";
-import type { EnvironmentId, Room } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { Room } from "@t3tools/contracts/rooms";
 import { FileTextIcon, PlusIcon, SettingsIcon, Trash2Icon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
 

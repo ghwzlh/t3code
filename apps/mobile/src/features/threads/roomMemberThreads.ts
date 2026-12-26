@@ -1,4 +1,4 @@
-import { isBotThreadId } from "@t3tools/contracts";
+import { isBotThreadId } from "@t3tools/contracts/bots";
 import { roomThreadKey } from "@t3tools/client-runtime/state/room-visuals";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 

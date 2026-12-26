@@ -1,4 +1,4 @@
-import type { RoomMember, RoomMemberAction } from "@t3tools/contracts";
+import type { RoomMember, RoomMemberAction } from "@t3tools/contracts/rooms";
 import { useGT } from "gt-react";
 
 import { Button } from "../ui/button";

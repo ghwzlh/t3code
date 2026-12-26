@@ -1,6 +1,7 @@
 import { roomStatusLabels } from "@t3tools/client-runtime/state/rooms";
 import type { RoomMemberActivity } from "@t3tools/client-runtime/state/room-visuals";
-import type { EnvironmentId, RoomSummary } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RoomSummary } from "@t3tools/contracts/rooms";
 import { Link } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 

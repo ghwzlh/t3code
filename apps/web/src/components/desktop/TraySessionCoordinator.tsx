@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Option from "effect/Option";
-import { UsageDay, type DesktopTraySnapshot } from "@t3tools/contracts";
+import { UsageDay } from "@t3tools/contracts/usage";
+import { type DesktopTraySnapshot } from "@t3tools/contracts/ipc";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";

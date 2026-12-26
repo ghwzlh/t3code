@@ -6,18 +6,20 @@ import { isImageAttachment } from "../../types";
 import { GuestMessageAttachments } from "../chat/GuestMessageAttachments";
 import { ExpandedImageDialog } from "../chat/ExpandedImageDialog";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "../chat/ExpandedImagePreview";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
-  AuthOrchestrationOperateScope,
   RunId,
-  splitRoomMentions,
-  type RoomActivity,
   type ThreadId,
   type TurnItemId,
-  type RoomMessage,
   type EnvironmentId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  splitRoomMentions,
+  type RoomActivity,
+  type RoomMessage,
   type Room,
   type RoomMember,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel } from "../chat/MessagesTimeline.logic";
 import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";

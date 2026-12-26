@@ -1,14 +1,13 @@
 import {
   CommandId,
-  type OrchestrationV2Run,
-  type ChatAttachment,
   type MessageId,
   type ProjectId,
-  RoomError,
-  type RoomRoleSnapshot,
   type RunId,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import { type ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import { RoomError, type RoomRoleSnapshot } from "@t3tools/contracts/rooms";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -6,11 +6,11 @@ import { StackActions, useNavigation, type StaticScreenProps } from "@react-navi
 import {
   ROOM_ACCENT_COLORS,
   roomAccentHex,
-  type EnvironmentId,
   type RoomRole,
   type RoomRoleId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";

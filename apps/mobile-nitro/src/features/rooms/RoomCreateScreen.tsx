@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { RoomRoleId } from "@t3tools/contracts";
+import type { RoomRoleId } from "@t3tools/contracts/rooms";
 import { roomRoleDisplay } from "@t3tools/client-runtime/state/room-visuals";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";

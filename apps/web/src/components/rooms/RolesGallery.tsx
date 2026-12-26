@@ -3,12 +3,9 @@ import {
   roomRoleDisplay,
   type RoomStarterRole,
 } from "@t3tools/client-runtime/state/room-visuals";
-import {
-  roomAccentHex,
-  type EnvironmentId,
-  type RoomRole,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { roomAccentHex, type RoomRole } from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ServerProvider } from "@t3tools/contracts/server";
 import { ArrowRightIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
 import { useGT, useMessages } from "gt-react";
 import { useId, useState, type ReactNode } from "react";

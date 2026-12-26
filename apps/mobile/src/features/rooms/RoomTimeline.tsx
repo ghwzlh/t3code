@@ -1,14 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { orchestrationEnvironment } from "../../state/orchestration";
-import { AsyncResult } from "effect/reactivity";
-import type {
-  ChatAttachment,
-  RoomActivity,
-  EnvironmentId,
-  RoomMember,
-  TurnItemId,
-  RoomGetInput,
-} from "@t3tools/contracts";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { RoomActivity, RoomMember, RoomGetInput } from "@t3tools/contracts/rooms";
+import type { EnvironmentId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
   roomDeliveryLabel,
   roomPanelLabels as labels,
@@ -30,7 +25,7 @@ import {
 import { AppTextInput } from "../../components/ui/AppText";
 import { roomHistory, updateRoomMemory } from "../../state/rooms";
 import { useAtomCommand } from "../../state/use-atom-command";
-import type { RoomMessage } from "@t3tools/contracts";
+import type { RoomMessage } from "@t3tools/contracts/rooms";
 import { Button } from "../../components/ui/Button";
 import { useState } from "react";
 import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
@@ -44,7 +39,7 @@ import {
   type RoomWorkGroup,
 } from "@t3tools/client-runtime/state/rooms";
 import { roomRoleDisplay, roomSenderName } from "@t3tools/client-runtime/state/room-visuals";
-import { splitRoomMentions, type Room } from "@t3tools/contracts";
+import { splitRoomMentions, type Room } from "@t3tools/contracts/rooms";
 import { useGT, useLocale, useMessages } from "gt-react-native";
 import { View } from "react-native";
 import { AppText } from "../../components/ui/AppText";

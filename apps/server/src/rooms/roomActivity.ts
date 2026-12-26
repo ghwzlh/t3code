@@ -1,18 +1,14 @@
-import {
-  RoomId,
-  RoomActivity,
-  type OrchestrationV2TurnItem,
-  type OrchestratorMcpThreadTimelineItem,
-  type ThreadId,
-  type RunId,
-} from "@t3tools/contracts";
+import { RoomId, RoomActivity } from "@t3tools/contracts/rooms";
+import { type OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import { type OrchestratorMcpThreadTimelineItem } from "@t3tools/contracts/orchestratorMcp";
+import { type ThreadId, type RunId } from "@t3tools/contracts/baseSchemas";
 import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentation";
 import { dynamicToolTitle } from "@t3tools/shared/toolActivity";
 import * as Schema from "effect/Schema";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as PubSub from "effect/PubSub";
-import type { SqlClient } from "effect/sql/SqlClient";
+import type * as SqlClient from "effect/sql/SqlClient";
 import type { KeyedLock } from "@t3tools/shared/KeyedLock";
 
 const encodeActivity = Schema.encodeSync(Schema.fromJsonString(RoomActivity));
@@ -112,7 +108,7 @@ export function roomActivityPreview(value: string, limit = 12000) {
 }
 
 export function makeRoomActivity(
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   locks: KeyedLock<RoomId>,
   changes: PubSub.PubSub<RoomId>,
 ) {

@@ -1,4 +1,5 @@
-import { ProviderInstanceId, type RoomSummaryMember } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { type RoomSummaryMember } from "@t3tools/contracts/rooms";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../../test/render";

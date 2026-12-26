@@ -1,4 +1,4 @@
-import type { BotTemplateSummary } from "@t3tools/contracts";
+import type { BotTemplateSummary } from "@t3tools/contracts/bots";
 
 export interface BotTemplateSchedule {
   readonly id: string;

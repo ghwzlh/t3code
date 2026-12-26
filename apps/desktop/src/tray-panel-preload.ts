@@ -1,4 +1,4 @@
-import type { DesktopTraySnapshot } from "@t3tools/contracts";
+import type { DesktopTraySnapshot } from "@t3tools/contracts/ipc";
 import { ipcRenderer } from "electron";
 import { TRAY_PANEL_ACTION_CHANNEL, TRAY_PANEL_STATE_CHANNEL } from "./ipc/channels.ts";
 

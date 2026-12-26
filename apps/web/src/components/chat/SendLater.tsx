@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ScheduledTaskUpsertInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTaskUpsertInput } from "@t3tools/contracts/scheduledTask";
 import { useGT, useLocale } from "gt-react";
 import { Clock3Icon } from "lucide-react";
 import { useState } from "react";

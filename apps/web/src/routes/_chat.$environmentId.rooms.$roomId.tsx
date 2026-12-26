@@ -1,4 +1,5 @@
-import { EnvironmentId, RoomId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { RoomId } from "@t3tools/contracts/rooms";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { RoomView } from "../components/rooms/RoomView";

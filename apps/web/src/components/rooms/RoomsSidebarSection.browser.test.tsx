@@ -1,4 +1,6 @@
-import { EnvironmentId, ProviderInstanceId, type RoomSummary } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { type RoomSummary } from "@t3tools/contracts/rooms";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../../test/render";

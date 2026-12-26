@@ -1,11 +1,10 @@
 import {
   SWARM_COORDINATOR_NAME,
   SWARM_DEFAULT_CHANNEL,
-  type EnvironmentId,
   type Swarm,
   type SwarmMessageTag,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
+import { type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, Var } from "gt-react";
 import {
   ArchiveIcon,

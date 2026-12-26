@@ -2,12 +2,12 @@ import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, Var } from "gt-react";
 import {
   isValidSwarmWorkerName,
-  type EnvironmentId,
-  type ModelSelection,
   type Swarm,
   type SwarmModelOption,
   type SwarmNewWorkerWorkspace,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
 import { useState } from "react";
 
 import { addSwarmMember, swarmModelsAtom } from "../../state/swarm";

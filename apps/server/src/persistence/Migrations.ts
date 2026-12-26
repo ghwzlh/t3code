@@ -490,23 +490,64 @@ const migrationEntries = [
   [167, "RemoteDelegatedTaskIndex", () => import("./Migrations/167_RemoteDelegatedTaskIndex.ts")],
   [168, "TurnPlanningIndexes", () => import("./Migrations/168_TurnPlanningIndexes.ts")],
   [169, "LiveWindowReadIndexes", () => import("./Migrations/169_LiveWindowReadIndexes.ts")],
-  [170, "Rooms", () => import("./Migrations/170_Rooms.ts")],
-  [171, "RoomRecovery", () => import("./Migrations/171_RoomRecovery.ts")],
-  [172, "RoomRoleAvatar", () => import("./Migrations/172_RoomRoleAvatar.ts")],
-  [173, "Bots", () => import("./Migrations/173_Bots.ts")],
-  [174, "BotConnectorsMemory", () => import("./Migrations/174_BotConnectorsMemory.ts")],
-  [175, "BotItemWaitingCheckBack", () => import("./Migrations/175_BotItemWaitingCheckBack.ts")],
-  [176, "BotConnectorOAuth", () => import("./Migrations/176_BotConnectorOAuth.ts")],
-  [177, "RoomActivities", () => import("./Migrations/177_RoomActivities.ts")],
-  [178, "RoomScheduledMessages", () => import("./Migrations/178_RoomScheduledMessages.ts")],
-  [179, "UnlimitedRoomTurns", () => import("./Migrations/179_UnlimitedRoomTurns.ts")],
-  [180, "RoomStorage", () => import("./Migrations/180_RoomStorage.ts")],
-  [181, "RoomAttachments", () => import("./Migrations/181_RoomAttachments.ts")],
-  [182, "RoomCoordination", () => import("./Migrations/182_RoomCoordination.ts")],
-  [183, "RoomWorkspace", () => import("./Migrations/183_RoomWorkspace.ts")],
-  [184, "RoomCollaboration", () => import("./Migrations/184_RoomCollaboration.ts")],
-  [185, "RoomActivityPresentation", () => import("./Migrations/185_RoomActivityPresentation.ts")],
-  [186, "Swarms", () => import("./Migrations/186_Swarms.ts")],
+  [170, "TaskFolderBaseBranch", () => import("./Migrations/170_TaskFolderBaseBranch.ts")],
+  [
+    171,
+    "DeletedThreadWorktreeIndex",
+    () => import("./Migrations/171_DeletedThreadWorktreeIndex.ts"),
+  ],
+  [
+    172,
+    "PullRequestWatchCandidateIndex",
+    () => import("./Migrations/172_PullRequestWatchCandidateIndex.ts"),
+  ],
+  [173, "RemoteResultIndex", () => import("./Migrations/173_RemoteResultIndex.ts")],
+  [174, "DeletedThreadIndex", () => import("./Migrations/174_DeletedThreadIndex.ts")],
+  [175, "RunProviderInstanceIndex", () => import("./Migrations/175_RunProviderInstanceIndex.ts")],
+  [176, "WorkflowStepThreadIndexes", () => import("./Migrations/176_WorkflowStepThreadIndexes.ts")],
+  [
+    177,
+    "ProviderAutoUpdateReleases",
+    () => import("./Migrations/177_ProviderAutoUpdateReleases.ts"),
+  ],
+  [178, "ScheduledTaskCreatedFrom", () => import("./Migrations/178_ScheduledTaskCreatedFrom.ts")],
+  [179, "ContextHandoffWindowIndex", () => import("./Migrations/179_ContextHandoffWindowIndex.ts")],
+  [
+    180,
+    "ScopedMessageSearchThreadTriggers",
+    () => import("./Migrations/180_ScopedMessageSearchThreadTriggers.ts"),
+  ],
+  [181, "RefreshEscapeSearchText", () => import("./Migrations/181_RefreshEscapeSearchText.ts")],
+  [182, "WorkflowStepMessage", () => import("./Migrations/182_WorkflowStepMessage.ts")],
+  [
+    183,
+    "DeletedThreadCleanupClaims",
+    () => import("./Migrations/183_DeletedThreadCleanupClaims.ts"),
+  ],
+  [
+    184,
+    "LatestAuthoredMessageIndex",
+    () => import("./Migrations/184_LatestAuthoredMessageIndex.ts"),
+  ],
+  [185, "FewerEventIndexWrites", () => import("./Migrations/185_FewerEventIndexWrites.ts")],
+  [186, "ResumingMessageIndex", () => import("./Migrations/186_ResumingMessageIndex.ts")],
+  [187, "Rooms", () => import("./Migrations/187_Rooms.ts")],
+  [188, "RoomRecovery", () => import("./Migrations/188_RoomRecovery.ts")],
+  [189, "RoomRoleAvatar", () => import("./Migrations/189_RoomRoleAvatar.ts")],
+  [190, "Bots", () => import("./Migrations/190_Bots.ts")],
+  [191, "BotConnectorsMemory", () => import("./Migrations/191_BotConnectorsMemory.ts")],
+  [192, "BotItemWaitingCheckBack", () => import("./Migrations/192_BotItemWaitingCheckBack.ts")],
+  [193, "BotConnectorOAuth", () => import("./Migrations/193_BotConnectorOAuth.ts")],
+  [194, "RoomActivities", () => import("./Migrations/194_RoomActivities.ts")],
+  [195, "RoomScheduledMessages", () => import("./Migrations/195_RoomScheduledMessages.ts")],
+  [196, "UnlimitedRoomTurns", () => import("./Migrations/196_UnlimitedRoomTurns.ts")],
+  [197, "RoomStorage", () => import("./Migrations/197_RoomStorage.ts")],
+  [198, "RoomAttachments", () => import("./Migrations/198_RoomAttachments.ts")],
+  [199, "RoomCoordination", () => import("./Migrations/199_RoomCoordination.ts")],
+  [200, "RoomWorkspace", () => import("./Migrations/200_RoomWorkspace.ts")],
+  [201, "RoomCollaboration", () => import("./Migrations/201_RoomCollaboration.ts")],
+  [202, "RoomActivityPresentation", () => import("./Migrations/202_RoomActivityPresentation.ts")],
+  [203, "Swarms", () => import("./Migrations/203_Swarms.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -514,8 +555,16 @@ export const migrationManifest = migrationEntries.map(([id, name]) => [id, name]
 // Startup screens warn before steps that scan or rewrite every turn item, event, or message.
 const LONG_MIGRATION_IDS: ReadonlySet<number> = new Set([
   60, 62, 64, 66, 68, 69, 72, 73, 81, 82, 85, 86, 88, 92, 94, 95, 99, 130, 133, 134, 139, 149, 153,
-  161, 163, 165, 168,
+  161, 163, 165, 168, 181, 184, 185, 186,
 ]);
+
+// The newest migration that can outlast the fixed 30-minute deadline of older service launchers on
+// a large database. Under one, a remote update refuses a large database with it pending. Move this
+// to a newer migration that rebuilds indexes over every turn item, event, or message.
+export const LATEST_DEADLINE_BREAKING_MIGRATION_ID = 139;
+
+// Node accounts for the process's cgroup limit. Leave room for the WAL and other allocations.
+export const migrationPrefetchBytes = (availableBytes: number) => Math.floor(availableBytes * 0.75);
 
 // SQLite skips overflow pages during index builds, defeating filesystem read-ahead.
 // Closing another descriptor here would drop SQLite's POSIX locks. Only a child opens the file.
@@ -551,11 +600,10 @@ const migrationPrefetch = Effect.fn("migrationPrefetch")(
       return;
     }
 
-    // Node accounts for the process's cgroup limit. Leave room for the WAL and other allocations.
     const available = yield* HostProcess.AvailableMemoryBytes;
     const count = Math.min(
       Math.ceil(db.bytes / (4 * MiB)),
-      Math.floor((available() * 0.75) / (4 * MiB)),
+      Math.floor(migrationPrefetchBytes(available()) / (4 * MiB)),
     );
     if (count < 1) return;
     // exitCode scopes each child to its read so a failure stops the other readers before migrations run.
@@ -609,13 +657,13 @@ export function checkMigrationHistory(
   }
   // Only move a contiguous prefix of a shipped room history. Unknown names and gaps
   // still go through the normal V2 history check.
-  const legacyRooms = [136, 155].find((start) => {
+  const legacyRooms = [136, 155, 170].find((start) => {
     const tail = history.filter(({ id }) => id >= start);
     return (
       tail.length > 0 &&
-      tail.length <= (start === 136 ? 11 : 17) &&
+      tail.length <= (start === 136 ? 11 : start === 155 ? 17 : 18) &&
       tail.every(
-        ({ id, name }, index) => id === start + index && name === manifestNames.get(170 + index),
+        ({ id, name }, index) => id === start + index && name === manifestNames.get(187 + index),
       )
     );
   });
@@ -697,12 +745,16 @@ const reconcileRoomMigrations = Effect.fn("reconcileRoomMigrations")(function* (
       const executed: Array<readonly [number, string]> = [];
       const { legacyRooms } = yield* checkMigrations();
       if (legacyRooms === undefined) return executed;
-      // The 155-171 range overlaps its destination. Move the highest ids first.
-      for (let id = legacyRooms === 136 ? 146 : 171; id >= legacyRooms; id--) {
-        yield* sql`UPDATE effect_sql_migrations SET migration_id = ${170 + id - legacyRooms} WHERE migration_id = ${id}`;
+      // The last connector migration can overlap the destination. Move the highest ids first.
+      for (
+        let id = legacyRooms === 136 ? 146 : legacyRooms === 155 ? 171 : 187;
+        id >= legacyRooms;
+        id--
+      ) {
+        yield* sql`UPDATE effect_sql_migrations SET migration_id = ${187 + id - legacyRooms} WHERE migration_id = ${id}`;
       }
       for (const [id, name, load] of migrationEntries) {
-        if (id < legacyRooms || id >= 170) continue;
+        if (id < legacyRooms || id >= 187) continue;
         const migration = yield* Effect.promise(load);
         yield* migration.default.pipe(
           Effect.mapError(
@@ -756,7 +808,8 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   ];
   yield* Effect.gen(function* () {
     const prefetch =
-      latestRecordedId > 0 && pending.some(([id]) => id === 139 || id === 149 || id === 153)
+      latestRecordedId > 0 &&
+      pending.some(([id]) => id === 139 || id === 149 || id === 153 || id === 185)
         ? yield* migrationPrefetch()
         : undefined;
     for (const [index, [id, name]] of pending.entries()) {

@@ -1,9 +1,9 @@
-import type { Room, RoomMember, RoomMessage, RoomRoleSnapshot } from "@t3tools/contracts";
+import type { Room, RoomMember, RoomMessage, RoomRoleSnapshot } from "@t3tools/contracts/rooms";
 import {
   ROOM_INSTRUCTIONS_MAX_BYTES,
   ROOM_ENVELOPE_MAX_BYTES,
   ROOM_MESSAGE_PREVIEW_MAX_BYTES,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 
 const encoder = new TextEncoder();
 

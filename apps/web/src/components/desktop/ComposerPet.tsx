@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
-import type { ProjectId, ProviderInstanceId, ScopedThreadRef } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { useNavigate } from "@tanstack/react-router";
 import { Settings2Icon } from "lucide-react";

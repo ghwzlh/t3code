@@ -1,14 +1,14 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { roomCoordinationLabels } from "@t3tools/client-runtime/state/rooms";
 import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   Room,
   RoomMemberAction,
   RoomMemberId,
   RoomRoleId,
   RoomUpdateInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rooms";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";

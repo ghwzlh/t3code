@@ -1,4 +1,4 @@
-import { AuthSettingsWriteScope } from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import { useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon, CopyIcon, GlobeIcon, HashIcon } from "lucide-react";
 import { useState } from "react";

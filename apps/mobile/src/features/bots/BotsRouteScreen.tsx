@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { botItemStatusLabels, localizeBotTemplate } from "@t3tools/client-runtime/state/bots";
 import { roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
-import type { BotCreateInput, BotCreateTrigger, EnvironmentId } from "@t3tools/contracts";
+import type { BotCreateInput, BotCreateTrigger } from "@t3tools/contracts/bots";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";

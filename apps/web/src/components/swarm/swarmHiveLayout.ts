@@ -4,7 +4,7 @@ import {
   type Swarm,
   type SwarmMember,
   type SwarmMessage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 
 export const HIVE_HEX_RADIUS = 94;
 const HIVE_HEX_GAP = 12;

@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { roomAccentHex } from "@t3tools/contracts";
+import { roomAccentHex } from "@t3tools/contracts/rooms";
 import { roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";

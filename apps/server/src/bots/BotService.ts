@@ -4,11 +4,6 @@ import {
   Bot,
   BotError,
   BotId,
-  CommandId,
-  MessageId,
-  ScheduledTaskId,
-  ThreadId,
-  type RunId,
   type BotCreateInput,
   type BotFrame,
   BotItem,
@@ -32,7 +27,6 @@ import {
   botHomeThreadId,
   emptyBotSetup,
   isBotThreadId,
-  isRoomMemberThreadId,
   type BotEventTriggerDeleteInput,
   type BotEventTriggerSaveInput,
   type BotMaintenanceRunInput,
@@ -43,7 +37,15 @@ import {
   type BotMemoryUpdateInput,
   type BotSuggestionActionInput,
   type BotSuggestionListResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bots";
+import {
+  CommandId,
+  MessageId,
+  ScheduledTaskId,
+  ThreadId,
+  type RunId,
+} from "@t3tools/contracts/baseSchemas";
+import { isRoomMemberThreadId } from "@t3tools/contracts/rooms";
 import { parseCronExpression } from "../scheduledTasks/Schedule.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";

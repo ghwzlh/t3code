@@ -1,4 +1,4 @@
-import type { BotSetup } from "@t3tools/contracts";
+import type { BotSetup } from "@t3tools/contracts/bots";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

@@ -3,12 +3,12 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { roomGlyphLabel } from "@t3tools/client-runtime/state/room-visuals";
 import {
   BOT_ACCENT_COLORS,
-  roomAccentHex,
   type BotCreateInput,
   type BotCreateTrigger,
   type BotTemplateSummary,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bots";
+import { roomAccentHex } from "@t3tools/contracts/rooms";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { createModelSelection } from "@t3tools/shared/model";
 import * as Cause from "effect/Cause";
 import { useGT } from "gt-react";

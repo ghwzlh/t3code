@@ -1,4 +1,4 @@
-import type { RoomMember, RoomMessage } from "@t3tools/contracts";
+import type { RoomMember, RoomMessage } from "@t3tools/contracts/rooms";
 import { RoomTimeline } from "./RoomTimeline.tsx";
 import {
   roomMemberActivity,
@@ -16,7 +16,7 @@ import {
   roomStatusLabels,
   roomTurnCount,
 } from "@t3tools/client-runtime/state/rooms";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";

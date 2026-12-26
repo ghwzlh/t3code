@@ -3,7 +3,7 @@ import {
   type RoomOverview as BaseRoomOverview,
   type RoomOverviewInput,
 } from "@t3tools/client-runtime/state/room-overview";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 
 export {

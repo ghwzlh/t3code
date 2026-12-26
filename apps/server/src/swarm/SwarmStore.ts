@@ -1,8 +1,6 @@
+import { IsoDateTime, NonNegativeInt, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  IsoDateTime,
-  ModelSelection,
-  NonNegativeInt,
-  ProjectId,
   SWARM_COORDINATOR_NAME,
   SWARM_DEFAULT_CHANNEL,
   Swarm,
@@ -20,8 +18,7 @@ import {
   SwarmScreenshot,
   SwarmStatus,
   SwarmWorkspaceMode,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/swarm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
